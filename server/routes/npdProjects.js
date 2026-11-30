@@ -6,32 +6,36 @@ const { genId } = require('../lib/crud');
 const { nextDocNo } = require('../lib/docNumber');
 const { sendMail, escapeHtml } = require('../lib/mailer');
 
-// พัฒนาสินค้าใหม่ (NPD) — 2026-11-25 แยกจากเมนู "ของตัวอย่าง" ตาม flow 13 ขั้นที่ผู้ใช้ยืนยัน (แผน vivid-churning-rainbow)
+// พัฒนาสินค้าใหม่ (NPD) — 2026-11-25 แยกจากเมนู "ของตัวอย่าง" · flow v3 ที่ผู้เกี่ยวข้องยืนยัน 2026-11-30 (NPD-workflow-v3.pdf)
 // โครงตาม routes/mktPromoDocs.js: ทุกการเปลี่ยนสถานะทำที่ server ภายใน BEGIN IMMEDIATE + ตรวจว่าผู้กดอยู่ในรายชื่อของขั้นนั้น
-//   ① Sales สร้าง → ② หัวหน้าที่เลือกตอนส่ง → ③ พี่หลินบันทึกผลคุณอ้อย (เซ็นกระดาษ ต้องแนบสแกน) → ④ คุณโอ
-//   ไม่ผ่านที่ ②③④ = ส่งกลับให้ Sales แก้ (บังคับเหตุผล) · ส่งใหม่เริ่มที่หัวหน้าเสมอ (ผู้ใช้เลือก 2026-11-25)
-//   ⑤ คุณโอผ่าน → แจ้ง RD + Sales อัตโนมัติ · ⑥ RD รับเรื่อง · ⑦ RD ส่งตัวอย่าง → Sales กดได้รับ · ⑧ ส่งให้ลูกค้า
-//   ⑨ Feedback: ผ่าน / ปรับสูตร (เปิดรอบใหม่ round+1 ลิงก์ root_id/prev_id) / ยกเลิกโปรเจกต์
-//   ⑩ Sales กรอก lot แรก (≥40 กก. ตามแบบฟอร์ม Testing Report) + forecast · ⑪ RD แนบ spec + ส่งทุนเบื้องต้น (คู่ขนาน)
-//   ⑫ บัญชีต้นทุนบันทึกทุนที่คำนวณ · ⑬ Sales เสนอราคา → คุณโอ: ผ่าน (→ บัญชีโรงงานเปิดรหัส → เปิดขาย)
-//      / ไม่ผ่าน เลือกได้ 4 ทาง: คุยราคาใหม่ · ปรับ spec-ทุน · เริ่มตัวอย่างรอบใหม่ · ยกเลิก (ผู้ใช้เลือก 2026-11-25)
+//   ① Sales สร้าง → ② หัวหน้าที่เลือกตอนส่ง → ③ คุณโอ → ④ พี่หลินบันทึกผลคุณอ้อย (เซ็นกระดาษ ต้องแนบสแกน)
+//      ไม่ผ่านที่ ②③④ = ส่งกลับ Sales แก้ (บังคับเหตุผล) ส่งใหม่เริ่มที่หัวหน้าเสมอ · ⑤ แจ้ง RD อัตโนมัติ
+//   ⑥ RD: รับเรื่อง / ขอข้อมูลเพิ่ม (Sales ชี้แจง → กลับ ⑥) / ปฏิเสธ = ยุติ
+//   ⑦ RD พัฒนาตัวอย่าง + Draft Spec → ⑧ บัญชีต้นทุนคิดทุนเบื้องต้น (ขอข้อมูล RD เพิ่มได้)
+//   ⑨ RD ส่งตัวอย่าง (→ Sales) + ทุน (→ คุณโอ) → ⑩ Sales ตรวจตัวอย่าง + คุณโอตรวจราคา ต้องผ่านทั้งคู่
+//      ไม่ผ่าน = RD ปรับ ⑦ · คุณโอยุติได้
+//   ⑪ ส่งลูกค้า → ⑫ ผ่าน / ไม่ผ่าน = RD ปรับ ⑦ (ไม่ต้องขออนุมัติใหม่) / ยุติ
+//   ⑬ Sales แจ้ง volume (lot แรก ≥40 กก. + forecast) → ⑭ RD Spec ผลิต → ⑮ ลูกค้ายืนยัน (แก้ไข = วน ⑭ / ยุติ)
+//   ⑯ บัญชีต้นทุนคิดทุนจริง → ⑰ Sales เสนอราคา คุณโอ: อนุมัติ / คุยราคาใหม่ / ปรับ spec (⑭) / ยุติ → ⑱ บัญชีโรงงานเปิดรหัส
 // ผู้รับผิดชอบ lin/o/rd/cost_acct/factory_acct มาจาก npd_settings (แอดมินตั้ง) · แอดมินทำแทนทุกขั้นได้ (log ระบุ)
-// ข้อมูลทุน (cost_json) เห็นเฉพาะ RD / บัญชีต้นทุน / คุณโอ / พี่หลิน (เพิ่ม 2026-11-25 ผู้ใช้สั่ง) / แอดมิน — สอดคล้องกติกาทุนเดิม (2026-10-27)
+// ข้อมูลทุน (cost_json: prelim/final) เห็นเฉพาะ RD / บัญชีต้นทุน / คุณโอ / พี่หลิน (ผู้ใช้สั่ง 2026-11-25) / แอดมิน
 const CREATE_ROLES = ['superadmin', 'admin', 'manager', 'sales', 'sales_manager', 'sales_officer', 'sales_worker'];
 const HEAD_ROLES = ['superadmin', 'admin', 'manager', 'sales_manager'];
 const ADMIN_ROLES = ['superadmin', 'admin'];
 const SETTING_KEYS = { lin: 'พี่หลิน (บันทึกผลคุณอ้อย)', o: 'คุณโอ', rd: 'ทีม RD', cost_acct: 'บัญชีต้นทุนโรงงาน', factory_acct: 'บัญชีโรงงาน (เปิดรหัสสินค้า)' };
 const STATUS = {
-  draft: 'ร่าง', returned: 'ส่งกลับแก้ไข', pending_head: 'รอหัวหน้าอนุมัติ', pending_paper: 'รอผลอนุมัติคุณอ้อย (พี่หลิน)',
-  pending_o: 'รอคุณโออนุมัติ', rd_queue: 'รอ RD รับเรื่อง', rd_dev: 'RD กำลังพัฒนา', sample_sent: 'RD ส่งตัวอย่างแล้ว',
-  sample_received: 'Sales ได้รับตัวอย่าง', at_customer: 'ลูกค้ากำลังทดสอบ', first_lot: 'รอ Sales แจ้ง lot แรก/forecast',
-  spec_cost: 'RD ทำ spec + ทุน', price_quote: 'รอ Sales เสนอราคา', price_review: 'รอคุณโอพิจารณาราคา',
-  sku_setup: 'รอบัญชีโรงงานเปิดรหัสสินค้า', launched: 'เปิดขายแล้ว', revised: 'ปิดรอบ (เปิดรอบใหม่แล้ว)', cancelled: 'ยกเลิก',
+  draft: 'ร่าง', returned: 'ส่งกลับแก้ไข', pending_head: 'รอหัวหน้าอนุมัติ', pending_o: 'รอคุณโออนุมัติ', pending_paper: 'รอผลอนุมัติคุณอ้อย (พี่หลิน)',
+  rd_queue: 'รอ RD พิจารณา', info_sales: 'RD ขอข้อมูลเพิ่ม (รอ Sales ชี้แจง)', rd_dev: 'RD กำลังพัฒนาตัวอย่าง',
+  costing: 'รอบัญชีต้นทุนคิดทุนเบื้องต้น', cost_info: 'บัญชีต้นทุนขอข้อมูลเพิ่ม (รอ RD)', sample_ready: 'รอ RD ส่งตัวอย่าง + ทุน',
+  review: 'รอตรวจตัวอย่าง (Sales) และราคา (คุณโอ)', ready_customer: 'รอ Sales ส่งให้ลูกค้า', at_customer: 'ลูกค้ากำลังทดสอบ',
+  volume: 'รอ Sales แจ้ง volume', prod_spec: 'RD กำหนด Spec สำหรับผลิต', spec_confirm: 'รอลูกค้ายืนยัน Spec',
+  final_cost: 'รอบัญชีต้นทุนคิดทุนจริง', price_quote: 'รอ Sales เสนอราคา', price_review: 'รอคุณโอพิจารณาราคา',
+  sku_setup: 'รอบัญชีโรงงานเปิดรหัสสินค้า', launched: 'เปิดขายแล้ว', cancelled: 'ยุติโปรเจกต์',
 };
-const CLOSED = ['launched', 'revised', 'cancelled'];
+const CLOSED = ['launched', 'cancelled'];
 const EDITABLE = ['draft', 'returned'];
 const MIN_FIRST_LOT_KG = 40;
-const ATT_KINDS = { scan_paper: 'สแกนเอกสารอนุมัติ', rd_doc: 'เอกสารส่งตัวอย่าง (RD)', rd_spec: 'Spec (RD)', customer: 'เอกสารลูกค้า', other: 'อื่นๆ' };
+const ATT_KINDS = { scan_paper: 'สแกนเอกสารอนุมัติ', draft_spec: 'Draft Spec (RD)', rd_doc: 'เอกสารส่งตัวอย่าง (RD)', prod_spec: 'Spec สำหรับผลิต (RD)', customer: 'เอกสารลูกค้า', other: 'อื่นๆ' };
 // ฟิลด์สินค้าตามแบบฟอร์มโรงงาน FM-RDC-RDD-12 — ตรงกับ _srBlankItem('new') ใน index.html (ฟอร์มเดิมของเมนูของตัวอย่าง)
 const ITEM_KEYS = ['name', 'qty', 'unit', 'targetPrice', 'forecastKg', 'refSku', 'refName', 'competitor', 'note',
   'brand', 'brandOther', 'pack1G', 'pack1Qty', 'pack1Type', 'pack2G', 'pack2Qty', 'pack2Type', 'outer', 'outerQty', 'boxType',
@@ -124,20 +128,21 @@ function settingsOf(db) {
   for (const k of Object.keys(SETTING_KEYS)) out[k] = parseJson(db.prepare('SELECT value FROM npd_settings WHERE key = ?').get(k)?.value, []);
   return out;
 }
-const STEP_KEYS = { draft: ['owner'], returned: ['owner'], pending_head: ['head'], pending_paper: ['lin'], pending_o: ['o'], rd_queue: ['rd'],
-  rd_dev: ['rd'], sample_sent: ['owner'], sample_received: ['owner'], at_customer: ['owner'], first_lot: ['owner'],
+const STEP_KEYS = { draft: ['owner'], returned: ['owner'], pending_head: ['head'], pending_o: ['o'], pending_paper: ['lin'], rd_queue: ['rd'],
+  info_sales: ['owner'], rd_dev: ['rd'], costing: ['cost_acct'], cost_info: ['rd'], sample_ready: ['rd'], ready_customer: ['owner'],
+  at_customer: ['owner'], volume: ['owner'], prod_spec: ['rd'], spec_confirm: ['owner'], final_cost: ['cost_acct'],
   price_quote: ['owner'], price_review: ['o'], sku_setup: ['factory_acct'] };
-// spec_cost มีงานคู่ขนาน: RD (spec + ทุนเบื้องต้น) แล้วบัญชีต้นทุน (หลัง RD ส่งทุน)
+// ⑩ review: รอทั้ง Sales และคุณโอ — คนที่บันทึกผ่านแล้วหลุดจากรายการ
 function stepKeys(status, f) {
   f = f || {};
-  if (status === 'spec_cost') return [...(!f.spec_at || !f.rd_cost_at ? ['rd'] : []), ...(f.rd_cost_at && !f.acct_cost_at ? ['cost_acct'] : [])];
+  if (status === 'review') return [...(!f.sales_ok ? ['owner'] : []), ...(!f.o_ok ? ['o'] : [])];
   return STEP_KEYS[status] || [];
 }
 const keyUids = (p, key, s) => key === 'owner' ? [p.created_by] : key === 'head' ? (p.head_uid ? [p.head_uid] : []) : (s[key] || []);
 // งาน NPD ที่รอผู้ใช้คนนี้ (ไม่นับร่าง/ส่งกลับของตัวเอง — อยู่ในเมนูอยู่แล้ว ไม่ใช่งานรออนุมัติ)
 function awaitingFor(db, uid) {
   const s = settingsOf(db);
-  return db.prepare("SELECT id, doc_no, legacy_no, status, flags_json, created_by, created_by_name, head_uid, cust_name, items_json, status_at FROM npd_projects WHERE status NOT IN ('draft', 'returned', 'launched', 'revised', 'cancelled')").all()
+  return db.prepare("SELECT id, doc_no, legacy_no, status, flags_json, created_by, created_by_name, head_uid, cust_name, items_json, status_at FROM npd_projects WHERE status NOT IN ('draft', 'returned', 'launched', 'cancelled')").all()
     .filter(p => stepKeys(p.status, parseJson(p.flags_json, {})).some(k => keyUids(p, k, s).includes(uid)));
 }
 
@@ -180,7 +185,7 @@ module.exports = function npdProjectsRoutes(db) {
     p.next_actors = nextActors(p);
     return p;
   };
-  // "อยู่ที่ใคร" ของขั้นปัจจุบัน → [{key, uids}] (spec_cost มี 2-3 งานคู่ขนาน)
+  // "อยู่ที่ใคร" ของขั้นปัจจุบัน → [{key, uids, names}] (⑩ review อาจมี 2 คน)
   function nextActors(p) {
     const keys = stepKeys(p.status, p.flags);
     const s = settings();
@@ -214,28 +219,28 @@ module.exports = function npdProjectsRoutes(db) {
     return sendMail({ to: to.join(','), subject, html, text: `${subject}\n${appUrl()}` });
   }
 
-  // เปิดรอบใหม่จากโปรเจกต์เดิม (⑨ ปรับสูตร / ⑬ เริ่มตัวอย่างใหม่) — ร่างใหม่ของ Sales เจ้าของเดิม คัดลอกคำขอเดิม
-  function newRound(p, u) {
-    const id = genId('NPD');
-    const round = db.prepare('SELECT MAX(round) AS r FROM npd_projects WHERE id = ? OR root_id = ?').get(p.root_id || p.id, p.root_id || p.id).r + 1;
-    db.prepare(`INSERT INTO npd_projects (id, status, round, root_id, prev_id, cust_code, cust_name, header_json, items_json, created_by, created_by_name, updated_by)
-      VALUES (?, 'draft', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(id, round, p.root_id || p.id, p.id, p.cust_code, p.cust_name, p.header_json, p.items_json, p.created_by, p.created_by_name, u.uid);
-    log({ id }, 'new_round', null, 'draft', `ต่อจาก ${p.doc_no || p.id} (รอบที่ ${p.round})`, u);
-    return id;
-  }
-
-  // ── ตารางการกระทำ: from = สถานะที่กดได้ · who = คีย์ผู้รับผิดชอบ · run คืน { to, extra, detail, notify:[[keys, ข้อความ]] }
-  const reason = b => { const r = txt(b?.reason, 500); if (!r) throw httpErr(400, 'กรุณาระบุเหตุผล'); return r; };
+  // ── ตารางการกระทำ (flow v3): from = สถานะที่กดได้ · who = คีย์ผู้รับผิดชอบ · run คืน { to, extra, detail, notify:[[keys, ข้อความ]] }
+  const reason = (b, label = 'เหตุผล') => { const r = txt(b?.reason, 500); if (!r) throw httpErr(400, `กรุณาระบุ${label}`); return r; };
   const needAtt = (p, kind, label) => {
     const n = db.prepare('SELECT COUNT(*) AS n FROM npd_attachments WHERE project_id = ? AND kind = ? AND created_at >= ?').get(p.id, kind, p.status_at).n;
     if (!n) throw httpErr(400, `กรุณาแนบ${label}ก่อน`);
     return n;
   };
-  const back = (label) => ({ from: null, who: null, run: (p, b) => {
+  const back = label => (p, b) => {
     const r = reason(b);
     return { to: 'returned', extra: { return_reason: r, returned_from: p.status }, detail: `${label} ไม่ผ่าน · ${r}`, notify: [[['owner'], `${label} ไม่ผ่าน ส่งกลับให้แก้ไข: ${r}`]] };
-  } });
+  };
+  const end = (r, who) => ({ to: 'cancelled', extra: { cancel_reason: r, cancelled_at: nowIso() }, detail: `ยุติโปรเจกต์ · ${r}`, notify: [[who, `ยุติโปรเจกต์: ${r}`]] });
+  const flagsOf = p => parseJson(p.flags_json, {}) || {};
+  const comment = b => txt(b?.comment, 500) || null;
+  // ⑩ ตรวจก่อนส่งลูกค้า: Sales (ตัวอย่าง) + คุณโอ (ราคา) ต้องผ่านทั้งคู่ · คนใดไม่ผ่าน → RD ปรับ ⑦ ทันที
+  const reviewPass = (p, key, note) => {
+    const f = { ...flagsOf(p), [key]: true, [key + '_note']: note };
+    if (f.sales_ok && f.o_ok) return { to: 'ready_customer', extra: { flags_json: JSON.stringify(f) }, notify: [[['owner'], 'ตัวอย่างและราคาผ่านการตรวจแล้ว — ส่งให้ลูกค้าทดสอบได้']] };
+    return { extra: { flags_json: JSON.stringify(f) } };
+  };
   const ACTIONS = {
+    // ① – ④ อนุมัติคำขอ (หัวหน้า → คุณโอ → คุณอ้อยผ่านพี่หลิน) · ไม่ผ่าน = ส่งกลับ Sales แก้ แล้วเริ่มที่หัวหน้าใหม่
     submit: { from: EDITABLE, who: ['owner'], run: (p, b, u) => {
       const shaped = shape(p, u);
       const { issues } = buildRequest(db, { cust_code: p.cust_code, cust_name: p.cust_name, header: shaped.header, items: shaped.items });
@@ -249,66 +254,105 @@ module.exports = function npdProjectsRoutes(db) {
       return { to: 'pending_head', extra, detail: p.status === 'returned' ? 'ส่งใหม่หลังแก้ไข' : 'ส่งขออนุมัติ', notify: [[['head'], 'มีคำขอตัวอย่างสินค้าใหม่รอคุณอนุมัติ']] };
     } },
     recall: { from: ['pending_head'], who: ['owner'], run: () => ({ to: 'draft', detail: 'เรียกคืน' }) },
-    head_approve: { from: ['pending_head'], who: ['head'], run: (p, b) => ({ to: 'pending_paper', detail: txt(b?.comment, 500) || null,
-      notify: [[['lin'], 'หัวหน้าอนุมัติแล้ว — พิมพ์คำขอให้คุณอ้อยเซ็น แล้วสแกนแนบในระบบ']] }) },
-    head_return: { from: ['pending_head'], who: ['head'], run: back('หัวหน้า').run },
+    head_approve: { from: ['pending_head'], who: ['head'], run: (p, b) => ({ to: 'pending_o', detail: comment(b), notify: [[['o'], 'หัวหน้าอนุมัติแล้ว — คำขอตัวอย่างสินค้าใหม่รอคุณโออนุมัติ']] }) },
+    head_return: { from: ['pending_head'], who: ['head'], run: back('หัวหน้า') },
+    o_approve: { from: ['pending_o'], who: ['o'], run: (p, b) => ({ to: 'pending_paper', detail: comment(b), notify: [[['lin'], 'คุณโออนุมัติแล้ว — พิมพ์คำขอให้คุณอ้อยเซ็น แล้วสแกนแนบในระบบ']] }) },
+    o_return: { from: ['pending_o'], who: ['o'], run: back('คุณโอ') },
     paper_pass: { from: ['pending_paper'], who: ['lin'], run: (p, b) => {
       const n = needAtt(p, 'scan_paper', 'สแกนเอกสารที่คุณอ้อยเซ็นแล้ว');
-      return { to: 'pending_o', detail: `คุณอ้อยอนุมัติ (แนบสแกน ${n} ไฟล์)${txt(b?.comment, 500) ? ' · ' + txt(b.comment, 500) : ''}`, notify: [[['o'], 'คุณอ้อยอนุมัติแล้ว รอคุณโออนุมัติ']] };
+      return { to: 'rd_queue', detail: `คุณอ้อยอนุมัติ (แนบสแกน ${n} ไฟล์)${comment(b) ? ' · ' + comment(b) : ''}`,
+        notify: [[['rd'], 'คำขอตัวอย่างสินค้าใหม่อนุมัติครบแล้ว — รอ RD พิจารณา'], [['owner'], 'คำขออนุมัติครบแล้ว ส่งต่อ RD แล้ว']] };
     } },
-    paper_return: { from: ['pending_paper'], who: ['lin'], run: back('คุณอ้อย').run },
-    o_approve: { from: ['pending_o'], who: ['o'], run: (p, b) => ({ to: 'rd_queue', detail: txt(b?.comment, 500) || null,
-      notify: [[['rd'], 'คำขอตัวอย่างสินค้าใหม่อนุมัติครบแล้ว — รอ RD รับเรื่อง'], [['owner'], 'คำขออนุมัติครบแล้ว ส่งต่อ RD แล้ว']] }) },
-    o_return: { from: ['pending_o'], who: ['o'], run: back('คุณโอ').run },
+    paper_return: { from: ['pending_paper'], who: ['lin'], run: back('คุณอ้อย') },
+    // ⑥ RD พิจารณา: รับเรื่อง / ขอข้อมูลเพิ่มจาก Sales / ปฏิเสธ (= ยุติ)
     rd_accept: { from: ['rd_queue'], who: ['rd'], run: () => ({ to: 'rd_dev', detail: 'RD รับเรื่อง', notify: [[['owner'], 'RD รับเรื่องและเริ่มพัฒนาตัวอย่างแล้ว']] }) },
-    rd_send: { from: ['rd_dev'], who: ['rd'], run: (p, b) => ({ to: 'sample_sent', detail: txt(b?.note, 500) || null,
-      notify: [[['owner'], 'RD ส่งสินค้าตัวอย่างแล้ว — กด "ได้รับตัวอย่าง" เมื่อได้รับของ']] }) },
-    sales_receive: { from: ['sample_sent'], who: ['owner'], run: () => ({ to: 'sample_received', detail: 'ได้รับตัวอย่างจาก RD' }) },
-    to_customer: { from: ['sample_received'], who: ['owner'], run: (p, b) => {
-      const d = isDate(b?.date) ? b.date : nowIso().slice(0, 10);
-      return { to: 'at_customer', extra: { test_json: JSON.stringify({ sent_date: d }) }, detail: `ส่งให้ลูกค้าทดสอบ ${d}` };
+    rd_ask: { from: ['rd_queue'], who: ['rd'], run: (p, b) => {
+      const q = reason(b, 'สิ่งที่ต้องการให้ Sales ชี้แจง');
+      return { to: 'info_sales', extra: { flags_json: JSON.stringify({ ...flagsOf(p), question: q }) }, detail: `ขอข้อมูลเพิ่ม · ${q}`, notify: [[['owner'], `RD ขอข้อมูลเพิ่ม: ${q}`]] };
     } },
-    feedback: { from: ['at_customer'], who: ['owner'], run: (p, b, u) => {
+    sales_reply: { from: ['info_sales'], who: ['owner'], run: (p, b) => {
+      const a = reason(b, 'คำชี้แจง');
+      return { to: 'rd_queue', extra: { flags_json: JSON.stringify({ ...flagsOf(p), answer: a }) }, detail: `Sales ชี้แจง · ${a}`, notify: [[['rd'], `Sales ชี้แจงแล้ว: ${a}`]] };
+    } },
+    rd_reject: { from: ['rd_queue'], who: ['rd'], run: (p, b) => end(reason(b), ['owner', 'o']) },
+    // ⑦ RD พัฒนาตัวอย่าง + Draft Spec → ⑧ บัญชีต้นทุนคิดทุนเบื้องต้น (ขอข้อมูล RD เพิ่มได้)
+    rd_draft_spec: { from: ['rd_dev'], who: ['rd'], run: (p, b) => {
+      const n = needAtt(p, 'draft_spec', 'ไฟล์ Draft Spec');
+      return { to: 'costing', detail: `ส่ง Draft Spec (แนบ ${n} ไฟล์)${comment(b) ? ' · ' + comment(b) : ''}`, notify: [[['cost_acct'], 'RD ส่ง Draft Spec แล้ว — รอคิดทุนเบื้องต้น']] };
+    } },
+    acct_ask: { from: ['costing'], who: ['cost_acct'], run: (p, b) => {
+      const q = reason(b, 'ข้อมูลที่ต้องการจาก RD');
+      return { to: 'cost_info', extra: { flags_json: JSON.stringify({ ...flagsOf(p), cost_question: q }) }, detail: `บัญชีต้นทุนขอข้อมูลเพิ่ม · ${q}`, notify: [[['rd'], `บัญชีต้นทุนขอข้อมูลเพิ่ม: ${q}`]] };
+    } },
+    rd_reply: { from: ['cost_info'], who: ['rd'], run: (p, b) => {
+      const a = reason(b, 'คำชี้แจง');
+      return { to: 'costing', extra: { flags_json: JSON.stringify({ ...flagsOf(p), cost_answer: a }) }, detail: `RD ชี้แจง · ${a}`, notify: [[['cost_acct'], `RD ชี้แจงแล้ว: ${a}`]] };
+    } },
+    acct_cost: { from: ['costing'], who: ['cost_acct'], run: (p, b, u) => {
+      const amt = pos(b?.amount);
+      if (!amt) throw httpErr(400, 'กรุณากรอกทุนเบื้องต้น (บาท/กก.)');
+      const cost = { ...parseJson(p.cost_json, {}), prelim: { amount: amt, note: longTxt(b?.note, 1000), by: u.uid, at: nowIso() } };
+      return { to: 'sample_ready', extra: { cost_json: JSON.stringify(cost) }, detail: 'คิดทุนเบื้องต้นแล้ว', notify: [[['rd'], 'บัญชีต้นทุนคิดทุนเบื้องต้นแล้ว — ส่งตัวอย่างให้ Sales ได้']] };
+    } },
+    // ⑨ RD ส่งตัวอย่าง (→ Sales) + ทุน (→ คุณโอ) → ⑩ ตรวจก่อนส่งลูกค้า
+    rd_send: { from: ['sample_ready'], who: ['rd'], run: (p, b) => ({ to: 'review', extra: { flags_json: '{}' }, detail: txt(b?.note, 500) || 'ส่งตัวอย่าง + ทุน',
+      notify: [[['owner'], 'RD ส่งตัวอย่างแล้ว — ตรวจตัวอย่างก่อนส่งลูกค้า'], [['o'], 'ทุนเบื้องต้นพร้อมแล้ว — ตรวจราคาก่อนส่งตัวอย่างให้ลูกค้า']] }) },
+    sales_check: { from: ['review'], who: ['owner'], run: (p, b) => {
+      if (flagsOf(p).sales_ok) throw httpErr(400, 'บันทึกผลตรวจตัวอย่างไปแล้ว');
+      if (b?.decision === 'fix') { const r = reason(b); return { to: 'rd_dev', extra: { flags_json: '{}' }, detail: `Sales: ตัวอย่างไม่ผ่าน ส่ง RD ปรับ · ${r}`, notify: [[['rd'], `Sales ให้ปรับตัวอย่าง: ${r}`], [['o'], `Sales ส่งตัวอย่างกลับให้ RD ปรับ: ${r}`]] }; }
+      if (b?.decision !== 'ok') throw httpErr(400, 'กรุณาเลือกผลตรวจตัวอย่าง');
+      return { ...reviewPass(p, 'sales_ok', comment(b)), detail: 'Sales: ตัวอย่างผ่าน' };
+    } },
+    o_check: { from: ['review'], who: ['o'], run: (p, b) => {
+      if (flagsOf(p).o_ok) throw httpErr(400, 'บันทึกผลตรวจราคาไปแล้ว');
+      if (b?.decision === 'fix') { const r = reason(b); return { to: 'rd_dev', extra: { flags_json: '{}' }, detail: `คุณโอ: ราคาไม่ผ่าน ส่ง RD ปรับ · ${r}`, notify: [[['rd'], `คุณโอให้ปรับตัวอย่าง/ทุน: ${r}`], [['owner'], `คุณโอส่งตัวอย่างกลับให้ RD ปรับ: ${r}`]] }; }
+      if (b?.decision === 'cancel') return end(reason(b), ['owner', 'rd']);
+      if (b?.decision !== 'ok') throw httpErr(400, 'กรุณาเลือกผลตรวจราคา');
+      return { ...reviewPass(p, 'o_ok', comment(b)), detail: 'คุณโอ: ราคาผ่าน' };
+    } },
+    // ⑪ ส่งลูกค้า → ⑫ ผลลูกค้า: ผ่าน / ปรับ (RD ⑦ ไม่ต้องขออนุมัติใหม่) / ยุติ
+    to_customer: { from: ['ready_customer'], who: ['owner'], run: (p, b) => {
+      const d = isDate(b?.date) ? b.date : nowIso().slice(0, 10);
+      return { to: 'at_customer', extra: { test_json: JSON.stringify({ ...parseJson(p.test_json, {}), sent_date: d }) }, detail: `ส่งให้ลูกค้าทดสอบ ${d}` };
+    } },
+    feedback: { from: ['at_customer'], who: ['owner'], run: (p, b) => {
       const decision = ['pass', 'revise', 'cancel'].includes(b?.decision) ? b.decision : null;
       if (!decision) throw httpErr(400, 'กรุณาเลือกผลการทดสอบ');
-      const fb = { ...parseJson(p.test_json, {}), date: isDate(b?.date) ? b.date : nowIso().slice(0, 10), decision, result: txt(b?.result, 20),
-        sampleCode: txt(b?.sampleCode, 60), satisfaction: txt(b?.satisfaction, 20), failReason: txt(b?.failReason, 60), feedback: longTxt(b?.feedback, 2000) };
+      const prev = parseJson(p.test_json, {}) || {};
+      const fb = { date: isDate(b?.date) ? b.date : nowIso().slice(0, 10), decision, sampleCode: txt(b?.sampleCode, 60), satisfaction: txt(b?.satisfaction, 20),
+        failReason: txt(b?.failReason, 60), feedback: longTxt(b?.feedback, 2000), sent_date: prev.sent_date };
       if (decision !== 'pass' && !fb.feedback) throw httpErr(400, 'กรุณากรอกความเห็นลูกค้า/เหตุผล');
-      const extra = { test_json: JSON.stringify(fb) };
-      if (decision === 'pass') return { to: 'first_lot', extra, detail: 'ลูกค้าทดสอบผ่าน' };
-      if (decision === 'cancel') return { to: 'cancelled', extra: { ...extra, cancel_reason: fb.feedback, cancelled_at: nowIso() }, detail: `ยกเลิกโปรเจกต์ · ${fb.feedback}` };
-      const nid = newRound(p, u);
-      return { to: 'revised', extra, detail: `ไม่ผ่าน ปรับสูตร → เปิดรอบใหม่ ${nid} · ${fb.feedback}`, new_id: nid };
+      const extra = { test_json: JSON.stringify({ ...fb, rounds: [...(prev.rounds || []), fb] }) };
+      if (decision === 'pass') return { to: 'volume', extra, detail: 'ลูกค้าทดสอบผ่าน' };
+      if (decision === 'cancel') return { ...end(fb.feedback, ['o', 'rd']), extra: { ...extra, cancel_reason: fb.feedback, cancelled_at: nowIso() } };
+      return { to: 'rd_dev', extra: { ...extra, flags_json: '{}' }, detail: `ลูกค้าไม่ผ่าน ส่ง RD ปรับตัวอย่าง · ${fb.feedback}`, notify: [[['rd'], `ลูกค้าไม่ผ่าน ให้ปรับตัวอย่าง: ${fb.feedback}`]] };
     } },
-    first_lot: { from: ['first_lot'], who: ['owner'], run: (p, b) => {
+    // ⑬ Sales แจ้ง volume → ⑭ RD Spec ผลิต → ⑮ ลูกค้ายืนยัน (แก้ไข = วนกลับ RD จนผ่าน)
+    first_lot: { from: ['volume'], who: ['owner'], run: (p, b) => {
       const kg = pos(b?.kg);
       if (kg < MIN_FIRST_LOT_KG) throw httpErr(400, `จำนวนผลิต lot แรกต้องไม่น้อยกว่า ${MIN_FIRST_LOT_KG} กก.`);
       const forecast = (Array.isArray(b?.forecast) ? b.forecast : []).slice(0, 24).map(f => ({ month: isMonth(f?.month) ? f.month : '', kg: pos(f?.kg) })).filter(f => f.month && f.kg);
       if (!forecast.length) throw httpErr(400, 'กรุณากรอก forecast ยอดขายอย่างน้อย 1 เดือน');
       const fl = { kg, date: isDate(b?.date) ? b.date : '', forecast, note: longTxt(b?.note, 1000) };
-      return { to: 'spec_cost', extra: { first_lot_json: JSON.stringify(fl), flags_json: '{}' }, detail: `lot แรก ${kg} กก. · forecast ${forecast.length} เดือน`,
-        notify: [[['rd'], 'Sales แจ้ง lot แรก/forecast แล้ว — รอ RD ทำ spec และทุนเบื้องต้น']] };
+      return { to: 'prod_spec', extra: { first_lot_json: JSON.stringify(fl) }, detail: `lot แรก ${kg} กก. · forecast ${forecast.length} เดือน`,
+        notify: [[['rd'], 'Sales แจ้ง volume แล้ว — กำหนด Spec สำหรับผลิต']] };
     } },
-    // ⑪ งานคู่ขนาน — ไม่เปลี่ยนสถานะจนกว่าทั้ง spec + ทุนบัญชีครบ (advanceSpecCost)
-    rd_spec: { from: ['spec_cost'], who: ['rd'], run: (p, b, u) => {
-      const n = needAtt(p, 'rd_spec', 'ไฟล์ Spec');
-      const f = { ...parseJson(p.flags_json, {}), spec_at: nowIso(), spec_by: u.uid };
-      return { flags: f, detail: `ส่ง Spec (แนบ ${n} ไฟล์)`, notify: [[['lin', 'o'], 'RD ส่ง Spec สินค้าใหม่แล้ว']] };
+    rd_prod_spec: { from: ['prod_spec'], who: ['rd'], run: (p, b) => {
+      const n = needAtt(p, 'prod_spec', 'ไฟล์ Spec สำหรับผลิต');
+      return { to: 'spec_confirm', detail: `ส่ง Spec สำหรับผลิต (แนบ ${n} ไฟล์)${comment(b) ? ' · ' + comment(b) : ''}`, notify: [[['owner'], 'RD ส่ง Spec สำหรับผลิตแล้ว — ส่งให้ลูกค้ายืนยัน']] };
     } },
-    rd_cost: { from: ['spec_cost'], who: ['rd'], run: (p, b, u) => {
+    customer_spec: { from: ['spec_confirm'], who: ['owner'], run: (p, b) => {
+      if (b?.decision === 'pass') return { to: 'final_cost', detail: 'ลูกค้ายืนยัน Spec', notify: [[['cost_acct'], 'ลูกค้ายืนยัน Spec ผลิตแล้ว — คิดทุนจริง'], [['lin', 'o'], 'ลูกค้ายืนยัน Spec สำหรับผลิตแล้ว']] };
+      if (b?.decision === 'fix') { const r = reason(b, 'สิ่งที่ลูกค้าให้แก้'); return { to: 'prod_spec', detail: `ลูกค้าให้แก้ Spec · ${r}`, notify: [[['rd'], `ลูกค้าให้แก้ Spec: ${r}`]] }; }
+      if (b?.decision === 'cancel') return end(reason(b), ['o', 'rd']);
+      throw httpErr(400, 'กรุณาเลือกผลการยืนยันของลูกค้า');
+    } },
+    // ⑯ ทุนจริง → ⑰ ราคา → ⑱ เปิดรหัส
+    acct_final: { from: ['final_cost'], who: ['cost_acct'], run: (p, b, u) => {
       const amt = pos(b?.amount);
-      if (!amt) throw httpErr(400, 'กรุณากรอกทุนเบื้องต้น (บาท/กก.)');
-      const cost = { ...parseJson(p.cost_json, {}), rd: { amount: amt, note: longTxt(b?.note, 1000), by: u.uid, at: nowIso() } };
-      const f = { ...parseJson(p.flags_json, {}), rd_cost_at: nowIso() };
-      return { flags: f, extra: { cost_json: JSON.stringify(cost) }, detail: 'ส่งทุนเบื้องต้นให้บัญชีต้นทุน', notify: [[['cost_acct'], 'RD ส่งทุนเบื้องต้นแล้ว — รอบัญชีต้นทุนคำนวณ']] };
-    } },
-    acct_cost: { from: ['spec_cost'], who: ['cost_acct'], run: (p, b, u) => {
-      const f0 = parseJson(p.flags_json, {});
-      if (!f0.rd_cost_at) throw httpErr(400, 'RD ยังไม่ได้ส่งทุนเบื้องต้น');
-      const amt = pos(b?.amount);
-      if (!amt) throw httpErr(400, 'กรุณากรอกทุนที่คำนวณ (บาท/กก.)');
-      const cost = { ...parseJson(p.cost_json, {}), acct: { amount: amt, note: longTxt(b?.note, 1000), by: u.uid, at: nowIso() } };
-      return { flags: { ...f0, acct_cost_at: nowIso() }, extra: { cost_json: JSON.stringify(cost) }, detail: 'บัญชีต้นทุนบันทึกทุนแล้ว', notify: [[['o'], 'บัญชีต้นทุนคำนวณทุนสินค้าใหม่แล้ว']] };
+      if (!amt) throw httpErr(400, 'กรุณากรอกทุนจริง (บาท/กก.)');
+      const cost = { ...parseJson(p.cost_json, {}), final: { amount: amt, note: longTxt(b?.note, 1000), by: u.uid, at: nowIso() } };
+      return { to: 'price_quote', extra: { cost_json: JSON.stringify(cost) }, detail: 'คิดทุนจริงแล้ว', notify: [[['owner'], 'ทุนจริงพร้อมแล้ว — เสนอราคาขายให้คุณโอ'], [['o'], 'บัญชีต้นทุนคิดทุนจริงแล้ว']] };
     } },
     price_propose: { from: ['price_quote'], who: ['owner'], run: (p, b, u) => {
       const price = pos(b?.price);
@@ -327,12 +371,8 @@ module.exports = function npdProjectsRoutes(db) {
       }
       const r = reason(b);
       if (d === 'renegotiate') return { to: 'price_quote', detail: `ไม่ผ่าน คุยราคาใหม่ · ${r}`, notify: [[['owner'], `คุณโอให้เสนอราคาใหม่: ${r}`]] };
-      if (d === 'respec') return { to: 'spec_cost', extra: { flags_json: '{}' }, detail: `ไม่ผ่าน ปรับ spec/ทุน · ${r}`, notify: [[['rd'], `คุณโอให้ปรับ spec/ทุน: ${r}`], [['owner'], `คุณโอให้ RD ปรับ spec/ทุน: ${r}`]] };
-      if (d === 'cancel') return { to: 'cancelled', extra: { cancel_reason: r, cancelled_at: nowIso() }, detail: `ยกเลิกโปรเจกต์ · ${r}`, notify: [[['owner'], `คุณโอยกเลิกโปรเจกต์: ${r}`]] };
-      if (d === 'new_round') {
-        const nid = newRound(p, u);
-        return { to: 'revised', detail: `ไม่ผ่าน เริ่มตัวอย่างรอบใหม่ ${nid} · ${r}`, new_id: nid, notify: [[['owner'], `คุณโอให้เริ่มขอตัวอย่างรอบใหม่: ${r}`]] };
-      }
+      if (d === 'respec') return { to: 'prod_spec', detail: `ไม่ผ่าน ปรับ spec/ทุน · ${r}`, notify: [[['rd'], `คุณโอให้ปรับ Spec ผลิต: ${r}`], [['owner'], `คุณโอให้ RD ปรับ Spec ผลิต: ${r}`]] };
+      if (d === 'cancel') return end(r, ['owner', 'rd']);
       throw httpErr(400, 'กรุณาเลือกผลการพิจารณา');
     } },
     sku_open: { from: ['sku_setup'], who: ['factory_acct'], run: (p, b) => {
@@ -343,10 +383,7 @@ module.exports = function npdProjectsRoutes(db) {
       return { to: 'launched', extra: { sku_code: code, sku_name: prod ? prod.name : txt(b?.sku_name, 200), launched_at: nowIso() }, detail: `เปิดรหัส ${code}`,
         notify: [[['owner', 'o', 'lin'], `เปิดขายสินค้าใหม่แล้ว รหัส ${code}`]] };
     } },
-    cancel: { from: null, who: ['owner'], run: (p, b) => {
-      const r = reason(b);
-      return { to: 'cancelled', extra: { cancel_reason: r, cancelled_at: nowIso() }, detail: `ยกเลิกโปรเจกต์ · ${r}` };
-    } },
+    cancel: { from: null, who: ['owner'], run: (p, b) => end(reason(b), ['o']) },
   };
 
   router.get('/meta', (req, res) => send(res, () => {
@@ -433,12 +470,6 @@ module.exports = function npdProjectsRoutes(db) {
         const r = act.run(p, req.body || {}, req.user) || {};
         const self = act.who.some(k => uidsFor(p, k).includes(req.user.uid));
         const detail = [r.detail, self ? null : '(แอดมินทำแทน)'].filter(Boolean).join(' ') || null;
-        if (r.flags) {
-          // ⑪/⑫ ครบทั้ง spec และทุนบัญชี → ไปขั้นเสนอราคา
-          const done = r.flags.spec_at && r.flags.acct_cost_at;
-          r.extra = { ...(r.extra || {}), flags_json: JSON.stringify(r.flags) };
-          if (done) { r.to = 'price_quote'; (r.notify = r.notify || []).push([['owner'], 'Spec และทุนพร้อมแล้ว — เสนอราคาขายให้คุณโอ']); }
-        }
         if (r.to) setStatus(p, r.to, req.user, r.extra || {});
         else if (r.extra) {
           const cols = Object.keys(r.extra);
@@ -446,9 +477,7 @@ module.exports = function npdProjectsRoutes(db) {
         }
         log(p, req.params.action, p.status, r.to || p.status, detail, req.user);
         notify = r.notify || [];
-        const f = full(p.id, req.user);
-        if (r.new_id) f.new_id = r.new_id;
-        return f;
+        return full(p.id, req.user);
       });
     } catch (err) { return res.status(err.status || 500).json({ error: err.message }); }
     res.json(out);
@@ -456,7 +485,7 @@ module.exports = function npdProjectsRoutes(db) {
   });
 
   // ── ไฟล์แนบ: สแกนเอกสาร (พี่หลิน) · เอกสาร/Spec RD · เอกสารลูกค้า (Sales) ──
-  const ATT_WHO = { scan_paper: ['lin'], rd_doc: ['rd'], rd_spec: ['rd'], customer: ['owner'], other: ['owner', 'head', 'lin', 'o', 'rd', 'cost_acct', 'factory_acct'] };
+  const ATT_WHO = { scan_paper: ['lin'], draft_spec: ['rd'], rd_doc: ['rd'], prod_spec: ['rd'], customer: ['owner'], other: ['owner', 'head', 'lin', 'o', 'rd', 'cost_acct', 'factory_acct'] };
   router.post('/:id/attachments', (req, res) => upload(req, res, err => {
     if (err) return res.status(400).json({ error: err.code === 'LIMIT_FILE_SIZE' ? 'ไฟล์ใหญ่เกินไป (จำกัด 15MB ต่อไฟล์)' : `อัปโหลดไม่สำเร็จ: ${err.message}` });
     send(res, () => {

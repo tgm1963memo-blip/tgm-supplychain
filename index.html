@@ -25814,18 +25814,23 @@ function srPrintReport() {
 // ═══════════════════════════════════════════════════════════════════════
 let _npd = { list: null, meta: null, view: 'list', p: null, form: null, q: '', f: 'open', err: '' };
 const NPD_FLOW = [
-  ['draft', '① สร้างคำขอ'], ['pending_head', '② หัวหน้า'], ['pending_paper', '③ คุณอ้อย'], ['pending_o', '④ คุณโอ'],
-  ['rd_queue', '⑤ แจ้ง RD'], ['rd_dev', '⑥ RD พัฒนา'], ['sample_sent', '⑦ RD ส่งตัวอย่าง'], ['sample_received', '⑦ Sales ได้รับ'],
-  ['at_customer', '⑧-⑨ ลูกค้าทดสอบ'], ['first_lot', '⑩ lot แรก/forecast'], ['spec_cost', '⑪-⑫ Spec + ทุน'],
-  ['price_quote', '⑬ เสนอราคา'], ['price_review', '⑬ คุณโอพิจารณา'], ['sku_setup', 'เปิดรหัสสินค้า'], ['launched', 'เปิดขาย'],
+  ['draft', '① คำขอ'], ['pending_head', '② หัวหน้า'], ['pending_o', '③ คุณโอ'], ['pending_paper', '④ คุณอ้อย'],
+  ['rd_queue', '⑥ RD พิจารณา'], ['rd_dev', '⑦ พัฒนา + Draft Spec'], ['costing', '⑧ ทุนเบื้องต้น'], ['sample_ready', '⑨ ส่งตัวอย่าง + ทุน'],
+  ['review', '⑩ ตรวจตัวอย่าง/ราคา'], ['ready_customer', '⑪ ส่งลูกค้า'], ['at_customer', '⑫ ลูกค้าทดสอบ'], ['volume', '⑬ volume'],
+  ['prod_spec', '⑭ Spec ผลิต'], ['spec_confirm', '⑮ ลูกค้ายืนยัน'], ['final_cost', '⑯ ทุนจริง'], ['price_quote', '⑰ เสนอราคา'],
+  ['price_review', '⑰ คุณโออนุมัติ'], ['sku_setup', '⑱ เปิดรหัส'], ['launched', 'เปิดขาย'],
 ];
-const NPD_CLOSED = ['launched', 'revised', 'cancelled'];
-const NPD_CLS = { draft: 'bbgr', returned: 'bbr', launched: 'bbg', revised: 'bbgr', cancelled: 'bbr', pending_head: 'bbl', pending_paper: 'bbl', pending_o: 'bbl', price_review: 'bbl' };
+// flow v3 (ยืนยัน 2026-11-30) · สถานะย่อย (ส่งกลับ / ขอข้อมูลเพิ่ม) แสดงในแถบขั้นตอนเป็นขั้นหลักที่มันวนอยู่
+const NPD_FLOW_ALIAS = { returned: 'draft', info_sales: 'rd_queue', cost_info: 'costing' };
+const NPD_CLOSED = ['launched', 'cancelled'];
+const NPD_CLS = { draft: 'bbgr', returned: 'bbr', info_sales: 'bba', cost_info: 'bba', launched: 'bbg', cancelled: 'bbr', pending_head: 'bbl', pending_o: 'bbl', pending_paper: 'bbl', review: 'bbl', price_review: 'bbl' };
 const NPD_LOG_LBL = { create: 'สร้าง', update: 'แก้ไข', submit: 'ส่งขออนุมัติ', recall: 'เรียกคืน', head_approve: 'หัวหน้าอนุมัติ', head_return: 'หัวหน้าส่งกลับ',
-  paper_pass: 'คุณอ้อยอนุมัติ (บันทึกโดยพี่หลิน)', paper_return: 'คุณอ้อยไม่ผ่าน', o_approve: 'คุณโออนุมัติ', o_return: 'คุณโอส่งกลับ', rd_accept: 'RD รับเรื่อง',
-  rd_send: 'RD ส่งตัวอย่าง', sales_receive: 'Sales ได้รับตัวอย่าง', to_customer: 'ส่งให้ลูกค้า', feedback: 'Feedback ลูกค้า', first_lot: 'lot แรก/forecast',
-  rd_spec: 'RD ส่ง Spec', rd_cost: 'RD ส่งทุนเบื้องต้น', acct_cost: 'บัญชีต้นทุนบันทึกทุน', price_propose: 'Sales เสนอราคา', price_decide: 'คุณโอพิจารณาราคา',
-  sku_open: 'เปิดรหัสสินค้า', cancel: 'ยกเลิก', new_round: 'เปิดรอบใหม่', attach: 'แนบไฟล์', detach: 'ลบไฟล์' };
+  o_approve: 'คุณโออนุมัติ', o_return: 'คุณโอส่งกลับ', paper_pass: 'คุณอ้อยอนุมัติ (บันทึกโดยพี่หลิน)', paper_return: 'คุณอ้อยไม่ผ่าน',
+  rd_accept: 'RD รับเรื่อง', rd_ask: 'RD ขอข้อมูลเพิ่ม', sales_reply: 'Sales ชี้แจง', rd_reject: 'RD ปฏิเสธ', rd_draft_spec: 'RD ส่ง Draft Spec',
+  acct_ask: 'บัญชีต้นทุนขอข้อมูลเพิ่ม', rd_reply: 'RD ชี้แจง', acct_cost: 'คิดทุนเบื้องต้น', rd_send: 'RD ส่งตัวอย่าง + ทุน',
+  sales_check: 'Sales ตรวจตัวอย่าง', o_check: 'คุณโอตรวจราคา', to_customer: 'ส่งให้ลูกค้า', feedback: 'ผลลูกค้า', first_lot: 'แจ้ง volume',
+  rd_prod_spec: 'RD ส่ง Spec ผลิต', customer_spec: 'ลูกค้ายืนยัน Spec', acct_final: 'คิดทุนจริง', price_propose: 'Sales เสนอราคา', price_decide: 'คุณโอพิจารณาราคา',
+  sku_open: 'เปิดรหัสสินค้า', cancel: 'ยุติโปรเจกต์', attach: 'แนบไฟล์', detach: 'ลบไฟล์' };
 const _npdApi = (p = '') => '/api/npd_projects' + p;
 const _npdNo = p => p.doc_no || p.legacy_no || 'ร่าง (ยังไม่มีเลข)';
 const _npdKeyLbl = k => ({ owner: 'Sales ผู้ขอ', head: 'หัวหน้า', ...(_npd.meta?.setting_keys || {}) })[k] || k;
@@ -25944,7 +25949,7 @@ function npdRenderForm() {
       <button class="btn btn-sm" onclick="_npdCollect();_npd.form.header.costs.push({item:'',amount:'',note:''});npdRenderForm()">+ เพิ่มค่าใช้จ่าย</button>`)}
     ${sec('✅ ส่งขออนุมัติ', `<div class="field" style="margin:0;max-width:360px"><label>หัวหน้าผู้อนุมัติ (ขั้น ②) *</label><select id="npd-head" style="${inpSt}"><option value="">— เลือกหัวหน้า —</option>
         ${(m.heads || []).filter(u => u.uid !== UID).map(u => `<option value="${esc(u.uid)}" ${f.head_uid === u.uid ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select></div>
-      <div class="hint" style="margin-top:6px">หลังหัวหน้าอนุมัติ → พี่หลินพิมพ์ให้คุณอ้อยเซ็น (แนบสแกน) → คุณโออนุมัติ → ส่ง RD อัตโนมัติ</div>`)}
+      <div class="hint" style="margin-top:6px">หลังหัวหน้าอนุมัติ → คุณโออนุมัติ → พี่หลินพิมพ์ให้คุณอ้อยเซ็น (แนบสแกน) → ส่ง RD อัตโนมัติ</div>`)}
     <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="npdSave(false)">💾 บันทึกร่าง</button><button class="btn btn-p" onclick="npdSave(true)">📤 บันทึกและส่งขออนุมัติ</button></div>
   </div>`;
 }
@@ -25990,7 +25995,7 @@ async function npdSave(submit) {
 
 // ── หน้ารายละเอียด + ปุ่มตามขั้น ──
 function _npdTimeline(p) {
-  const cur = p.status === 'returned' ? 'draft' : p.status;
+  const cur = NPD_FLOW_ALIAS[p.status] || p.status;
   const idx = NPD_FLOW.findIndex(([k]) => k === cur);
   return `<div style="display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 10px">${NPD_FLOW.map(([k, l], i) => {
     const done = idx > i || p.status === 'launched', now = idx === i && p.status !== 'launched';
@@ -26013,63 +26018,107 @@ function _npdActionPanel(p) {
   const mine = k => _npdMine(p, k), out = [];
   const box = (title, body) => out.push(`<div class="card" style="border:2px solid var(--A)"><div class="ch"><div class="ct2">👉 ${title}</div></div>${body}</div>`);
   const btn = (label, onclick, cls = '') => `<button class="btn btn-sm ${cls}" onclick="${onclick}">${label}</button>`;
-  const approve = (ok, ret, what) => `<div style="display:flex;gap:8px;flex-wrap:wrap">${btn('↩️ ไม่ผ่าน ส่งกลับให้แก้ไข', `npdReturn('${ret}','${what}')`)}${btn('✅ อนุมัติ', `npdAct('${ok}',{comment:prompt('ความเห็น (ไม่บังคับ)','')??''})`, 'btn-p')}</div>`;
-  const s = p.status;
+  const row = (...b) => `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${b.join('')}</div>`;
+  const approve = (ok, ret, what) => row(btn('↩️ ไม่ผ่าน ส่งกลับให้แก้ไข', `npdReturn('${ret}','${what}')`), btn('✅ อนุมัติ', `npdAct('${ok}',{comment:prompt('ความเห็น (ไม่บังคับ)','')??''})`, 'btn-p'));
+  const f = p.flags || {}, c = p.cost || {}, s = p.status;
+  const qa = (q, a) => q ? `<div style="font-size:12.5px;background:var(--bg2);border-radius:7px;padding:6px 10px;margin-bottom:8px">❓ ${esc(q)}${a ? `<br>💬 ${esc(a)}` : ''}</div>` : '';
   if (EDITABLE_NPD.includes(s) && mine('owner')) box(s === 'returned' ? `ถูกส่งกลับ: ${esc(p.return_reason || '')}` : 'ร่าง — กรอกให้ครบแล้วส่งขออนุมัติ',
-    `${(p.issues || []).length ? `<div style="font-size:12px;color:var(--R);margin-bottom:8px">ยังขาด: ${p.issues.map(esc).join(' · ')}</div>` : ''}<div style="display:flex;gap:8px;flex-wrap:wrap">${btn('✏️ แก้ไข / ส่งขออนุมัติ', 'npdEdit()', 'btn-p')}${!p.doc_no && !p.prev_id ? btn('🗑 ลบร่าง', 'npdDelete()') : ''}</div>`);
+    `${(p.issues || []).length ? `<div style="font-size:12px;color:var(--R);margin-bottom:8px">ยังขาด: ${p.issues.map(esc).join(' · ')}</div>` : ''}${row(btn('✏️ แก้ไข / ส่งขออนุมัติ', 'npdEdit()', 'btn-p'), !p.doc_no && !p.prev_id ? btn('🗑 ลบร่าง', 'npdDelete()') : '')}`);
+  // ① – ④ อนุมัติคำขอ
   if (s === 'pending_head' && mine('head')) box('② หัวหน้าพิจารณาคำขอตัวอย่าง', approve('head_approve', 'head_return', 'หัวหน้า'));
   if (s === 'pending_head' && p.created_by === UID) out.push(`<div style="margin-bottom:10px">${btn('เรียกคืนมาแก้ไข', "npdAct('recall')")}</div>`);
-  if (s === 'pending_paper' && mine('lin')) box('③ พิมพ์ให้คุณอ้อยเซ็น → สแกนแนบ → บันทึกผล', `<ol style="margin:0 0 10px 18px;font-size:13px;line-height:1.9">
+  if (s === 'pending_o' && mine('o')) box('③ คุณโอพิจารณาคำขอตัวอย่าง', approve('o_approve', 'o_return', 'คุณโอ'));
+  if (s === 'pending_paper' && mine('lin')) box('④ พิมพ์ให้คุณอ้อยเซ็น → สแกนแนบ → บันทึกผล', `<ol style="margin:0 0 4px 18px;font-size:13px;line-height:1.9">
       <li>${btn('🖨 พิมพ์ใบขอตัวอย่าง (FM-RDC-RDD-12)', 'npdPrint()')}</li><li>ให้คุณอ้อยเซ็นอนุมัติ / ไม่อนุมัติ</li>
       <li>แนบสแกน: ${_npdUpBtn('scan_paper', 'แนบสแกน')}<div style="margin-top:4px">${_npdAttList(p, ['scan_paper'])}</div></li></ol>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">${btn('↩️ คุณอ้อยไม่ผ่าน', "npdReturn('paper_return','คุณอ้อย')")}${btn('✅ คุณอ้อยอนุมัติ (ต้องแนบสแกนแล้ว)', "npdAct('paper_pass')", 'btn-p')}</div>`);
-  if (s === 'pending_o' && mine('o')) box('④ คุณโอพิจารณาคำขอตัวอย่าง', `<div style="margin-bottom:8px">สแกนที่คุณอ้อยเซ็น: ${_npdAttList(p, ['scan_paper'])}</div>${approve('o_approve', 'o_return', 'คุณโอ')}`);
-  if (s === 'rd_queue' && mine('rd')) box('⑥ RD รับเรื่อง', btn('🧑‍🔬 รับเรื่อง เริ่มพัฒนา', "npdAct('rd_accept')", 'btn-p'));
-  if (s === 'rd_dev' && mine('rd')) box('⑦ RD ส่งสินค้าตัวอย่างให้ Sales', `<div style="margin-bottom:8px">เอกสารส่งตัวอย่าง: ${_npdUpBtn('rd_doc', 'แนบเอกสารส่งตัวอย่าง')}<div style="margin-top:4px">${_npdAttList(p, ['rd_doc'])}</div></div>
-      <input id="npd-rd-note" placeholder="หมายเหตุถึง Sales (ไม่บังคับ)" style="${_npdInp};width:100%;margin-bottom:8px">${btn('📦 ส่งตัวอย่างแล้ว', "npdAct('rd_send',{note:document.getElementById('npd-rd-note').value})", 'btn-p')}`);
-  if (s === 'sample_sent' && mine('owner')) box('⑦ ได้รับสินค้าตัวอย่างจาก RD แล้วหรือยัง', `<div style="margin-bottom:8px">${_npdAttList(p, ['rd_doc'])}</div>${btn('✔️ ได้รับตัวอย่างแล้ว', "npdAct('sales_receive')", 'btn-p')}`);
-  if (s === 'sample_received' && mine('owner')) box('⑧ ส่งสินค้าตัวอย่างให้ลูกค้าทดสอบ', `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">วันที่ส่ง <input type="date" id="npd-sent" value="${new Date().toISOString().slice(0, 10)}" style="${_npdInp}">${btn('🚚 ส่งให้ลูกค้าแล้ว', "npdAct('to_customer',{date:document.getElementById('npd-sent').value})", 'btn-p')}</div>`);
-  if (s === 'at_customer' && mine('owner')) box('⑨ กรอก Feedback จากลูกค้า (Testing Report)', `<div class="cgrid c2" style="gap:10px">
+      ${row(btn('↩️ คุณอ้อยไม่ผ่าน', "npdReturn('paper_return','คุณอ้อย')"), btn('✅ คุณอ้อยอนุมัติ (ต้องแนบสแกนแล้ว)', "npdAct('paper_pass')", 'btn-p'))}`);
+  // ⑥ RD พิจารณา
+  if (s === 'rd_queue' && mine('rd')) box('⑥ RD พิจารณาคำขอ', `${qa(f.question, f.answer)}<div class="hint">รับเรื่องเพื่อเริ่มพัฒนา · ขอข้อมูลเพิ่มจาก Sales · หรือปฏิเสธถ้าพัฒนาไม่ได้ (ยุติโปรเจกต์)</div>
+      ${row(btn('⛔ ปฏิเสธ (ยุติ)', "npdAsk('rd_reject','ปฏิเสธคำขอ — ระบุเหตุผล (โปรเจกต์จะถูกยุติ)')"), btn('❓ ขอข้อมูลเพิ่มจาก Sales', "npdAsk('rd_ask','ต้องการให้ Sales ชี้แจงเรื่องอะไร')"), btn('🧑‍🔬 รับเรื่อง เริ่มพัฒนา', "npdAct('rd_accept')", 'btn-p'))}`);
+  if (s === 'info_sales' && mine('owner')) box('RD ขอข้อมูลเพิ่ม — ชี้แจงให้ RD', `${qa(f.question)}<div style="margin-bottom:6px">แนบเอกสารประกอบได้: ${_npdUpBtn('customer', 'แนบเอกสาร')}</div>
+      ${row(btn('💬 ชี้แจง ส่งกลับให้ RD', "npdAsk('sales_reply','คำชี้แจงถึง RD')", 'btn-p'))}`);
+  // ⑦ – ⑧ พัฒนา + Draft Spec → คิดทุนเบื้องต้น
+  if (s === 'rd_dev' && mine('rd')) box('⑦ พัฒนาตัวอย่าง แล้วส่ง Draft Spec ให้บัญชีต้นทุน', `<div class="hint" style="margin-bottom:6px">Draft Spec = Spec ตัวอย่างเบื้องต้น ใช้คิดทุน</div>
+      <div>${_npdUpBtn('draft_spec', 'แนบ Draft Spec')}<div style="margin-top:4px">${_npdAttList(p, ['draft_spec'])}</div></div>
+      ${row(btn('📤 ส่ง Draft Spec ให้บัญชีต้นทุน', "npdAct('rd_draft_spec')", 'btn-p'))}`);
+  if (s === 'costing' && mine('cost_acct')) box('⑧ คิดทุนเบื้องต้นจาก Draft Spec', `${qa(f.cost_question, f.cost_answer)}<div style="margin-bottom:6px">Draft Spec: ${_npdAttList(p, ['draft_spec'])}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><input type="number" step="0.01" id="npd-acc" placeholder="ทุนเบื้องต้น บาท/กก." style="${_npdInp};width:160px"><input id="npd-acc-note" placeholder="รายละเอียดทุน" style="${_npdInp};flex:1;min-width:140px"></div>
+      ${row(btn('❓ ขอข้อมูล RD เพิ่ม', "npdAsk('acct_ask','ต้องการข้อมูลอะไรจาก RD')"), btn('💾 บันทึกทุน ส่งกลับ RD', "npdAct('acct_cost',{amount:document.getElementById('npd-acc').value,note:document.getElementById('npd-acc-note').value})", 'btn-p'))}`);
+  if (s === 'cost_info' && mine('rd')) box('บัญชีต้นทุนขอข้อมูลเพิ่ม — ชี้แจง', `${qa(f.cost_question)}<div style="margin-bottom:6px">แนบ Draft Spec ฉบับแก้ได้: ${_npdUpBtn('draft_spec', 'แนบ Draft Spec')}</div>${row(btn('💬 ชี้แจง ส่งกลับบัญชีต้นทุน', "npdAsk('rd_reply','คำชี้แจงถึงบัญชีต้นทุน')", 'btn-p'))}`);
+  // ⑨ ส่งตัวอย่าง + ทุน
+  if (s === 'sample_ready' && mine('rd')) box('⑨ ส่งตัวอย่างให้ Sales + ทุนให้คุณโอ', `<div style="margin-bottom:6px">ทุนเบื้องต้น: <b>${_npdNum(c.prelim?.amount)}</b> บ./กก.</div>
+      <div>เอกสารส่งตัวอย่าง: ${_npdUpBtn('rd_doc', 'แนบเอกสารส่งตัวอย่าง')}<div style="margin-top:4px">${_npdAttList(p, ['rd_doc'])}</div></div>
+      <input id="npd-rd-note" placeholder="หมายเหตุถึง Sales / คุณโอ (ไม่บังคับ)" style="${_npdInp};width:100%;margin-top:8px">${row(btn('📦 ส่งตัวอย่าง + ทุนแล้ว', "npdAct('rd_send',{note:document.getElementById('npd-rd-note').value})", 'btn-p'))}`);
+  // ⑩ ตรวจก่อนส่งลูกค้า (ต้องผ่านทั้งคู่)
+  if (s === 'review') {
+    const st = `<div class="hint" style="margin-bottom:6px">ผลตรวจ: Sales ${f.sales_ok ? '✅ ผ่าน' : '⏳ รอ'} · คุณโอ ${f.o_ok ? '✅ ผ่าน' : '⏳ รอ'} — ต้องผ่านทั้งคู่จึงส่งลูกค้าได้</div>`;
+    if (mine('owner') && !f.sales_ok) box('⑩ ตรวจตัวอย่างก่อนส่งลูกค้า', `${st}<div style="margin-bottom:6px">${_npdAttList(p, ['rd_doc'])}</div>
+      ${row(btn('🔁 ไม่ผ่าน ส่ง RD ปรับ', "npdCheck('sales_check','fix')"), btn('✅ ตัวอย่างผ่าน', "npdCheck('sales_check','ok')", 'btn-p'))}`);
+    if (mine('o') && !f.o_ok) {
+      const gp = c.prelim?.amount && p.items?.[0]?.targetPrice ? (1 - c.prelim.amount / Number(p.items[0].targetPrice)) * 100 : null;
+      box('⑩ ตรวจราคาก่อนส่งตัวอย่างให้ลูกค้า', `${st}<div style="font-size:13.5px;margin-bottom:4px">ทุนเบื้องต้น <b>${_npdNum(c.prelim?.amount)}</b> บ./กก. · ราคาเป้าหมายลูกค้า <b>${_npdNum(p.items?.[0]?.targetPrice)}</b> บ./กก.${gp != null ? ` · กำไรขั้นต้นประมาณ <b>${gp.toFixed(1)}%</b>` : ''}</div>
+      ${row(btn('⛔ ยุติโปรเจกต์', "npdCheck('o_check','cancel')"), btn('🔁 ไม่ผ่าน ส่ง RD ปรับ', "npdCheck('o_check','fix')"), btn('✅ ราคาผ่าน', "npdCheck('o_check','ok')", 'btn-p'))}`);
+    }
+    // คนที่บันทึกผ่านแล้ว / คนอื่นที่เกี่ยวข้อง เห็นว่ายังรอใครอยู่
+    if (!(mine('owner') && !f.sales_ok) && !(mine('o') && !f.o_ok)) out.push(`<div class="card">${st}</div>`);
+  }
+  // ⑪ – ⑫ ลูกค้า
+  if (s === 'ready_customer' && mine('owner')) box('⑪ ส่งตัวอย่างให้ลูกค้าทดสอบ', `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">วันที่ส่ง <input type="date" id="npd-sent" value="${new Date().toISOString().slice(0, 10)}" style="${_npdInp}">${btn('🚚 ส่งให้ลูกค้าแล้ว', "npdAct('to_customer',{date:document.getElementById('npd-sent').value})", 'btn-p')}</div>`);
+  if (s === 'at_customer' && mine('owner')) box('⑫ กรอกผลจากลูกค้า (Testing Report)', `<div class="cgrid c2" style="gap:10px">
       <div class="field" style="margin:0"><label>วันที่ทดสอบ</label><input type="date" id="npd-fb-date" value="${new Date().toISOString().slice(0, 10)}" style="${_npdInp};width:100%"></div>
       <div class="field" style="margin:0"><label>Sample code</label><input id="npd-fb-code" style="${_npdInp};width:100%"></div>
       <div class="field" style="margin:0"><label>ความพึงพอใจ</label><select id="npd-fb-sat" style="${_npdInp};width:100%"><option value="">—</option>${[5, 4, 3, 2, 1].map(n => `<option value="${n}">${'★'.repeat(n)}</option>`).join('')}</select></div>
       <div class="field" style="margin:0"><label>เหตุผลหลัก (ถ้าไม่ผ่าน)</label><select id="npd-fb-why" style="${_npdInp};width:100%"><option value="">—</option>${SR_FAIL_REASONS.map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select></div>
       <div class="field" style="margin:0;grid-column:1/-1"><label>ความเห็นลูกค้า (บังคับถ้าไม่ผ่าน)</label><textarea id="npd-fb-text" style="${_npdInp};width:100%;height:60px"></textarea></div></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${btn('❌ ไม่ผ่าน — ยกเลิกโปรเจกต์', "npdFeedback('cancel')")}${btn('🔁 ไม่ผ่าน — ปรับสูตร เปิดรอบใหม่', "npdFeedback('revise')")}${btn('✅ ผ่าน', "npdFeedback('pass')", 'btn-p')}</div>`);
-  if (s === 'first_lot' && mine('owner')) {
+    ${row(btn('⛔ ลูกค้ายกเลิก (ยุติ)', "npdFeedback('cancel')"), btn('🔁 ไม่ผ่าน ส่ง RD ปรับ', "npdFeedback('revise')"), btn('✅ ลูกค้าผ่าน', "npdFeedback('pass')", 'btn-p'))}`);
+  // ⑬ – ⑮ volume → Spec ผลิต → ลูกค้ายืนยัน
+  if (s === 'volume' && mine('owner')) {
     const mths = Array.from({ length: 6 }, (_, k) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + k + 1); return d.toISOString().slice(0, 7); });
-    box(`⑩ แจ้งจำนวนผลิต lot แรก + forecast ยอดขาย`, `<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:10px">
+    box('⑬ แจ้ง volume ให้ RD (lot แรก + forecast)', `<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:10px">
       <div class="field" style="margin:0"><label>lot แรก (กก.) * ขั้นต่ำ ${_npd.meta?.min_first_lot_kg || 40}</label><input type="number" id="npd-fl-kg" min="0" style="${_npdInp};width:140px"></div>
       <div class="field" style="margin:0"><label>วันที่ต้องการ</label><input type="date" id="npd-fl-date" style="${_npdInp}"></div></div>
       <div style="font-size:12px;color:var(--TX2);margin-bottom:4px">Forecast ยอดขาย (กก./เดือน) — กรอกอย่างน้อย 1 เดือน</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">${mths.map(mm => `<div><div class="hint">${mm}</div><input type="number" min="0" data-npd-m="${mm}" style="${_npdInp};width:100px"></div>`).join('')}</div>
-      <input id="npd-fl-note" placeholder="หมายเหตุ" style="${_npdInp};width:100%;margin:8px 0">${btn('📤 ส่งให้ RD ทำ spec/ทุน', 'npdFirstLot()', 'btn-p')}`);
+      <input id="npd-fl-note" placeholder="หมายเหตุ" style="${_npdInp};width:100%;margin:8px 0">${btn('📤 ส่ง volume ให้ RD กำหนด Spec ผลิต', 'npdFirstLot()', 'btn-p')}`);
   }
-  if (s === 'spec_cost') {
-    const f = p.flags || {}, c = p.cost || {};
-    if (mine('rd')) box('⑪ RD ทำ Spec + ทุนเบื้องต้น (ทำคู่กันได้)', `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px">
-      <div><b>11.1 Spec → พี่หลิน + คุณโอ</b> ${f.spec_at ? '✅ ส่งแล้ว' : ''}<div style="margin:6px 0">${_npdUpBtn('rd_spec', 'แนบ Spec')}</div>${_npdAttList(p, ['rd_spec'])}
-        <div style="margin-top:6px">${btn(f.spec_at ? 'ส่ง Spec ฉบับใหม่' : '📤 ส่ง Spec', "npdAct('rd_spec')", f.spec_at ? '' : 'btn-p')}</div></div>
-      <div><b>11.2 ทุนเบื้องต้น → บัญชีต้นทุน</b> ${f.rd_cost_at ? `✅ ส่งแล้ว ${_npdNum(c.rd?.amount)} บ./กก.` : ''}
-        <div style="display:flex;gap:6px;margin:6px 0;flex-wrap:wrap"><input type="number" step="0.01" id="npd-rdc" placeholder="บาท/กก." value="${esc(c.rd?.amount ?? '')}" style="${_npdInp};width:110px"><input id="npd-rdc-note" placeholder="รายละเอียดทุน" value="${esc(c.rd?.note || '')}" style="${_npdInp};flex:1;min-width:120px"></div>
-        ${btn(f.rd_cost_at ? 'ส่งทุนใหม่' : '📤 ส่งทุนเบื้องต้น', "npdAct('rd_cost',{amount:document.getElementById('npd-rdc').value,note:document.getElementById('npd-rdc-note').value})", f.rd_cost_at ? '' : 'btn-p')}</div></div>`);
-    if (mine('cost_acct')) box('⑫ บัญชีต้นทุนโรงงานคำนวณทุน → คุณโอ', f.rd_cost_at ? `<div style="margin-bottom:6px">ทุนเบื้องต้นจาก RD: <b>${_npdNum(c.rd?.amount)}</b> บ./กก. ${c.rd?.note ? '· ' + esc(c.rd.note) : ''}</div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap"><input type="number" step="0.01" id="npd-acc" placeholder="ทุนที่คำนวณ บาท/กก." value="${esc(c.acct?.amount ?? '')}" style="${_npdInp};width:150px"><input id="npd-acc-note" placeholder="หมายเหตุ" value="${esc(c.acct?.note || '')}" style="${_npdInp};flex:1;min-width:120px">
-      ${btn(f.acct_cost_at ? 'บันทึกทุนใหม่' : '💾 บันทึกทุน ส่งคุณโอ', "npdAct('acct_cost',{amount:document.getElementById('npd-acc').value,note:document.getElementById('npd-acc-note').value})", 'btn-p')}</div>` : '<span class="hint">รอ RD ส่งทุนเบื้องต้นก่อน</span>');
-  }
-  if (s === 'price_quote' && mine('owner')) box('⑬ เสนอราคาขายให้คุณโอ', `<div style="margin-bottom:8px">Spec จาก RD: ${_npdAttList(p, ['rd_spec'])}</div>
+  if (s === 'prod_spec' && mine('rd')) box('⑭ กำหนด Spec สำหรับผลิต', `${p.first_lot ? `<div style="margin-bottom:6px">volume: lot แรก <b>${_npdNum(p.first_lot.kg)}</b> กก. · forecast ${(p.first_lot.forecast || []).map(x => `${esc(x.month)} ${_npdNum(x.kg)}`).join(' · ')} กก.</div>` : ''}
+      <div>${_npdUpBtn('prod_spec', 'แนบ Spec สำหรับผลิต')}<div style="margin-top:4px">${_npdAttList(p, ['prod_spec'])}</div></div>
+      ${row(btn('📤 ส่ง Spec ให้ Sales (ส่งลูกค้ายืนยัน)', "npdAct('rd_prod_spec')", 'btn-p'))}`);
+  if (s === 'spec_confirm' && mine('owner')) box('⑮ ส่ง Spec ให้ลูกค้ายืนยัน แล้วบันทึกผล', `<div style="margin-bottom:6px">Spec สำหรับผลิต: ${_npdAttList(p, ['prod_spec'])}</div>
+      ${row(btn('⛔ ลูกค้ายกเลิก (ยุติ)', "npdCheck('customer_spec','cancel')"), btn('✏️ ลูกค้าขอแก้ ส่ง RD', "npdCheck('customer_spec','fix')"), btn('✅ ลูกค้ายืนยัน Spec', "npdCheck('customer_spec','pass')", 'btn-p'))}`);
+  // ⑯ – ⑱ ทุนจริง → ราคา → เปิดรหัส
+  if (s === 'final_cost' && mine('cost_acct')) box('⑯ คิดทุนจริงตาม Spec ผลิต + volume', `<div style="margin-bottom:6px">Spec ผลิต: ${_npdAttList(p, ['prod_spec'])}${c.prelim ? `<div class="hint">ทุนเบื้องต้นเดิม ${_npdNum(c.prelim.amount)} บ./กก.</div>` : ''}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><input type="number" step="0.01" id="npd-acc" placeholder="ทุนจริง บาท/กก." style="${_npdInp};width:160px"><input id="npd-acc-note" placeholder="หมายเหตุ" style="${_npdInp};flex:1;min-width:140px">
+      ${btn('💾 บันทึกทุนจริง', "npdAct('acct_final',{amount:document.getElementById('npd-acc').value,note:document.getElementById('npd-acc-note').value})", 'btn-p')}</div>`);
+  if (s === 'price_quote' && mine('owner')) box('⑰ เสนอราคาขายให้คุณโอ', `<div style="margin-bottom:8px">Spec ผลิต: ${_npdAttList(p, ['prod_spec'])}</div>
     ${p.price?.history?.length ? `<div class="hint" style="margin-bottom:6px">เคยเสนอ: ${p.price.history.map(x => _npdNum(x.price)).join(' → ')} บ./กก.</div>` : ''}
     <div style="display:flex;gap:6px;flex-wrap:wrap"><input type="number" step="0.01" id="npd-price" placeholder="ราคาขาย บาท/กก." style="${_npdInp};width:150px"><input id="npd-price-note" placeholder="เหตุผล/เงื่อนไข" style="${_npdInp};flex:1;min-width:160px">
     ${btn('📤 เสนอราคา', "npdAct('price_propose',{price:document.getElementById('npd-price').value,note:document.getElementById('npd-price-note').value})", 'btn-p')}</div>`);
   if (s === 'price_review' && mine('o')) {
-    const c = p.cost || {}, pr = p.price || {}, cost = c.acct?.amount || 0, gp = cost && pr.proposed ? (1 - cost / pr.proposed) * 100 : null;
-    box('⑬ คุณโอพิจารณาราคาขาย', `<div style="margin-bottom:8px;font-size:13.5px">ราคาเสนอ <b>${_npdNum(pr.proposed)}</b> บ./กก.${pr.note ? ' · ' + esc(pr.note) : ''}<br>ทุน (บัญชี) <b>${_npdNum(cost)}</b> บ./กก.${gp != null ? ` · กำไรขั้นต้นประมาณ <b>${gp.toFixed(1)}%</b>` : ''}${p.header?.gpTarget ? ` · GP เป้าหมาย ${esc(p.header.gpTarget)}%` : ''}</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">${btn('❌ ยกเลิกโปรเจกต์', "npdDecide('cancel')")}${btn('🔁 เริ่มตัวอย่างรอบใหม่', "npdDecide('new_round')")}${btn('🛠 ปรับ spec/ทุน', "npdDecide('respec')")}${btn('💬 คุยราคาใหม่', "npdDecide('renegotiate')")}${btn('✅ อนุมัติราคา', "npdDecide('approve')", 'btn-p')}</div>`);
+    const pr = p.price || {}, cost = c.final?.amount || 0, gp = cost && pr.proposed ? (1 - cost / pr.proposed) * 100 : null;
+    box('⑰ คุณโอพิจารณาราคาขาย', `<div style="margin-bottom:8px;font-size:13.5px">ราคาเสนอ <b>${_npdNum(pr.proposed)}</b> บ./กก.${pr.note ? ' · ' + esc(pr.note) : ''}<br>ทุนจริง <b>${_npdNum(cost)}</b> บ./กก.${gp != null ? ` · กำไรขั้นต้นประมาณ <b>${gp.toFixed(1)}%</b>` : ''}${p.header?.gpTarget ? ` · GP เป้าหมาย ${esc(p.header.gpTarget)}%` : ''}</div>
+      ${row(btn('⛔ ยุติโปรเจกต์', "npdDecide('cancel')"), btn('🛠 ปรับ Spec/ทุน (กลับ ⑭)', "npdDecide('respec')"), btn('💬 คุยราคาใหม่', "npdDecide('renegotiate')"), btn('✅ อนุมัติราคา', "npdDecide('approve')", 'btn-p'))}`);
   }
-  if (s === 'sku_setup' && mine('factory_acct')) box('เปิดรหัสสินค้าในระบบ และเปิดขาย', `<div style="margin-bottom:6px">ราคาที่อนุมัติ <b>${_npdNum(p.price?.approved)}</b> บ./กก.</div>
+  if (s === 'sku_setup' && mine('factory_acct')) box('⑱ เปิดรหัสสินค้าในระบบ และเปิดขาย', `<div style="margin-bottom:6px">ราคาที่อนุมัติ <b>${_npdNum(p.price?.approved)}</b> บ./กก.</div>
     <div style="display:flex;gap:6px;flex-wrap:wrap"><input id="npd-sku" placeholder="รหัสสินค้าใหม่ (Express)" style="${_npdInp};width:180px"><input id="npd-skuname" value="${esc(p.items?.[0]?.name || '')}" placeholder="ชื่อสินค้า" style="${_npdInp};flex:1;min-width:160px">
     ${btn('🚀 เปิดขายแล้ว', "npdAct('sku_open',{sku_code:document.getElementById('npd-sku').value,sku_name:document.getElementById('npd-skuname').value})", 'btn-p')}</div>`);
   return out.join('');
+}
+// ขอข้อความก่อนทำรายการ (ขอข้อมูลเพิ่ม / ชี้แจง / ปฏิเสธ) — ส่งเป็น reason ให้ server บังคับไม่ว่าง
+function npdAsk(action, label) {
+  const t = prompt(label);
+  if (t === null) return;
+  if (!t.trim()) return toast('กรุณากรอกข้อความ', 'warn');
+  npdAct(action, { reason: t });
+}
+// บันทึกผลตรวจ/ผลลูกค้า: ผ่าน = ยืนยันอย่างเดียว · ไม่ผ่าน/แก้ไข/ยุติ = ต้องมีเหตุผล
+function npdCheck(action, decision) {
+  if (decision === 'ok' || decision === 'pass') { if (confirm('ยืนยันบันทึกผล "ผ่าน"?')) npdAct(action, { decision, comment: '' }); return; }
+  const lbl = decision === 'cancel' ? 'ยุติโปรเจกต์ — ระบุเหตุผล' : action === 'customer_spec' ? 'ลูกค้าขอแก้อะไร (ส่งให้ RD)' : 'ไม่ผ่าน — ให้ RD ปรับอะไร';
+  const reason = prompt(lbl);
+  if (reason === null) return;
+  if (!reason.trim()) return toast('กรุณาระบุเหตุผล', 'warn');
+  npdAct(action, { decision, reason });
 }
 const EDITABLE_NPD = ['draft', 'returned'];
 
@@ -26084,7 +26133,7 @@ function npdRenderDetail() {
     <div class="card"><div class="ch"><div class="ct2">✨ ${esc(_npdNo(p))} · รอบที่ ${p.round}</div><span class="badge ${NPD_CLS[p.status] || 'bba'}">${esc(p.status_label)}</span></div>
       ${_npdTimeline(p)}
       ${!NPD_CLOSED.includes(p.status) ? `<div style="font-size:13px;margin-bottom:6px">อยู่ที่: <b>${_npdWho(p) || '-'}</b> · ค้าง ${_npdDays(p.status_at)} วัน</div>` : ''}
-      ${p.status === 'cancelled' ? `<div class="al alw">ยกเลิก: ${esc(p.cancel_reason || '')}</div>` : ''}
+      ${p.status === 'cancelled' ? `<div class="al alw">ยุติโปรเจกต์: ${esc(p.cancel_reason || '')}</div>` : ''}
       ${p.status === 'launched' ? `<div class="al" style="background:#DCFCE7">🚀 เปิดขายแล้ว รหัส <b>${esc(p.sku_code)}</b> ${esc(p.sku_name || '')} · ${_npdDt(p.launched_at)}</div>` : ''}
       ${(p.chain || []).length > 1 ? `<div style="font-size:12.5px">ประวัติรอบ: ${p.chain.map(x => x.id === p.id ? `<b>รอบ ${x.round}</b>` : `<a href="#" onclick="npdOpen('${esc(x.id)}');return false">รอบ ${x.round} ${esc(x.doc_no || '')}</a> (${esc((m.status || {})[x.status] || x.status)})`).join(' → ')}</div>` : ''}
     </div>
@@ -26098,11 +26147,11 @@ function npdRenderDetail() {
         ${it.map((x, i) => `<tr><td>${i + 1}</td><td><b>${esc(x.name)}</b><div class="hint">${esc(x.detail || '')}</div></td><td>${esc(_srFmLbl('brand', x.brand) || x.brandOther || '')}</td><td>${esc(_srFmLbl('storage', x.storage))} ${x.storageDays ? esc(x.storageDays) + ' วัน' : ''}</td>
           <td style="text-align:right">${_npdNum(x.targetPrice)}</td><td style="text-align:right">${_npdNum(x.forecastKg)}</td><td style="text-align:right">${esc(x.qty)} ${esc(x.unit)}</td></tr>`).join('')}</tbody></table></div>
     </div>
-    ${tr && tr.decision ? `<div class="card"><div class="ch"><div class="ct2">🧪 ผลทดสอบลูกค้า</div></div><div style="font-size:13px">ส่งให้ลูกค้า ${esc(tr.sent_date || '-')} · ทดสอบ ${esc(tr.date || '')} · ผล <b>${tr.decision === 'pass' ? '✅ ผ่าน' : tr.decision === 'revise' ? '🔁 ปรับสูตร' : '❌ ยกเลิก'}</b>${tr.satisfaction ? ' · ' + '★'.repeat(+tr.satisfaction) : ''}${tr.feedback ? '<br>' + esc(tr.feedback) : ''}</div></div>` : ''}
+    ${tr && (tr.rounds || []).length ? `<div class="card"><div class="ch"><div class="ct2">🧪 ผลทดสอบลูกค้า</div></div><div style="font-size:13px">${tr.rounds.map((x, i) => `ครั้งที่ ${i + 1} · ${x.sent_date ? 'ส่ง ' + esc(x.sent_date) + ' · ' : ''}ทดสอบ ${esc(x.date || '')} · <b>${x.decision === 'pass' ? '✅ ผ่าน' : x.decision === 'revise' ? '🔁 ไม่ผ่าน ส่ง RD ปรับ' : '⛔ ยกเลิก'}</b>${x.satisfaction ? ' · ' + '★'.repeat(+x.satisfaction) : ''}${x.feedback ? ' — ' + esc(x.feedback) : ''}`).join('<br>')}</div></div>` : ''}
     ${fl ? `<div class="card"><div class="ch"><div class="ct2">📦 lot แรก + forecast</div></div><div style="font-size:13px">lot แรก <b>${_npdNum(fl.kg)}</b> กก. ${fl.date ? '· ต้องการ ' + esc(fl.date) : ''}<br>forecast: ${(fl.forecast || []).map(x => `${esc(x.month)} <b>${_npdNum(x.kg)}</b>`).join(' · ')} กก.${fl.note ? '<br>' + esc(fl.note) : ''}</div></div>` : ''}
-    ${pr || c ? `<div class="card"><div class="ch"><div class="ct2">💰 ทุน & ราคา</div></div><div style="font-size:13px">${c ? `ทุน RD ${c.rd ? _npdNum(c.rd.amount) : '-'} · ทุนบัญชี ${c.acct ? _npdNum(c.acct.amount) : '-'} บ./กก.<br>` : ''}${pr ? `ราคาที่เสนอ ${(pr.history || []).map(x => _npdNum(x.price)).join(' → ') || '-'} บ./กก.${pr.approved ? ` · <b>อนุมัติ ${_npdNum(pr.approved)}</b>` : ''}` : ''}</div></div>` : ''}
+    ${pr || c ? `<div class="card"><div class="ch"><div class="ct2">💰 ทุน & ราคา</div></div><div style="font-size:13px">${c ? `ทุนเบื้องต้น ${c.prelim ? _npdNum(c.prelim.amount) : '-'} · ทุนจริง ${c.final ? _npdNum(c.final.amount) : '-'} บ./กก.<br>` : ''}${pr ? `ราคาที่เสนอ ${(pr.history || []).map(x => _npdNum(x.price)).join(' → ') || '-'} บ./กก.${pr.approved ? ` · <b>อนุมัติ ${_npdNum(pr.approved)}</b>` : ''}` : ''}</div></div>` : ''}
     <div class="card"><div class="ch"><div class="ct2">📎 ไฟล์แนบทั้งหมด</div>${!NPD_CLOSED.includes(p.status) ? `<div>${_npdUpBtn('other', 'แนบไฟล์อื่น')}</div>` : ''}</div>${_npdAttList(p)}</div>
-    <div class="card"><div class="ch"><div class="ct2">🕘 ประวัติ</div>${canCancel ? `<button class="btn btn-sm" style="color:var(--R)" onclick="npdCancel()">ยกเลิกโปรเจกต์</button>` : ''}</div><div class="tw"><table class="t"><tbody>
+    <div class="card"><div class="ch"><div class="ct2">🕘 ประวัติ</div>${canCancel ? `<button class="btn btn-sm" style="color:var(--R)" onclick="npdCancel()">ยุติโปรเจกต์</button>` : ''}</div><div class="tw"><table class="t"><tbody>
       ${(p.logs || []).slice().reverse().map(l => `<tr><td style="white-space:nowrap;font-size:12px">${_npdDt(l.at)} ${String(l.at || '').slice(11, 16)}</td><td><b>${esc(NPD_LOG_LBL[l.action] || l.action)}</b></td><td style="font-size:12px">${esc(l.detail || '')}</td><td class="hint">${esc(l.by_name || l.by_uid || 'ระบบ')}</td></tr>`).join('')}
     </tbody></table></div></div>`;
 }
@@ -26114,10 +26163,7 @@ async function npdAct(action, body = {}) {
     const r = await apiFetch(_npdApi(`/${encodeURIComponent(p.id)}/act/${action}`), { method: 'POST', body: JSON.stringify(body || {}) });
     if (r.error) return toast('ทำรายการไม่สำเร็จ: ' + r.error.message);
     _npd.p = r.data; _npd.list = null; npdRenderDetail();
-    if (r.data.new_id) {
-      toast('ปิดรอบนี้แล้ว · เปิดรอบใหม่เป็นร่างให้ Sales แก้ไข');
-      if (r.data.created_by === UID && confirm('เปิดร่างรอบใหม่เพื่อแก้ไขเลยไหม?')) return npdOpen(r.data.new_id);
-    } else toast(`บันทึกแล้ว · ${r.data.status_label}`);
+    toast(`บันทึกแล้ว · ${r.data.status_label}`);
   } finally { _npd.busy = false; }
 }
 function npdReturn(action, who) {
@@ -26130,7 +26176,7 @@ function npdFeedback(decision) {
   const g = id => document.getElementById(id)?.value || '';
   const body = { decision, date: g('npd-fb-date'), sampleCode: g('npd-fb-code'), satisfaction: g('npd-fb-sat'), failReason: g('npd-fb-why'), feedback: g('npd-fb-text'), result: decision === 'pass' ? 'pass' : 'fail' };
   if (decision !== 'pass' && !body.feedback.trim()) return toast('กรุณากรอกความเห็นลูกค้า/เหตุผล', 'warn');
-  if (!confirm(decision === 'pass' ? 'ยืนยันลูกค้าทดสอบผ่าน?' : decision === 'revise' ? 'ปิดรอบนี้และเปิดรอบใหม่ (คัดลอกคำขอเดิมเป็นร่าง)?' : 'ยืนยันยกเลิกโปรเจกต์นี้?')) return;
+  if (!confirm(decision === 'pass' ? 'ยืนยันลูกค้าทดสอบผ่าน?' : decision === 'revise' ? 'ลูกค้าไม่ผ่าน — ส่งกลับให้ RD ปรับตัวอย่าง?' : 'ลูกค้ายกเลิก — ยืนยันยุติโปรเจกต์นี้?')) return;
   npdAct('feedback', body);
 }
 function npdFirstLot() {
@@ -26139,14 +26185,14 @@ function npdFirstLot() {
 }
 function npdDecide(decision) {
   if (decision === 'approve') { if (confirm(`อนุมัติราคา ${_npdNum(_npd.p.price?.proposed)} บ./กก.?`)) npdAct('price_decide', { decision }); return; }
-  const lbl = { renegotiate: 'ให้ Sales คุยราคาใหม่', respec: 'ให้ RD ปรับ spec/ทุนใหม่', new_round: 'เริ่มขอตัวอย่างรอบใหม่', cancel: 'ยกเลิกโปรเจกต์' }[decision];
+  const lbl = { renegotiate: 'ให้ Sales คุยราคาใหม่', respec: 'ให้ RD ปรับ Spec ผลิต (กลับ ⑭)', cancel: 'ยุติโปรเจกต์' }[decision];
   const reason = prompt(`${lbl} — ระบุเหตุผล`);
   if (reason === null) return;
   if (!reason.trim()) return toast('กรุณาระบุเหตุผล', 'warn');
   npdAct('price_decide', { decision, reason });
 }
 function npdCancel() {
-  const reason = prompt('ยกเลิกโปรเจกต์นี้ — ระบุเหตุผล');
+  const reason = prompt('ยุติโปรเจกต์นี้ — ระบุเหตุผล');
   if (reason === null) return;
   if (!reason.trim()) return toast('กรุณาระบุเหตุผล', 'warn');
   npdAct('cancel', { reason });
@@ -26196,7 +26242,7 @@ function npdPrint() {
   const h = p.header || {}, tr = p.test || {};
   _srWriteFm(w, { id: p.id, doc_no: p.doc_no || p.legacy_no, date: (p.submitted_at || p.created_at || '').slice(0, 10), deliveryDate: h.deliveryDate, custName: p.cust_name, custCode: p.cust_code,
     contact: h.contact, phone: h.phone, purpose: h.purpose, items: p.items || [], new_info: { round: p.round, custGroup: h.custGroup, gpTarget: h.gpTarget, costs: h.costs || [] },
-    testResult: tr.decision ? { date: tr.date, result: tr.decision === 'pass' ? 'pass' : 'fail', feedback: tr.feedback, round: p.round, sampleCode: tr.sampleCode,
+    testResult: tr.decision ? { date: tr.date, result: tr.decision === 'pass' ? 'pass' : tr.decision === 'revise' ? 'fail' : 'other', feedback: tr.feedback, round: p.round, sampleCode: tr.sampleCode,
       firstOrderKg: p.first_lot?.kg, firstOrderDate: p.first_lot?.date } : null });
 }
 

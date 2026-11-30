@@ -4,7 +4,7 @@ const { DatabaseSync } = require('node:sqlite');
 const fs = require('node:fs');
 const path = require('node:path');
 
-// พัฒนาสินค้าใหม่ (NPD) 2026-11-25 — หน้าเว็บจริงกับ server ในหน่วยความจำ (ไม่แตะฐานข้อมูลจริง)
+// พัฒนาสินค้าใหม่ (NPD) flow v3 (2026-11-30) — หน้าเว็บจริงกับ server ในหน่วยความจำ (ไม่แตะฐานข้อมูลจริง)
 // ไล่ flow ด้วยผู้ใช้คนละบทบาท: Sales สร้าง/ส่ง → หัวหน้าอนุมัติ → พี่หลินแนบสแกน+บันทึกผล → คุณโอ → RD … → บัญชีโรงงานเปิดขาย
 const USERS = [['S', 'sales_officer'], ['H', 'sales_manager'], ['LIN', 'officer'], ['O', 'manager'], ['RD', 'officer'], ['CA', 'officer'], ['FA', 'officer'], ['AD', 'admin']];
 const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da6364f8ffbf1e000502027f3d8c6e0000000049454e44ae426082', 'hex');
@@ -56,7 +56,7 @@ async function attach(uid, id, kind) {
 }
 
 test('NPD menu: sales creates and submits, approvers act from the page, each actor sees their panel', async ({ page }) => {
-  page.on('dialog', d => d.accept(''));
+  page.on('dialog', d => d.type() === 'prompt' ? d.accept('ข้อความทดสอบ') : d.accept());
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
 
@@ -83,42 +83,69 @@ test('NPD menu: sales creates and submits, approvers act from the page, each act
   await expect(page.locator('#ct')).toContainText('มีงาน NPD รอคุณ 1 รายการ');
   await page.locator('#ct tbody tr').first().click();
   await page.getByRole('button', { name: /อนุมัติ/ }).click();
+  await expect(page.locator('#ct')).toContainText('รอคุณโออนุมัติ');
+
+  // ③ คุณโอ (flow v3: ก่อนพี่หลิน)
+  await as(page, 'O');
+  await page.locator('#ct tbody tr').first().click();
+  await page.getByRole('button', { name: /อนุมัติ/ }).click();
   await expect(page.locator('#ct')).toContainText('รอผลอนุมัติคุณอ้อย');
 
-  // ③ พี่หลิน: ต้องแนบสแกนก่อน
+  // ④ พี่หลิน: ต้องแนบสแกนก่อน
   await as(page, 'LIN');
   await page.locator('#ct tbody tr').first().click();
   await expect(page.locator('#ct')).toContainText('พิมพ์ให้คุณอ้อยเซ็น');
   await page.locator('input[type=file][onchange*="scan_paper"]').first().setInputFiles({ name: 'scan.png', mimeType: 'image/png', buffer: PNG });
   await expect(page.locator('#ct')).toContainText('scan.png');
   await page.getByRole('button', { name: /คุณอ้อยอนุมัติ/ }).click();
-  await expect(page.locator('#ct')).toContainText('รอคุณโออนุมัติ');
+  await expect(page.locator('#ct')).toContainText('รอ RD พิจารณา');
 
-  // ④ คุณโอ
-  await as(page, 'O');
-  await page.locator('#ct tbody tr').first().click();
-  await page.getByRole('button', { name: /อนุมัติ/ }).click();
-  await expect(page.locator('#ct')).toContainText('รอ RD รับเรื่อง');
-
-  // ขั้นที่เหลือเดินผ่าน API แล้วตรวจว่าแต่ละคนเห็นกล่องงานของตัวเองบนหน้าเว็บ
+  // ⑥ RD ขอข้อมูลเพิ่มจากหน้าเว็บ → Sales ชี้แจงจากหน้าเว็บ → RD รับเรื่อง
   const openAs = async (uid, text) => { await as(page, uid); await page.evaluate((id) => npdOpen(id), id); await expect(page.locator('#ct')).toContainText(text); };
-  await openAs('RD', 'RD รับเรื่อง');
-  await act('RD', id, 'rd_accept'); await act('RD', id, 'rd_send');
-  await openAs('S', 'ได้รับสินค้าตัวอย่างจาก RD');
-  await act('S', id, 'sales_receive'); await act('S', id, 'to_customer');
-  await openAs('S', 'กรอก Feedback จากลูกค้า');
-  await page.getByRole('button', { name: 'ผ่าน', exact: true }).click();
-  await expect(page.locator('#ct')).toContainText('lot แรก + forecast');
+  await openAs('RD', 'RD พิจารณาคำขอ');
+  await page.getByRole('button', { name: /ขอข้อมูลเพิ่มจาก Sales/ }).click();
+  await expect(page.locator('#ct')).toContainText('RD ขอข้อมูลเพิ่ม (รอ Sales ชี้แจง)');
+  await openAs('S', 'ชี้แจงให้ RD');
+  await page.getByRole('button', { name: /ชี้แจง ส่งกลับให้ RD/ }).click();
+  await expect(page.locator('#ct')).toContainText('รอ RD พิจารณา');
+  await openAs('RD', 'ข้อความทดสอบ');
+  await page.getByRole('button', { name: /รับเรื่อง เริ่มพัฒนา/ }).click();
+  await expect(page.locator('#ct')).toContainText('ส่ง Draft Spec ให้บัญชีต้นทุน');
+  await page.locator('input[type=file][onchange*="draft_spec"]').first().setInputFiles({ name: 'draft.png', mimeType: 'image/png', buffer: PNG });
+  await page.getByRole('button', { name: /ส่ง Draft Spec ให้บัญชีต้นทุน/ }).click();
+  await expect(page.locator('#ct')).toContainText('รอบัญชีต้นทุนคิดทุนเบื้องต้น');
+
+  // ⑧ บัญชีต้นทุน → ⑨ RD ส่ง → ⑩ ตรวจทั้งคู่ (ผ่านหน้าเว็บ)
+  await openAs('CA', 'คิดทุนเบื้องต้นจาก Draft Spec');
+  await page.fill('#npd-acc', '110');
+  await page.getByRole('button', { name: /บันทึกทุน ส่งกลับ RD/ }).click();
+  await expect(page.locator('#ct')).toContainText('รอ RD ส่งตัวอย่าง + ทุน');
+  await openAs('RD', 'ส่งตัวอย่างให้ Sales + ทุนให้คุณโอ');
+  await page.getByRole('button', { name: /ส่งตัวอย่าง \+ ทุนแล้ว/ }).click();
+  await openAs('O', 'ตรวจราคาก่อนส่งตัวอย่างให้ลูกค้า');
+  await page.getByRole('button', { name: /ราคาผ่าน/ }).click();
+  await expect(page.locator('#ct')).toContainText('คุณโอ ✅ ผ่าน');
+  await openAs('S', 'ตรวจตัวอย่างก่อนส่งลูกค้า');
+  expect(await page.evaluate(() => _npd.p.cost)).toBeUndefined();
+  await page.getByRole('button', { name: /ตัวอย่างผ่าน/ }).click();
+  await expect(page.locator('#ct')).toContainText('ส่งตัวอย่างให้ลูกค้าทดสอบ');
+  await page.getByRole('button', { name: /ส่งให้ลูกค้าแล้ว/ }).click();
+  await expect(page.locator('#ct')).toContainText('กรอกผลจากลูกค้า');
+  await page.getByRole('button', { name: /ลูกค้าผ่าน/ }).click();
+  await expect(page.locator('#ct')).toContainText('แจ้ง volume ให้ RD');
   await page.fill('#npd-fl-kg', '100');
   await page.locator('[data-npd-m]').first().fill('300');
-  await page.getByRole('button', { name: /ส่งให้ RD ทำ spec/ }).click();
-  await expect(page.locator('#ct')).toContainText('RD ทำ spec + ทุน');
-  await openAs('RD', 'RD ทำ Spec + ทุนเบื้องต้น');
-  await attach('RD', id, 'rd_spec'); await act('RD', id, 'rd_spec'); await act('RD', id, 'rd_cost', { amount: 110 });
-  await openAs('CA', 'บัญชีต้นทุนโรงงานคำนวณทุน');
-  await act('CA', id, 'acct_cost', { amount: 118 });
+  await page.getByRole('button', { name: /ส่ง volume ให้ RD/ }).click();
+  await expect(page.locator('#ct')).toContainText('RD กำหนด Spec สำหรับผลิต');
+
+  // ⑭ – ⑱ ผ่าน API แล้วตรวจกล่องงานของแต่ละคน
+  await openAs('RD', 'กำหนด Spec สำหรับผลิต');
+  await attach('RD', id, 'prod_spec'); await act('RD', id, 'rd_prod_spec');
+  await openAs('S', 'ส่ง Spec ให้ลูกค้ายืนยัน');
+  await act('S', id, 'customer_spec', { decision: 'pass' });
+  await openAs('CA', 'คิดทุนจริงตาม Spec ผลิต');
+  await act('CA', id, 'acct_final', { amount: 118 });
   await openAs('S', 'เสนอราคาขายให้คุณโอ');
-  expect(await page.evaluate(() => _npd.p.cost)).toBeUndefined();
   await act('S', id, 'price_propose', { price: 175 });
   await openAs('O', 'กำไรขั้นต้นประมาณ');
   await act('O', id, 'price_decide', { decision: 'approve' });
