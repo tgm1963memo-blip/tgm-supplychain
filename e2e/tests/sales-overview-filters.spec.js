@@ -104,4 +104,30 @@ test.describe('Sales Overview filters and loading', () => {
     });
     expect(html).toEqual({ prod: true, slm: true });
   });
+
+  test('cost / profit columns show in the customer tab when ticked', async ({ page }) => {
+    await openPage(page);
+    const res = await page.evaluate(() => {
+      document.getElementById('ct').innerHTML = '<div id="sd-ta"></div>';
+      window.canSeeCost = () => true; localStorage.setItem('sd_cost_cols', '1');
+      window._sdInvDetGet = () => ({ loading: false, data: { invoices: [], products: [{ sku: 'P1', sku_name: 'สินค้า 1', amount: 100, group_name: 'G', invoices: 1 }] } });
+      const pv = { loading: false, rows: [{ c: 'C1', k: 'P1', a: 100, cc: 100, ct: 60, cd: 60, cb: 50, q: 10, cq: 10, g: '001' }], cost: { skus: {} } };
+      window._sdPvLoad = () => pv;
+      _sd.slmF = ''; _sd.custF = ''; _sd.q = ''; _sd.mgrView = true; _sd.pt = 'month'; _sd.groupBy = 'corp'; _sd.level = 'full';
+      Object.assign(_sdApi, { loaded: true, invoiceBased: true, histFallback: false, _filt: null, total: 100, yoy: null,
+        custs: [{ n: 'ลูกค้า A', grp: 'ลูกค้า A', c: 'C1', _tot: 100, branches: [{ c: 'C1', n: 'สาขา 1', _tot: 100 }] }] });
+      _sdApi._buildCache = { custs: _sdApi.custs };
+      window._sdEnsureBuilt = () => {};
+      _sd.op = { 'c_ลูกค้า A': true };
+      sdCust();
+      const t = document.getElementById('sd-ta');
+      const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent.trim());
+      const corpRow = t.querySelector('tbody tr').textContent;
+      const cols = [...t.querySelectorAll('tbody tr')].map(tr => [...tr.children].reduce((n, td) => n + (td.colSpan || 1), 0));
+      return { heads, corpRow, cols: [...new Set(cols)], headCols: heads.length };
+    });
+    expect(res.heads).toEqual(expect.arrayContaining(['ทุนขาย', 'กำไรขั้นต้น', '%GP']));
+    expect(res.corpRow).toContain('40.0%');
+    expect(res.cols).toEqual([res.headCols]);
+  });
 });

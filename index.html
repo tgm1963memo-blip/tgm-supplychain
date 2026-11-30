@@ -10376,12 +10376,12 @@ function _sdInvBranchHtml(b,slm,bk,pad,cols,cells){
     const gk=bk+'_ig'+gi,og=g.flat?true:_sd.op[gk];
     const gq=qi===undefined?undefined:qi===null?null:_sdQtySum(g.it.map(it=>qOf(it.sku)));
     if(!g.flat) h+=`<tr onclick="sdTogOp('${gk}')" style="cursor:pointer;background:var(--bg)">
-      <td style="padding-left:${pad}px">${_xa(og)}<span style="font-size:12px">${esc(g.n)}</span> <span style="color:var(--TX3);font-size:11px">${g.it.length} รายการ</span></td>${cells(g.tot,b._tot,undefined,gq)}</tr>`;
+      <td style="padding-left:${pad}px">${_xa(og)}<span style="font-size:12px">${esc(g.n)}</span> <span style="color:var(--TX3);font-size:11px">${g.it.length} รายการ</span></td>${cells(g.tot,b._tot,undefined,gq,{custs,skus:g.it.map(it=>it.sku)})}</tr>`;
     if(og) g.it.forEach(it=>{
       // ตารางที่มีคอลัมน์ปริมาณแล้ว ไม่ต้องต่อท้ายชื่อซ้ำ (2026-10-21)
       const inl=qi===undefined?`${(Number(it.qty)||0).toLocaleString()} ${esc(it.unit||'')} · `:'';
       h+=`<tr style="background:var(--bg2);font-size:12px">
-        <td style="padding-left:${pad+20}px"><span class="mono">${esc(it.sku)}</span> — ${esc(it.sku_name||it.sku)} <span style="color:var(--TX3);font-size:11px">· ${inl}${it.invoices} ใบ${multi?` · ${it.custs} สาขา`:''}</span></td>${cells(Number(it.amount)||0,g.tot,undefined,qOf(it.sku))}</tr>`;
+        <td style="padding-left:${pad+20}px"><span class="mono">${esc(it.sku)}</span> — ${esc(it.sku_name||it.sku)} <span style="color:var(--TX3);font-size:11px">· ${inl}${it.invoices} ใบ${multi?` · ${it.custs} สาขา`:''}</span></td>${cells(Number(it.amount)||0,g.tot,undefined,qOf(it.sku),{custs,skus:[it.sku],leaf:1})}</tr>`;
     });
   });
   const psum=prods.reduce((a,x)=>a+(Number(x.amount)||0),0);
@@ -10851,7 +10851,7 @@ function sdCust(){
   const hHdr=`<div class="tw" style="margin-top:8px"><table>
     <thead><tr>
       <th style="width:42%">ชื่อบริษัท / สาขา / กลุ่มสินค้า / สินค้า</th>
-      ${_sdValHead(sDn)}${_sdSplitOn()?'<th class="r" style="white-space:nowrap">ปริมาณขาย<div style="font-size:10px;font-weight:400;color:var(--TX3)">ตามหน่วยขาย</div></th>':''}
+      ${_sdValHead(sDn)}${_sdSplitOn()?'<th class="r" style="white-space:nowrap">ปริมาณขาย<div style="font-size:10px;font-weight:400;color:var(--TX3)">ตามหน่วยขาย</div></th>':''}${_sdApi.loaded&&_sdApi.invoiceBased?_sdCostHead():''}
       <th class="r" style="width:110px">สัดส่วน</th>${_sdYoYHead()}<th class="r">${vsHdr}</th>
     </tr></thead><tbody>`;
 
@@ -10870,6 +10870,22 @@ function sdCust(){
     // แถวหมวด / บริษัท / สาขา เว้นว่าง (รวมหลายสินค้าหลายหน่วยแล้วอ่านยาก) · ตัวเลขมาจาก _sdInvBranchHtml
     const QON=_sdSplitOn();
     const QC=(qu,o)=>QON?(qu===undefined?'<td></td>':_sdQtyCell(qu,o)):'';
+    // ทุน / กำไรในตารางรายลูกค้า (2026-11-30, ผู้ใช้แจ้ง "ติ๊กให้เห็นทุนและกำไร แต่ไม่แสดงในตาราง") — เดิมมีเฉพาะแท็บรายสินค้า
+    // และมุมมอง pivot แต่ปุ่มขึ้นในแท็บนี้ด้วย · ข้อมูลชุดเดียวกับแท็บรายสินค้า (บรรทัดใบกำกับจาก /api/invoice_detail/pivot)
+    // รวมตามรหัสสาขา (byC) และสาขา×สินค้า (byCK) · ฐานทุนเปลี่ยนแล้วคำนวณใหม่ (แคชแยกตามฐาน)
+    const COST=_sdApi.invoiceBased&&_sdCostOn();
+    let CI=null;
+    if(COST){
+      const pv=_sdPvLoad(F?F.slm:''),ck='_ci_'+_mgBasis();
+      if(pv.loading) CI='loading';
+      else if(!pv.error&&Array.isArray(pv.rows)) CI=pv[ck]||(pv[ck]=(()=>{const byC=new Map(),byCK=new Map(),g=(m,k)=>{let o=m.get(k);if(!o)m.set(k,o={});return o;};
+        pv.rows.forEach(r=>{if(r.x||!r.k||r.k==='(none)')return;_sdCostAdd(g(byC,r.c),r);_sdCostAdd(g(byCK,r.c+'|'+r.k),r);});return{byC,byCK};})());
+    }
+    const _csum=list=>{const o={};list.forEach(x=>{if(!x)return;o.ca=(o.ca||0)+(x.ca||0);if(x.cc!=null){o.cc=(o.cc||0)+x.cc;o.cg=(o.cg||0)+x.cg;o.cq=(o.cq||0)+(x.cq||0);}});return o;};
+    const CC=(codes,opt={})=>!COST?'':CI==='loading'?_sdCostCells(null,{loading:1}):!CI?_sdCostCells(null,opt):_sdCostCells(_csum(_sdInvCusts(codes).map(c=>CI.byC.get(c))),opt);
+    // แถวสินค้าใต้ลูกค้า: m = {custs, skus, leaf} จาก _sdInvBranchHtml · ไม่มี m (ลดหนี้ / ยอดไม่มีบรรทัดสินค้า) = ช่องว่าง
+    const CM=m=>!COST?'':!m?'<td></td><td></td><td></td>':CI==='loading'?_sdCostCells(null,{loading:1}):!CI?_sdCostCells(null,{fs:1}):_sdCostCells(_csum(m.custs.flatMap(c=>m.skus.map(k=>CI.byCK.get(c+'|'+k)))),{fs:1,leaf:m.leaf});
+    const C0=COST?'<td></td><td></td><td></td>':'';
     const _vc=(cur,prev)=>_sd.showYoY?(_sdApi.yoyLoading?'<span style="color:var(--TX3);font-size:11px">⏳</span>':_yoyPct(cur,prev||0)):'—';
     // corp groups can span >1 customer code/salesperson, so filter by membership (_slms) rather
     // than equality on the single .slm field left over from whichever row was merged in last
@@ -10883,7 +10899,7 @@ function sdCust(){
     // กดสลับทิศที่หัว NET แล้วไม่เปลี่ยน)
     if(_sd.groupBy==='cat2'){const ci=new Map();custs.forEach(c=>{if(!ci.has(c._cat))ci.set(c._cat,ci.size);});sorted=[...custs].sort((a,b)=>(ci.get(a._cat)-ci.get(b._cat))||_sdCmp(a._tot,b._tot,_sd.sort?.dir||1));}
     else if(_sd.groupBy!=='corp') sorted.sort((a,b)=>(a._none?1:0)-(b._none?1:0)); // "ไม่มีกลุ่ม" ไว้ท้ายสุด
-    const nCols=(_sd.showYoY?5:4)+_sdValCols()-1+(QON?1:0);
+    const nCols=(_sd.showYoY?5:4)+_sdValCols()-1+(QON?1:0)+(COST?3:0);
     if(_sdPv.cust&&_sdApi.invoiceBased){document.getElementById('sd-ta').innerHTML=_sdPivotBar('cust')+_sdPivotHtml('cust',F?F.custs:(isAll?_sdApi.custs:_sdApi.custs.filter(c=>custHasSlm(c,slmId))),F?F.slm:'');return;}
     let h=(_sdApi.invoiceBased?_sdPivotBar('cust'):'')+hHdr,curCat=null;
     const catSum={};if(_sd.groupBy==='cat2')sorted.forEach(c=>{const s=catSum[c._cat]=catSum[c._cat]||{t:0,n:0,x:{sb:0,sg:0,cb:0,cg:0},codes:[]};s.t+=c._tot;s.n+=(c.branches||[]).length;for(const k in s.x)s.x[k]+=c._x?.[k]||0;(c.branches||[]).forEach(b=>s.codes.push(b.c));});
@@ -10892,7 +10908,7 @@ function sdCust(){
         // (2026-10-14, ผู้ใช้ขอให้อ่านง่าย) หัวกลุ่ม Category พื้นฟ้าอ่อน + ตัวอักษรน้ำเงินเข้ม — เดิมพื้นน้ำเงินเข้ม
         // แต่ตัวเลขยอด/CN ยังเป็นสีเทา/แดงแบบแถวปกติ จนแทบมองไม่เห็น
         curCat=c._cat;const s=catSum[curCat],kk='cat_'+curCat,oo=_sd.op[kk]!==false;
-        h+=`<tr onclick="_sd.op['${_promoJsKey(kk)}']=${oo?'false':'true'};sdRender()" style="cursor:pointer;background:var(--LN);color:var(--N);border-top:2px solid var(--N)"><td style="font-weight:700;border-left:4px solid var(--N)">${oo?'▼':'▶'} ${esc(curCat)} <span style="font-size:11px;color:var(--TX2);font-weight:400">${s.n.toLocaleString()} สาขา</span></td>${_sdVT(s.t,s.x,null,{b:1})}${QC(undefined)}<td class="r">${_sdBar(s.t,T)}</td>${_sdYoYCell(0)}<td class="r">—</td></tr>`;
+        h+=`<tr onclick="_sd.op['${_promoJsKey(kk)}']=${oo?'false':'true'};sdRender()" style="cursor:pointer;background:var(--LN);color:var(--N);border-top:2px solid var(--N)"><td style="font-weight:700;border-left:4px solid var(--N)">${oo?'▼':'▶'} ${esc(curCat)} <span style="font-size:11px;color:var(--TX2);font-weight:400">${s.n.toLocaleString()} สาขา</span></td>${_sdVT(s.t,s.x,null,{b:1})}${QC(undefined)}${CC(s.codes)}<td class="r">${_sdBar(s.t,T)}</td>${_sdYoYCell(0)}<td class="r">—</td></tr>`;
       }
       if(_sd.groupBy==='cat2'&&_sd.op['cat_'+c._cat]===false)return;
       // toggle state keyed by the corp GROUP NAME (c.grp), not c.c — c.c is now "N สาขา" or a
@@ -10902,22 +10918,22 @@ function sdCust(){
       const unassigned=c.grp===UNASSIGNED_CORP_LABEL;
       h+=`<tr onclick="sdTogOp('${ck}')" style="cursor:pointer;background:var(--LN)">
         <td style="font-weight:700">${_xa(oc)}${unassigned?`<span style="color:var(--R)">⚠️ ${c.n}</span> <button class="btn btn-xs btn-g" onclick="event.stopPropagation();nav('groups')">ไปตั้งค่ากลุ่ม →</button>`:`<strong>${c.n}</strong>`} ${(()=>{const sc=_sdCatOf(c);return sc?`<span class="badge bbl" style="font-size:10px" title="Category (Sales)">🏷 ${esc(sc)}</span>`:(c.ty?`<span class="badge bbl" style="font-size:10px">${c.ty}</span>`:'');})()} <span style="font-size:11px;color:var(--TX3)">${(c.branches||[]).length} สาขา</span>${_sdTop10Btn(ck,c,F?F.slm:'')}</td>
-        ${_sdVT(cv,c._x,null,{b:1})}${QC(undefined)}<td class="r">${_sdBar(cv,T)}</td>${_sdYoYCell(cvYoY)}<td class="r">${c._regrouped?'—':_vc(cv,cvYoY)}</td></tr>`;
+        ${_sdVT(cv,c._x,null,{b:1})}${QC(undefined)}${CC((c.branches||[]).map(b=>b.c))}<td class="r">${_sdBar(cv,T)}</td>${_sdYoYCell(cvYoY)}<td class="r">${c._regrouped?'—':_vc(cv,cvYoY)}</td></tr>`;
       // บริษัท › สินค้า / สาขา › สินค้า: เปิดแล้วเห็นรายการสินค้าทันที ไม่มีแถวสาขา
       if(oc&&(_sd.level==='corp_prod'||_sd.level==='branch_prod')){
-        h+=_sdApi.invoiceBased?_sdInvBranchHtml({c:(c.branches||[]).map(b=>b.c),n:c.n,_tot:c._tot,_x:c._x},F?F.slm:'',ck+'_p',20,nCols,(v,par,x,qu)=>`${_sdVT(v,x,_sdVatR(c._x),{fs:1})}${QC(qu)}<td class="r">${_sdBar(v,par)}</td>${_sdYoYCell(0)}<td class="r">—</td>`)
+        h+=_sdApi.invoiceBased?_sdInvBranchHtml({c:(c.branches||[]).map(b=>b.c),n:c.n,_tot:c._tot,_x:c._x},F?F.slm:'',ck+'_p',20,nCols,(v,par,x,qu,m)=>`${_sdVT(v,x,_sdVatR(c._x),{fs:1})}${QC(qu)}${CM(m)}<td class="r">${_sdBar(v,par)}</td>${_sdYoYCell(0)}<td class="r">—</td>`)
           :(()=>{const by=new Map();(c.branches||[]).forEach(b=>(b.g||[]).forEach(g=>(g.it||[]).forEach(it=>{const e=by.get(it.c)||{c:it.c,n:it.n,v:0};e.v+=it._tot||0;by.set(it.c,e);})));
             return [...by.values()].sort((a,b)=>b.v-a.v).map(it=>`<tr style="background:var(--bg2);font-size:12px"><td style="padding-left:40px"><span class="mono">${esc(it.c)}</span> — ${esc(it.n)}</td><td class="r">${_sdFmtTotal(_sdV(it.v))}</td><td class="r">${_sdBar(it.v,cv)}</td>${_sdYoYCell(0)}<td class="r">—</td></tr>`).join('');})();
         return;
       }
-      if(oc&&_sdApi.invoiceBased) h+=_sdInvGroupHtml(c,F?F.slm:'',ck,20,nCols,(v,par,x,qu)=>`${_sdVT(v,x,_sdVatR(c._x),{fs:1})}${QC(qu)}<td class="r">${_sdBar(v,par)}</td>${_sdYoYCell(0)}<td class="r">—</td>`);
+      if(oc&&_sdApi.invoiceBased) h+=_sdInvGroupHtml(c,F?F.slm:'',ck,20,nCols,(v,par,x,qu,m)=>`${_sdVT(v,x,_sdVatR(c._x),{fs:1})}${QC(qu)}${CM(m)}<td class="r">${_sdBar(v,par)}</td>${_sdYoYCell(0)}<td class="r">—</td>`);
       if(oc) (c.branches||[]).forEach((b,bi)=>{
         const bv=b._tot;const bk=ck+'_b'+bi;const ob=_sd.op[bk];
         h+=`<tr onclick="sdTogOp('${bk}')" style="cursor:pointer;background:var(--bg2)">
           <td style="padding-left:20px">${_xa(ob)}${_sdBranchCell(b)}</td>
-          ${_sdVT(bv,b._x,null,{fs:1})}${QC(undefined)}<td class="r">${_sdBar(bv,cv)}</td>${_sdYoYCell(0)}<td class="r">—</td></tr>`;
+          ${_sdVT(bv,b._x,null,{fs:1})}${QC(undefined)}${CC(b.c,{fs:1})}<td class="r">${_sdBar(bv,cv)}</td>${_sdYoYCell(0)}<td class="r">—</td></tr>`;
         if(ob&&!(b.g&&b.g.length)) h+=_sdApi.invoiceBased
-          ?_sdInvBranchHtml(b,F?F.slm:'',bk,40,nCols,(v,par,x,qu)=>`${_sdVT(v,x,_sdVatR(b._x),{fs:1})}${QC(qu)}<td class="r">${_sdBar(v,par)}</td>${_sdYoYCell(0)}<td class="r">—</td>`)
+          ?_sdInvBranchHtml(b,F?F.slm:'',bk,40,nCols,(v,par,x,qu,m)=>`${_sdVT(v,x,_sdVatR(b._x),{fs:1})}${QC(qu)}${CM(m)}<td class="r">${_sdBar(v,par)}</td>${_sdYoYCell(0)}<td class="r">—</td>`)
           :`<tr style="background:var(--bg)"><td style="padding-left:40px;font-size:11px;color:var(--TX3)" colspan="${_sd.showYoY?5:4}">ไม่มีข้อมูลระดับสินค้า (ยอด Invoice ไม่ผูกกับสินค้า) — ดูสินค้าที่แท็บ รายสินค้า</td></tr>`;
         if(ob) (b.g||[]).forEach((g,gi)=>{
           const gv=g._tot;const gk=bk+'_g'+gi;const og=_sd.op[gk];
@@ -10932,7 +10948,7 @@ function sdCust(){
         });
       });
     });
-    document.getElementById('sd-ta').innerHTML=h+'</tbody></table></div>';
+    document.getElementById('sd-ta').innerHTML=h+'</tbody></table></div>'+(COST?`<div style="font-size:11px;color:var(--TX3);margin-top:6px">${_SD_COST_NOTE}</div>`:'');
     return;
   }
   // ─── Mock fallback ───
