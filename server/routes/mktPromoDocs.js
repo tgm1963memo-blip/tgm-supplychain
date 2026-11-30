@@ -108,13 +108,14 @@ function buildDoc(db, b) {
       const items = (Array.isArray(u?.items) ? u.items : []).map((x, r) => {
         // child = สินค้าในชุด (อยู่ใต้แถวรหัสชุด) ไม่มีราคาโปร/เป้าขายของตัวเอง
         const child = x?.child === true, code = txt(x?.code, 40), promo = child ? 0 : num(x?.promo), normal = num(x?.normal), tgt = child ? 0 : Math.round(num(x?.tgt));
-        if (!code && !promo) return null; // แถวว่าง ตัดทิ้ง
+        const nm = txt(x?.name, 160);
+        if (!code && !promo && !nm) return null; // แถวว่าง ตัดทิ้ง
         const row = `${lab} แถว ${r + 1}`;
         const p = code ? getP.get(code) : null;
-        if (!code) issues.push(`${row}: ยังไม่ได้กรอกรหัสสินค้า`);
-        else if (!p) issues.push(`${row}: ไม่พบรหัส ${code} ในระบบ`);
-        if (code && !child && !(promo > 0)) issues.push(`${row}: ยังไม่ได้กรอกราคาโปร`);
-        return { code, name: p ? p.name : '', unit: p ? p.unit : '', normal, promo, tgt, ...(child ? { child: true } : {}) };
+        // สินค้าที่ยังไม่มีรหัสในระบบ (2026-11-27, ผู้ใช้ขอ): พิมพ์ชื่อเองได้ · ติดธง newp = ฝ่ายบัญชีต้องเพิ่มรหัส
+        if (!p && !nm) issues.push(code ? `${row}: ไม่พบรหัส ${code} ในระบบ — พิมพ์ชื่อสินค้าเอง` : `${row}: ยังไม่ได้กรอกรหัสหรือชื่อสินค้า`);
+        if ((code || nm) && !child && !(promo > 0)) issues.push(`${row}: ยังไม่ได้กรอกราคาโปร`);
+        return { code, name: p ? p.name : nm, unit: p ? p.unit : '', normal, promo, tgt, ...(child ? { child: true } : {}), ...(p ? {} : { newp: true }) };
       }).filter(Boolean);
       if (items[0]?.child) issues.push(`${lab}: สินค้าในชุดแถวแรกต้องอยู่ใต้แถวรหัสชุด`);
       nItems += items.length;
@@ -153,7 +154,14 @@ function summaryHtml(d) {
     const items = s.subs.filter(u => u.kind === 'items').flatMap(u => u.items);
     return `<li><b>ส่วน ${si + 1} · ${e(s.title || SEC_TYPES[s.type])}</b> — ${e(s.d1)} ถึง ${e(s.d2)} · ${e(s.ptype || '-')}${items.length ? ` · สินค้า ${items.length} รายการ` : ''}</li>`;
   }).join('');
-  return `<ul style="padding-left:18px;margin:6px 0">${secs}</ul>`;
+  const np = newProds(d);
+  return `<ul style="padding-left:18px;margin:6px 0">${secs}</ul>${np.length ? `<p style="color:#B3261E"><b>แจ้งฝ่ายบัญชี:</b> สินค้าต่อไปนี้ยังไม่มีรหัสในระบบ กรุณาเพิ่มรหัส<br>${np.map(x => `• ${e(x.code || '(ยังไม่มีรหัส)')} ${e(x.name)}`).join('<br>')}</p>` : ''}`;
+}
+// สินค้าที่ยังไม่มีรหัสในระบบ (ไม่ซ้ำ) — ใช้ในอีเมล
+function newProds(d) {
+  const seen = new Set();
+  return (d.body.secs || []).flatMap(s => s.subs.filter(u => u.kind === 'items').flatMap(u => u.items)).filter(x => x.newp)
+    .filter(x => { const k = (x.code || '') + '|' + x.name; if (seen.has(k)) return false; seen.add(k); return true; });
 }
 const custLabel = d => (d.body?.customers?.length ? d.body.customers : [{ code: d.customer_code, name: d.customer_name }]).map(c => `${c.name} (${c.code})`).join(', ');
 // CC ประจำแผนก (2026-11-27, ผู้ใช้สั่ง) — ส่งทุกใบเมื่ออนุมัติครบ · แอดมินเลือกผู้รับในหน้า ตั้งค่าเส้นทาง
