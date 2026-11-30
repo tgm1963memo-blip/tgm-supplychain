@@ -21538,6 +21538,16 @@ const _mkItemSubs = s => s.subs.filter(u => u.kind === 'items');
 const _mkLive = u => u.items.filter(x => x.code || +x.promo || String(x.name || '').trim());
 // สินค้าที่ยังไม่มีรหัสในระบบ (2026-11-27) — ผู้กรอกพิมพ์ชื่อเอง · ฝ่ายบัญชีต้องเพิ่มรหัส
 const _mkIsNew = x => !!(x && (x.code || String(x.name || '').trim()) && (_mk.pmap ? !_mkSku(x.code) : x.newp));
+// แถวสินค้าบน A4: สินค้าชุด (แถวชุด + "ประกอบด้วย" + รายการย่อย) ห่อเป็น <tbody class="set"> ของตัวเอง → ไม่ถูกตัดกลางหน้า ขึ้นหน้าใหม่ทั้งชุด
+function _mkSetGroups(items, rowFn) {
+  let html = '', open = false;
+  items.forEach((x, i, arr) => {
+    const start = !x.child && !!arr[i + 1]?.child;
+    if (start || (open && !x.child)) { html += `</tbody><tbody${start ? ' class="set"' : ''}>`; open = start; }
+    html += rowFn(x, i, arr);
+  });
+  return html + (open ? '</tbody><tbody>' : '');
+}
 const _mkAll = d => d.body.secs.flatMap(s => _mkItemSubs(s).flatMap(u => _mkLive(u)));
 const _mkSum = arr => ({ q: arr.reduce((a, x) => a + (+x.tgt || 0), 0), b: arr.reduce((a, x) => a + (+x.promo || 0) * (+x.tgt || 0), 0) });
 const _mkCh = code => (_mk.meta?.channels || []).find(c => c.code === code) || { code, name: code, gp: 0 };
@@ -22247,10 +22257,11 @@ function _mkPaper(d) {
       }
       const tg = _mkTgtOn(u), last = tg && u === tSubs[tSubs.length - 1];
       let k = 0;
-      return sub + `<table class="pt pti">${colsOf(tg)}${headOf(tg)}<tbody>
-        ${_mkLive(u).map((x, i, arr) => x.child
+      const L0 = _mkLive(u);
+      return sub + `<table class="pt pti${!L0[0]?.child && L0[1]?.child ? ' set1' : ''}">${colsOf(tg)}${headOf(tg)}<tbody>
+        ${_mkSetGroups(_mkLive(u), (x, i, arr) => x.child
           ? (arr[i - 1]?.child ? '' : `<tr class="comp"><td></td><td></td><td colspan="${4 + affs.length + (tg ? 2 : 0)}" style="text-align:left;font-weight:600;padding-left:14px">ประกอบด้วย</td></tr>`) + `<tr class="kid"><td class="c"></td><td class="code">${esc(x.code) || '–'}</td><td class="kn">└ ${esc(_mkSku(x.code)?.name || x.name || '')}${_mkIsNew(x) ? ' <span class="newp">※</span>' : ''}</td><td class="n">${x.normal ? _mkF0(x.normal) : ''}</td><td class="c kt">ในชุด</td><td class="chk"></td>${affBlank}${tg ? '<td class="mk"></td><td class="mk"></td>' : ''}</tr>`
-          : `<tr><td class="c">${++k}</td><td class="code">${esc(x.code) || '–'}</td><td>${esc(_mkSku(x.code)?.name || x.name || '')}${_mkIsNew(x) ? ' <span class="newp">※</span>' : ''}</td><td class="n">${x.normal ? _mkF0(x.normal) : '–'}</td><td class="n"><b>${_mkF0(x.promo)}</b></td><td class="chk"></td>${affBlank}${tg ? `<td class="n mk">${_mkF0(+x.tgt || 0)}</td><td class="n mk">${_mkF0((+x.promo || 0) * (+x.tgt || 0))}</td>` : ''}</tr>`).join('')}
+          : `<tr><td class="c">${++k}</td><td class="code">${esc(x.code) || '–'}</td><td>${esc(_mkSku(x.code)?.name || x.name || '')}${_mkIsNew(x) ? ' <span class="newp">※</span>' : ''}</td><td class="n">${x.normal ? _mkF0(x.normal) : '–'}</td><td class="n"><b>${_mkF0(x.promo)}</b></td><td class="chk"></td>${affBlank}${tg ? `<td class="n mk">${_mkF0(+x.tgt || 0)}</td><td class="n mk">${_mkF0((+x.promo || 0) * (+x.tgt || 0))}</td>` : ''}</tr>`)}
         ${tg && tSubs.length > 1 ? tot('รวม ' + lab, _mkSum(_mkLive(u))) : ''}${last ? tot('รวมเป้าขาย ส่วน ' + no, _mkSum(tSubs.flatMap(_mkLive)), true) : ''}</tbody></table>`;
     }).join('');
   }).join('');
@@ -22285,7 +22296,7 @@ function mkPrint() {
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
   <style>body{margin:0;background:#fff;font-family:'IBM Plex Sans Thai',sans-serif}${_mkPaperCss()}
   @page{size:A4 portrait;margin:0}
-  @media print{.mkpaper{width:210mm;min-height:0;margin:0 auto;box-shadow:none;zoom:var(--fit,1)}.mkpaper .p-sign,.mkpaper .pt tr,.mkpaper .p-box,.mkpaper .p-grand{break-inside:avoid}.mkpaper .p-sech,.mkpaper .p-sub{break-after:avoid}}
+  @media print{.mkpaper{width:210mm;min-height:0;margin:0 auto;box-shadow:none;zoom:var(--fit,1)}.mkpaper .p-sign,.mkpaper .pt tr,.mkpaper .pt tbody.set,.mkpaper table.set1,.mkpaper .p-box,.mkpaper .p-grand{break-inside:avoid}.mkpaper .p-sech,.mkpaper .p-sub{break-after:avoid}}
   </style><style id="pg"></style></head><body>${_mkPaper(d)}
   <script>
   function fit(){var p=document.querySelector('.mkpaper');p.style.zoom='1';p.style.minHeight='0';var H=p.offsetHeight;p.style.zoom='';var MIN=0.70,one=Math.min(1,1095/H),paged=one<MIN,f=paged?1:one;
