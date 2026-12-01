@@ -469,6 +469,29 @@ th{background:#FAFAFD;font-size:12px;font-weight:500;color:var(--TX3);border-bot
 td{border-bottom-color:#ECEEF4}
 tr:hover td{background:#FAFAFD}
 .mono{font-size:12.5px}
+/* ตารางจัดการผู้ใช้ (2026-12-01) */
+.usr-t td{vertical-align:top;padding-top:12px;padding-bottom:12px}
+.usr-t th{position:sticky;top:0;z-index:2}
+.usr-who{display:flex;gap:10px;align-items:flex-start;min-width:220px}
+.usr-av{flex:none;width:34px;height:34px;border-radius:50%;background:var(--LBL);color:var(--N);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600}
+.usr-av.off{background:var(--bg2);color:var(--TX3)}
+.usr-nm{font-weight:600;color:var(--TX);line-height:1.4}
+.usr-sub{font-size:12px;color:var(--TX3);line-height:1.5;overflow-wrap:anywhere}
+.usr-sub .mono{font-size:11.5px;color:var(--TX2)}
+.usr-dept{min-width:140px;line-height:1.4}
+.usr-chips{display:flex;flex-wrap:wrap;gap:4px;max-width:360px}
+.usr-chip{display:inline-flex;gap:4px;align-items:baseline;padding:1px 7px;border:1px solid var(--BD);border-radius:4px;background:#fff;font-size:12px;color:var(--TX2);white-space:nowrap}
+.usr-chip b{font-family:var(--mono);font-weight:500;color:var(--N)}
+.usr-chip.bp{background:#FAFAFD}
+.usr-lbl{font-size:11px;color:var(--TX3);margin:0 0 3px}
+.usr-none{font-size:12px;color:var(--TX3)}
+.usr-st{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;white-space:nowrap}
+.usr-st i{width:8px;height:8px;border-radius:50%;background:var(--G)}
+.usr-st.off{color:var(--TX3)}.usr-st.off i{background:#B5B8CC}
+.usr-act{white-space:nowrap;text-align:right}
+.usr-act .btn+.btn{margin-left:4px}
+tr.usr-off td{background:#FBFBFD}
+tr.usr-off .usr-nm{color:var(--TX2)}
 /* badges & alerts: สีมีความหมาย + ข้อความกำกับเสมอ */
 .badge{border-radius:4px;font-weight:500;font-size:12px;padding:1px 8px}
 .ali{border-color:transparent}.als{border-color:transparent}.alw{border-color:transparent}.ald{border-color:transparent}
@@ -5143,24 +5166,23 @@ function usersRenderBody(users) {
     <input type="text" id="users-q" value="${esc(window._usersQ||'')}" placeholder="🔍 ค้นหา UID / ชื่อ / แผนก / ตำแหน่ง / Role / อีเมล / รหัส Sales / รหัส Bplus" oninput="window._usersQ=this.value;usersFilterRows()" style="flex:1;max-width:520px;padding:7px 10px;border:1px solid var(--BD);border-radius:7px;font-size:13px">
     <span id="users-q-n" style="font-size:12px;color:var(--TX3)"></span>
   </div>
-  <div class="card"><div class="tw tw-scroll"><table>
-    <thead><tr><th>UID</th><th>ชื่อ</th><th>แผนก</th><th>ตำแหน่ง</th><th>Role</th><th>SLM ID</th><th>อีเมล</th><th>รหัส Sales (Express)</th><th>รหัส Bplus (โรงงาน)</th><th>สถานะ</th><th></th></tr></thead>
-    <tbody id="users-tbody">${users.map((u,i) => `<tr data-q="${esc([u.uid,u.name,u.department,u.position,userRoleLabel(u.role),u.role,u.email,u.slm_id,u.slm_codes,u.slm_codes?slmKeyName(u.slm_codes):'',u.bplus_codes,_userBpName(u.bplus_codes)].filter(Boolean).join(' ').toLowerCase())}">
-      <td><b class="mono">${esc(u.uid)}</b></td>
-      <td>${esc(u.name)}</td>
-      <td>${esc(u.department||'—')}</td>
-      <td>${esc(u.position||'—')}</td>
-      <td><span class="badge ${ROLE_BADGE[u.role]||'bbgr'}">${esc(userRoleLabel(u.role))}</span></td>
-      <td class="mono" style="font-size:12px">${esc(u.slm_id||'—')}</td>
-      <td style="font-size:12px">${esc(u.email||'—')}</td>
-      <td style="font-size:12px">${u.slm_codes?esc(slmKeyName(u.slm_codes)):'<span style="color:var(--TX3)">— ยังไม่ผูก</span>'}</td>
-      <td style="font-size:12px">${u.bplus_codes?esc(_userBpName(u.bplus_codes)):'<span style="color:var(--TX3)">—</span>'}</td>
-      <td>${(u.active||u.is_active)?'<span class="badge bbg">Active</span>':'<span class="badge bbgr">Inactive</span>'}</td>
-      <td style="white-space:nowrap">
+  <div class="card" style="padding:0;overflow:hidden"><div class="tw tw-scroll" style="border:0;border-radius:0"><table class="usr-t">
+    <thead><tr><th>ผู้ใช้</th><th>แผนก / ตำแหน่ง</th><th>Role</th><th>รหัสขายที่ผูก</th><th>สถานะ</th><th style="text-align:right">จัดการ</th></tr></thead>
+    <tbody id="users-tbody">${users.map((u,i) => {const on=!!(u.active||u.is_active);return `<tr class="${on?'':'usr-off'}" data-q="${esc([u.uid,u.name,u.department,u.position,userRoleLabel(u.role),u.role,u.email,u.slm_id,u.slm_codes,u.slm_codes?slmKeyName(u.slm_codes):'',u.bplus_codes,_userBpName(u.bplus_codes)].filter(Boolean).join(' ').toLowerCase())}">
+      <td><div class="usr-who"><span class="usr-av ${on?'':'off'}" aria-hidden="true">${esc(_usrInitial(u.name))}</span><div>
+        <div class="usr-nm">${esc(u.name||'—')}</div>
+        <div class="usr-sub">UID <span class="mono">${esc(u.uid)}</span>${u.slm_id?` · SLM <span class="mono">${esc(u.slm_id)}</span>`:''}</div>
+        ${u.email?`<div class="usr-sub">${esc(u.email)}</div>`:''}
+      </div></div></td>
+      <td class="usr-dept"><div>${esc(u.department||'—')}</div>${u.position?`<div class="usr-sub">${esc(u.position)}</div>`:''}</td>
+      <td><span class="badge ${ROLE_BADGE[u.role]||'bbgr'}" style="white-space:nowrap">${esc(userRoleLabel(u.role))}</span></td>
+      <td>${_usrCodeCell(u)}</td>
+      <td><span class="usr-st ${on?'':'off'}"><i aria-hidden="true"></i>${on?'ใช้งาน':'ระงับอยู่'}</span></td>
+      <td class="usr-act">
         <button class="btn btn-xs" onclick="showEditUser(${i})">แก้ไข</button>
-        <button class="btn btn-xs" onclick="toggleUserActive(${i})" style="margin-left:4px">${(u.active||u.is_active)?'ระงับ':'เปิดใช้'}</button>
+        <button class="btn btn-xs" onclick="toggleUserActive(${i})">${on?'ระงับ':'เปิดใช้'}</button>
       </td>
-    </tr>`).join('')}</tbody>
+    </tr>`;}).join('')}</tbody>
   </table></div></div>`;
   usersFilterRows();
   // ชื่อพนักงาน Bplus โหลดครั้งแรก → วาดตารางใหม่ให้เห็นชื่อ (ครั้งเดียว)
@@ -5179,6 +5201,24 @@ async function _userBpLoad(force){
   const r=await apiFetch('/api/dashboard/bplus/salesmen');
   _userBpList=r.error?[]:(r.data?.rows||[]).map(x=>({code:String(x.bp_code||'').trim(),name:String(x.bp_name||''),slm:x.slm_code||'',customers:x.customers||0}));
   return _userBpList;
+}
+// ตารางผู้ใช้: ตัวอักษรย่อในวงกลม (ข้าม "คุณ" และสระหน้า) + ป้ายรหัสขาย (ชื่อตัดเบอร์โทรออก, ชื่อเต็มอยู่ใน tooltip)
+function _usrInitial(name){
+  const s=String(name||'').replace(/^คุณ\s*/,'');const m=s.match(/[ก-ฮA-Za-z0-9]/);return m?m[0].toUpperCase():'?';
+}
+function _usrShortName(n){return String(n||'').replace(/[\s.\-]*0\d[\d\s\-]{7,}$/,'').trim();}
+function _usrChips(list,cls){
+  return `<div class="usr-chips">${list.map(([c,n])=>{const sn=_usrShortName(n);return `<span class="usr-chip ${cls}" title="${esc(n&&n!==c?`${c} ${n}`:c)}"><b>${esc(c)}</b>${sn&&sn!==c?esc(sn):''}</span>`;}).join('')}</div>`;
+}
+function _usrCodeCell(u){
+  const nm=Object.fromEntries((DB.get('remote_salesmen_cache')||[]).map(x=>[String(x.slm_id||'').trim(),String(x.name||'')]));
+  const slm=[...slmKeySet(u.slm_codes)].map(c=>[c,nm[c]||(typeof salesNameFor==='function'?salesNameFor(c):'')||'']);
+  const bp=String(u.bplus_codes||'').split(',').map(x=>x.trim()).filter(Boolean).map(c=>[c,((_userBpList||[]).find(x=>x.code===c)||{}).name||'']);
+  if(!slm.length&&!bp.length) return '<span class="usr-none">ยังไม่ผูกรหัส</span>';
+  let h='';
+  if(slm.length) h+=`<div class="usr-lbl">Express</div>${_usrChips(slm,'')}`;
+  if(bp.length) h+=`<div class="usr-lbl" style="${slm.length?'margin-top:6px':''}">Bplus โรงงาน</div>${_usrChips(bp,'bp')}`;
+  return h;
 }
 function _userBpName(codes){
   return String(codes||'').split(',').map(x=>x.trim()).filter(Boolean).map(c=>{const m=(_userBpList||[]).find(x=>x.code===c);return m?`${c} ${m.name}`:c;}).join(', ');
