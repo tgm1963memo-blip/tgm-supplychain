@@ -979,6 +979,7 @@ function runMigrations(db) {
   require('./customerProfilesV2').applySalesCategoryFix20261105(db);
   require('./customerProfilesV2').applySalesGroupsPoo20261105(db);
   require('./customerProfilesV2').applyModernTrade20261106(db);
+  require('./customerProfilesV2').applyWeeklyChainFix20261201(db);
 
   // ตัวเลขของ v_sc_data_confidence ยังไม่เคยนับ (ฐานข้อมูลเดิมก่อน 2026-10-20 / ฐานใหม่) → นับครั้งแรกตอนเปิด server
   // ไม่งั้น Dashboard ขึ้นค่าว่างจนจบรอบ sync ถัดไป · หลังจากนี้นับตอนจบทุกรอบ sync (lib/dataCounts.js)

@@ -66,7 +66,7 @@ function sheets(rep) {
   const tot = rep.channels_total;
   const s1 = `<h2>สรุปยอดขาย ${esc(T)} ไม่รวมฝากขายสุทธิ</h2><p class="sub">เทียบ ${esc(P)}</p>
     <table><tr><th>ช่องทาง</th><th>${esc(P)}</th><th>สัดส่วน</th><th>${esc(T)}</th><th class="d">+/- บาท</th><th class="d">+/- %</th><th>สัดส่วน</th></tr>
-    ${rep.channels.map((r) => `<tr><td><b>${esc(r.label)}</b></td><td class="n">${num(r.ly)}</td><td class="n">${share(r.ly, tot.ly)}</td><td class="n">${num(r.ty)}</td>${diffCells(r)}<td class="n">${share(r.ty, tot.ty)}</td></tr>`).join('')}
+    ${rep.channels.map((r) => `<tr><td><b>${esc(r.label)}</b>${r.detail ? `<span class="small">${esc(r.detail)}</span>` : ""}</td><td class="n">${num(r.ly)}</td><td class="n">${share(r.ly, tot.ly)}</td><td class="n">${num(r.ty)}</td>${diffCells(r)}<td class="n">${share(r.ty, tot.ty)}</td></tr>`).join('')}
     <tr class="tot"><td>รวม</td><td class="n">${num(tot.ly)}</td><td class="n">100%</td><td class="n">${num(tot.ty)}</td>${diffCells(tot)}<td class="n">100%</td></tr></table>
     <h3>Shop และ Online</h3>
     <table><tr><th></th><th>${esc(P)}</th><th>${esc(T)}</th><th class="d">+/- บาท</th><th class="d">% เพิ่ม/ลด</th></tr>

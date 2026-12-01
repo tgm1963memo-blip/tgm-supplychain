@@ -53,7 +53,51 @@ function thaiRange(from, to) {
 
 const row = (label, ly, ty, extra = {}) => ({ label, ly, ty, ...extra });
 
-function buildWeeklyReport(db, { from, to }) {
+// บิลสรุปฝากขายสิ้นเดือน (2026-12-01, ผู้ใช้ขอหลังยอดวิลล่า พ.ย. 2569 เกิน Excel 270,101 — บิล 01-VL ลงวันที่ 30/11 ยังคีย์ไม่ครบตอนฝ่ายขายดึงยอด)
+// รหัสที่ 13 เดือนหลังมีใบกำกับเฉพาะวันสุดท้ายของเดือน (อย่างน้อย 3 วัน) = รหัสบิลสรุป · ไม่รวมฝากขาย (CONSI) และ TSS-NV เหมือนตารางห้าง
+// ยอดยังไม่ครบจนถึงวันที่ 3 ของเดือนถัดไป (2026-12-01, ผู้ใช้สั่ง "ยอดที่ถูกต้องจะมาวันที่ 3 ของเดือนถัดไป ใส่ไว้ที่หมายเหตุแต่ไม่เอามาบวกยอด"):
+//   ก่อนวันที่ 3 → ไม่นับในยอด (pending) แสดงในหมายเหตุ · ตั้งแต่วันที่ 3 → นับในยอด (ปีก่อนครบแล้วเสมอ — ตรง Excel ปีก่อนที่รวมบิลนี้)
+// of(codes) → { pending, text } · text = '' ถ้าไม่มีบิลในช่วง
+function monthEndBills(db, from, to, now = new Date()) {
+  const today = ymd(now);
+  const readyOn = (d) => { const x = new Date(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8)) + 3); return ymd(x); };
+  const src = dashboardExec.yearSources(Number(to.slice(0, 4)));
+  const cos = Object.keys(src).filter((c) => src[c] !== 'CONSI' && src[c] !== 'TSSNV');
+  const since = shiftYear(to).slice(0, 7) + '-01';
+  const codes = new Set(db.prepare(`SELECT cust_code FROM invoice_sales_daily
+    WHERE company IN (SELECT value FROM json_each(?)) AND d >= ? AND d <= ? GROUP BY cust_code
+    HAVING SUM(CASE WHEN strftime('%d', d, '+1 day') = '01' THEN 0 ELSE 1 END) = 0 AND COUNT(DISTINCT d) >= 3`).all(JSON.stringify(cos), since, to).map((x) => x.cust_code));
+  const byDay = new Map(); // code → [[d, amount]]
+  if (codes.size) {
+    for (const x of db.prepare(`SELECT cust_code, d, SUM(amount) AS a FROM invoice_sales_daily
+      WHERE company IN (SELECT value FROM json_each(?)) AND d >= ? AND d <= ? AND cust_code IN (SELECT value FROM json_each(?)) GROUP BY cust_code, d`)
+      .all(JSON.stringify(cos), from, to, JSON.stringify([...codes]))) {
+      (byDay.get(x.cust_code) || byDay.set(x.cust_code, []).get(x.cust_code)).push([x.d, Number(x.a) || 0]);
+    }
+  }
+  return {
+    codes: [...byDay.keys()],
+    of(list) {
+      let pending = 0, done = 0; const pd = new Set(), dd = new Set();
+      for (const c of list) {
+        for (const [d, a] of byDay.get(c) || []) {
+          if (today < readyOn(d)) { pending += a; pd.add(d); } else { done += a; dd.add(d); }
+        }
+      }
+      const dm = (set) => [...set].sort().map((d) => `${Number(d.slice(8))}/${Number(d.slice(5, 7))}`).join(', ');
+      const fmt = (a) => Math.round(a).toLocaleString('en-US');
+      const parts = [];
+      if (Math.abs(pending) >= 0.5) {
+        const ready = [...new Set([...pd].map(readyOn))].sort().map((d) => `${Number(d.slice(8))}/${Number(d.slice(5, 7))}`).join(', ');
+        parts.push(`ไม่รวมบิลสรุปฝากขายสิ้นเดือน ${fmt(pending)} (ลงวันที่ ${dm(pd)} — ยอดครบวันที่ ${ready})`);
+      }
+      if (Math.abs(done) >= 0.5) parts.push(`รวมบิลสรุปฝากขายสิ้นเดือน ${fmt(done)} (ลงวันที่ ${dm(dd)})`);
+      return { pending: Math.abs(pending) >= 0.5 ? pending : 0, text: parts.join(' · ') };
+    },
+  };
+}
+
+function buildWeeklyReport(db, { from, to }, now = new Date()) {
   const cfg = loadConfig();
   // ไม่รวม TSS-NV ทั้งรายงาน (2026-11-25) — Excel ฝ่ายขาย 1–23 พ.ย. 2568: ห้าง 26,685,271 / แม็คโคร 26,757,493 = ยอดระบบหัก TSS-NV พอดี
   const exec = dashboardExec(db).execPayload({ from, to, no_nv: '1' }, null, { scopeAll: true, allGroups: true });
@@ -98,11 +142,16 @@ function buildWeeklyReport(db, { from, to }) {
     return out;
   }
   const mTy = masterCh.length ? masterTotals(from, to) : new Map(), mLy = masterCh.length ? masterTotals(lyFrom, lyTo) : new Map();
+  // บิลสรุปฝากขายสิ้นเดือนที่ยังไม่ครบ (ก่อนวันที่ 3 ของเดือนถัดไป) ไม่นับในยอดห้าง ทั้งตาราง 1 และตาราง 2 ให้ตรงกัน (2026-12-01)
+  const meBills = monthEndBills(db, from, to, now);
+  const mePendingBy = {};
+  for (const code of meBills.codes) { const p = meBills.of([code]).pending; if (p) mePendingBy[chOf(code)] = (mePendingBy[chOf(code)] || 0) + p; }
   const channels = cfg.channels.map((c) => (c.master
     ? row(c.label, mLy.get(c) || 0, mTy.get(c) || 0)
     : row(c.label,
       c.keys.reduce((a, k) => a + (chMap.get(k)?.ly_net || 0), 0),
-      c.keys.reduce((a, k) => a + (chMap.get(k)?.ty_net || 0), 0))));
+      c.keys.reduce((a, k) => a + (chMap.get(k)?.ty_net || 0) - (mePendingBy[k] || 0), 0),
+      (() => { const p = c.keys.reduce((a, k) => a + (mePendingBy[k] || 0), 0); return p ? { detail: `ไม่รวมบิลสรุปฝากขายสิ้นเดือน ${Math.round(p).toLocaleString('en-US')} (ยังไม่ครบ)` } : {}; })())));
 
   // Shop ของบริษัทถูกตัดออกจากยอดขาย (lib/nonSales.js) จึงรวมยอดเองจากใบกำกับรายวัน — ไม่รวมฝากขาย
   const shopKeys = new Set(cfg.shops.map((s) => s.channel));
@@ -135,7 +184,9 @@ function buildWeeklyReport(db, { from, to }) {
       const hits = mallGroups.filter((g) => !used.has(g) && c.match.some((m) => norm(g.name).includes(norm(m))));
       hits.forEach((g) => used.add(g));
       // note = หมายเหตุสีแดงหน้าชื่อห้างแบบ Excel (เช่น "รอยอดฝากขายบางส่วน") · แสดงทุกเจ้าในรายการแม้ยอดเป็น 0 (Excel แสดงครบ)
-      return row(c.label, hits.reduce((a, g) => a + g.ly_net, 0), hits.reduce((a, g) => a + g.ty_net, 0), { note: c.note || '', always: true });
+      // หมายเหตุบิลสรุปฝากขายสิ้นเดือนที่อยู่ในช่วง (2026-12-01) — เช่นวิลล่า 01-VL ลงวันที่ 30/11 คีย์ทยอยเข้า ยอดจะขยับหลัง Excel ฝ่ายขายดึงไปแล้ว
+      const me = meBills.of(hits.flatMap((g) => g.codes));
+      return row(c.label, hits.reduce((a, g) => a + g.ly_net, 0), hits.reduce((a, g) => a + g.ty_net, 0) - me.pending, { note: c.note || '', always: true, ...(me.text ? { detail: me.text } : {}) });
     });
     return { title: sec.title, rest: !!sec.rest, rows };
   });
@@ -143,7 +194,7 @@ function buildWeeklyReport(db, { from, to }) {
   const restSec = chainSections.find((s) => s.rest);
   const others = mallGroups.filter((g) => !used.has(g) && (Math.abs(g.ly_net) > 0.5 || Math.abs(g.ty_net) > 0.5));
   if (restSec && others.length) {
-    restSec.rows.push(row(`อื่น ๆ (${others.length} เจ้า)`, others.reduce((a, g) => a + g.ly_net, 0), others.reduce((a, g) => a + g.ty_net, 0),
+    restSec.rows.push(row(`อื่น ๆ (${others.length} เจ้า)`, others.reduce((a, g) => a + g.ly_net, 0), others.reduce((a, g) => a + g.ty_net, 0) - meBills.of(others.flatMap((g) => g.codes)).pending,
       { detail: others.map((g) => g.name).slice(0, 8).join(', ') }));
   }
 

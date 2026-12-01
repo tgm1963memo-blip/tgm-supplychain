@@ -521,4 +521,35 @@ function applyModernTrade20261106(db) {
   console.log(`[migrations] modern trade 2026-11-06: Retail ${renamed}, CP Axtra filled ${filled}`);
 }
 
-module.exports = { applyModernTrade20261106, migrateCustomerProfilesV2, applySalesGroups20261012, applySalesGroupsFix20261014, applyMinorGroup20261014, applySalesCategoryFill20261014, applyMinorSalesGroup20261014, applySalesCategoryGroup20261014, applySalesCategoryManual20261014, applySalesCategoryFill2_20261014, applySalesGroupsFix20261019, applyMeatSupplyCounted20261104, applySalesCategoryFix20261105, applySalesGroupsPoo20261105 };
+// รายงาน LINE ตารางห้าง 1–30 พ.ย. 2569 เกิน Excel ฝ่ายขาย (2026-12-01, ผู้ใช้สั่ง):
+//   · AK-LF-3879 พีบีจี กูร์เมต์ — corporate auto สะกดไม่มี "จำกัด" + category ว่าง → ระบบเดาเป็นห้าง แยกเครือจาก AK-LF-3658 (ร้านค้าทั่วไป)
+//     ให้เหมือนรหัสหลัก AK-LF-3658
+//   · SA-LE-0009 เอ็มโพเรี่ยม ฟู้ด แกลเลอรี่ สำนักงานใหญ่ (Sales 105) — corporate เป็น "เดอะมอลล์" ทำให้ยอดเข้าแถวเดอะมอลล์ แต่ Excel ไม่นับ
+//     ผู้ใช้เลือกให้เป็นร้านค้าทั่วไป: corporate ตามชื่อลูกค้า + หมวด Dashboard ผู้บริหาร manual = general
+// ตั้ง corp_source = manual กันระบบจัดกลุ่มอัตโนมัติทับ · รันครั้งเดียว
+function applyWeeklyChainFix20261201(db) {
+  const id = '20261201_weekly_chain_pbg_emporium';
+  if (db.prepare('SELECT 1 FROM app_migrations WHERE id = ?').get(id)) return;
+  const by = 'user-2026-12-01';
+  const now = new Date().toISOString();
+  const ensure = db.prepare(`INSERT INTO customer_profiles (code, edited_by, updated_at) VALUES (?, ?, ?) ON CONFLICT(code) DO NOTHING`);
+  const setProfile = db.prepare(`UPDATE customer_profiles SET corporate = ?, category = ?, corp_source = 'manual', corp_confirmed = 1,
+      corp_confirmed_by = ?, corp_confirmed_at = ?, exec_channel = ?, exec_channel_source = ?, edited_by = ?, updated_at = ? WHERE code = ?`);
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    for (const [code, corp, cat, ch, chSrc] of [
+      ['AK-LF-3879', 'พีบีจี กูร์เมต์ จำกัด', 'ร้านค้าทั่วไป', null, null],
+      ['SA-LE-0009', 'เอ็มโพเรี่ยม ฟู้ด แกลเลอรี่ สำนักงานใหญ่', 'ร้านค้าทั่วไป', 'general', 'manual'],
+    ]) {
+      ensure.run(code, by, now);
+      setProfile.run(corp, cat, by, now, ch, chSrc, by, now, code);
+    }
+    db.prepare('INSERT INTO app_migrations(id) VALUES (?)').run(id);
+    db.exec('COMMIT');
+  } catch (e) {
+    db.exec('ROLLBACK');
+    throw e;
+  }
+}
+
+module.exports = { applyWeeklyChainFix20261201, applyModernTrade20261106, migrateCustomerProfilesV2, applySalesGroups20261012, applySalesGroupsFix20261014, applyMinorGroup20261014, applySalesCategoryFill20261014, applyMinorSalesGroup20261014, applySalesCategoryGroup20261014, applySalesCategoryManual20261014, applySalesCategoryFill2_20261014, applySalesGroupsFix20261019, applyMeatSupplyCounted20261104, applySalesCategoryFix20261105, applySalesGroupsPoo20261105 };

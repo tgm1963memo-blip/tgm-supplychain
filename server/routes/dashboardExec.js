@@ -71,7 +71,9 @@ module.exports = function dashboardExecRoutes(db) {
   }
   // ไม่รวมเบเกอรี่ (2026-10-14, ผู้ใช้ขอ): ลูกค้าที่กลุ่มลูกค้า (category) เป็น "เบเกอรี่" หรือ "…/เบเกอรี่"
   // (เช่น Tops/เบเกอรี่ 30-TA/TF, เบเกอรี่ในบิ๊กซี BD-LF-*) — ต่อท้าย WHERE ของทุก query ผ่าน slmCodes.sql
-  const BAKERY_SQL = `cust_code NOT IN (SELECT code FROM customer_profiles WHERE category = 'เบเกอรี่' OR category LIKE '%/เบเกอรี่')`;
+  // ดู corporate ด้วย (2026-12-01): รหัสที่ category ว่างแต่ corporate เป็น "…/เบเกอรี่" (VL-LF-0029 วิลล่า/เบเกอรี่) เคยหลุดเข้ายอดห้างในรายงาน LINE
+  const BAKERY_WHERE = `category = 'เบเกอรี่' OR category LIKE '%/เบเกอรี่' OR corporate = 'เบเกอรี่' OR corporate LIKE '%/เบเกอรี่'`;
+  const BAKERY_SQL = `cust_code NOT IN (SELECT code FROM customer_profiles WHERE ${BAKERY_WHERE})`;
   let reqBakery = null; // Set ของรหัสเบเกอรี่ เมื่อเปิด "ไม่รวมเบเกอรี่" (ใช้กรองแถวห้อง SKU ที่ไม่ผ่าน SQL) | null
 
   // ยอดรายเดือนทั้งปี แยกบริษัท และแยกหมวดลูกค้า (net/consi) — หมวดคิดจากยอดจริงรายลูกค้า ไม่ได้ประมาณตามสัดส่วน
@@ -522,7 +524,7 @@ module.exports = function dashboardExecRoutes(db) {
       const noBakery = req.query.no_bakery === '1';
       reqNoNv = noNv;
       reqBakery = noBakery
-        ? new Set(db.prepare(`SELECT code FROM customer_profiles WHERE category = 'เบเกอรี่' OR category LIKE '%/เบเกอรี่'`).all().map((r) => r.code))
+        ? new Set(db.prepare(`SELECT code FROM customer_profiles WHERE ${BAKERY_WHERE}`).all().map((r) => r.code))
         : null;
       if (noBakery) slmCodes.sql += ` AND ${BAKERY_SQL}`;
       {
