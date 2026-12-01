@@ -10080,6 +10080,7 @@ function pgMySales(opts){
     <button class="btn btn-sm" onclick="sdClear()" style="color:var(--TX3)">ล้าง</button>
   </div>
   <div id="sd-wbar" style="display:none;flex-wrap:wrap;gap:6px;margin-bottom:10px"></div>
+  <div id="sd-bp-stale"></div>
   <div class="krow" id="sd-krow" style="margin-bottom:14px"></div>
   <div class="card" style="padding:0;overflow:hidden;margin-bottom:0">
     <div class="tabs" style="padding:0 8px;margin:0;border-bottom:1px solid var(--BD)">
@@ -10112,6 +10113,21 @@ function pgMySales(opts){
   else sdLoad();
 }
 
+// แจ้งเตือนยอดโรงงาน TGM ไม่อัปเดต (2026-11-30, ผู้ใช้ขอหลังพบ Bplus เชื่อมต่อไม่ได้ตั้งแต่ 27/11 17:00 — ยอด TGM หายเงียบๆ 3 วัน)
+// Bplus ซิงค์ทุก 30 นาที (jobs/importFromBplus.js) · รอบสำเร็จล่าสุดเก่ากว่า 90 นาที และช่วงที่ดูรวม TGM ถึงวันนั้นแล้ว → แสดงแถบเตือน
+// ข้อมูลจาก v_sc_data_confidence (bplus_synced_at = รอบ ok ล่าสุด · bplus_message = ข้อความของรอบล่าสุด) ชุดเดียวกับ Dashboard
+function _sdBpStale(){
+  const el=document.getElementById('sd-bp-stale');if(!el)return;
+  if(_sdCo()==='tss'){el.innerHTML='';return;}
+  CACHE.get('data_confidence',()=>SB.getDataConfidence()).then(c=>{
+    const el2=document.getElementById('sd-bp-stale');if(!el2)return;
+    const at=c&&c.bplusSyncedAt?new Date(c.bplusSyncedAt):null;
+    if(!at||isNaN(at)||Date.now()-at.getTime()<90*60*1000){el2.innerHTML='';return;}
+    const p=_sdInvPeriod();if(p.to<at.toLocaleDateString('sv-SE')){el2.innerHTML='';return;}
+    const why=c.bplusStatus==='error'&&c.bplusMessage?` <span style="color:var(--TX3);font-size:11px" title="${esc(c.bplusMessage)}">(${esc(String(c.bplusMessage).slice(0,80))})</span>`:'';
+    el2.innerHTML=`<div class="al alw" style="margin-bottom:10px;font-size:12.5px">⚠️ ยอดโรงงาน TGM (Bplus) อัปเดตล่าสุด <b>${esc(at.toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'}))}</b> — ซิงค์ไม่สำเร็จตั้งแต่นั้น ยอด TGM หลังเวลานี้ยังไม่เข้า ตัวเลขรวมจึงต่ำกว่าจริง${why}</div>`;
+  }).catch(()=>{});
+}
 function sdRender(){
   sdUpdateLabel();
   if(!_sdApi.loaded && _sdApi.error){
@@ -10125,6 +10141,7 @@ function sdRender(){
   // รายชื่อในตัวกรองลูกค้าตามข้อมูลชุดล่าสุด (ยอดใบกำกับมาทีหลังแถวออเดอร์) — ไม่วาดทับตอนผู้ใช้เปิด popup อยู่
   if(_sdApi.loaded&&_sdApi.custs!==window._sdCustDropSrc&&!document.querySelector('#sd-cust-ms .slm-ms-pop:not([hidden])')){window._sdCustDropSrc=_sdApi.custs;_sdUpdateCustDrop();}
   sdKPI();
+  _sdBpStale();
   sdMarginPanel(); // กำไรขั้นต้น (2026-11-16) — ไม่ทำอะไรถ้าผู้ใช้ไม่มีสิทธิ์เห็นทุน
   // คงตำแหน่ง scroll ของตาราง (2026-10-14, ผู้ใช้แจ้ง): กด expand / โหลด Top 10 เสร็จ → sdRender วาดตารางใหม่ทั้งก้อน
   // กล่อง .tw (scroll ในตัว, max-height) ตัวใหม่เริ่มที่บนสุด ตารางเลยเด้งกลับรายการแรก — จำไว้แล้วคืนค่า เฉพาะแท็บเดิม

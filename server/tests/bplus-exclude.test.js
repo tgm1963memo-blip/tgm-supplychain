@@ -37,3 +37,15 @@ test('Bplus: 99-1 / 99-7 / 99-8 are removed from header totals, documents and li
   assert.deepEqual(data.docs.map((d) => [d.doc_key, d.amount, d.vat_amount]), [['B', 500, 35]]);
   assert.deepEqual(data.docLines.map((l) => l.sku), ['10140-3']);
 });
+
+test('Bplus: forward-dated documents are dropped like header totals (no lines > header when sync stalls)', () => {
+  const { dropFutureDocs } = require('../jobs/importFromBplus');
+  const data = {
+    docs: [{ doc_key: 1, d: '2026-11-27', amount: 100 }, { doc_key: 2, d: '2026-11-28', amount: 834770 }],
+    docLines: [{ doc_key: 1, sku: 'A', amount: 100 }, { doc_key: 2, sku: 'B', amount: 834770 }],
+  };
+  dropFutureDocs(data, '2026-11-27');
+  assert.deepEqual(data.docs.map((r) => r.doc_key), [1]);
+  assert.deepEqual(data.docLines.map((r) => r.doc_key), [1]);
+  assert.deepEqual(dropFutureDocs({ docs: null }, '2026-11-27'), { docs: null });
+});

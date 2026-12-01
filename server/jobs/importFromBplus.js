@@ -163,6 +163,14 @@ function excludeNonSalesSkus(data) {
   return data;
 }
 
+function dropFutureDocs(data, today) {
+  if (!Array.isArray(data.docs)) return data;
+  const future = new Set();
+  data.docs = data.docs.filter((r) => { if (String(r.d).slice(0, 10) > today) { future.add(r.doc_key); return false; } return true; });
+  if (future.size) data.docLines = (data.docLines || []).filter((l) => !future.has(l.doc_key));
+  return data;
+}
+
 // รัน sync (เรียกจาก jobs/syncWorker.js ต่อท้าย Express sync ใน worker เดียวกัน — กันสองงานเขียน SQLite พร้อมกัน)
 // force=true ข้ามช่วงเว้น MIN_INTERVAL (ใช้หลังแก้ตารางจับคู่พนักงานขาย)
 async function runBplusImport(db, { force = false } = {}) {
@@ -188,6 +196,10 @@ async function runBplusImport(db, { force = false } = {}) {
     // (2026-10-06) SQL คืนรายวัน (d = YYYY-MM-DD) → รวมเป็นรายเดือน (ym = 7 ตัวแรก) และรายวันพร้อมกัน
     // ใบลงวันที่ล่วงหน้าไม่นับจนกว่าจะถึงวันนั้น (2026-10-14, ผู้ใช้ขอ "ตัดถึงวันนี้" — ดู syncInvoiceSales ใน importFromExpress.js)
     const today = new Date().toLocaleDateString('sv-SE');
+    // ใบรายเอกสาร (bplus_invoices — รายการสินค้าใน Sales Overview) ใช้กติกาเดียวกัน (2026-11-30, ผู้ใช้ถาม "ยอดขายที่ไม่มีบรรทัดสินค้า"
+    // ติดลบ −834,770 ของ NSL-01-KK): เดิมเก็บใบลงวันที่ล่วงหน้า (28/11 ออกตอน 27/11) ไว้ ขณะที่ยอดรวมตัดออก → พอซิงค์ค้าง
+    // (เชื่อม Bplus ไม่ได้) รายการสินค้าจึงมากกว่ายอดหัวใบ · ตัดที่นี่ = ทั้งสองชุดมีถึงวันเดียวกันเสมอ
+    dropFutureDocs(data, today);
     const inv = new Map();
     const invDaily = new Map();
     for (const r of data.monthly) {
@@ -286,4 +298,4 @@ async function runBplusImport(db, { force = false } = {}) {
   }
 }
 
-module.exports = { runBplusImport, bplusConfigured, fetchFromBplus, excludeNonSalesSkus, EXCLUDED_SKUS, COMPANY, COMPANY_IC };
+module.exports = { runBplusImport, bplusConfigured, fetchFromBplus, excludeNonSalesSkus, dropFutureDocs, EXCLUDED_SKUS, COMPANY, COMPANY_IC };

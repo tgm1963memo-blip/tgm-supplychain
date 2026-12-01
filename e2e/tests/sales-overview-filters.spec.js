@@ -130,4 +130,28 @@ test.describe('Sales Overview filters and loading', () => {
     expect(res.corpRow).toContain('40.0%');
     expect(res.cols).toEqual([res.headCols]);
   });
+
+  test('shows a warning when TGM (Bplus) figures have not synced for a while, hides it for TSS only', async ({ page }) => {
+    await openPage(page);
+    const res = await page.evaluate(async () => {
+      document.getElementById('ct').innerHTML = '<div id="sd-bp-stale"></div>';
+      const old = new Date(Date.now() - 3 * 864e5).toISOString();
+      CACHE.get = async () => ({ bplusSyncedAt: old, bplusStatus: 'error', bplusMessage: 'Failed to connect to 192.168.10.3:1433 in 20000ms' });
+      _sd.pt = 'month'; _sdApi.month = new Date().toLocaleDateString('sv-SE').slice(0, 7);
+      window._sdCo = () => 'all';
+      _sdBpStale(); await new Promise(r => setTimeout(r, 50));
+      const all = document.getElementById('sd-bp-stale').textContent;
+      window._sdCo = () => 'tss';
+      _sdBpStale(); await new Promise(r => setTimeout(r, 50));
+      const tss = document.getElementById('sd-bp-stale').textContent;
+      window._sdCo = () => 'all';
+      CACHE.get = async () => ({ bplusSyncedAt: new Date().toISOString(), bplusStatus: 'ok' });
+      _sdBpStale(); await new Promise(r => setTimeout(r, 50));
+      return { all, tss, fresh: document.getElementById('sd-bp-stale').textContent };
+    });
+    expect(res.all).toContain('ยอดโรงงาน TGM (Bplus) อัปเดตล่าสุด');
+    expect(res.all).toContain('Failed to connect');
+    expect(res.tss).toBe('');
+    expect(res.fresh).toBe('');
+  });
 });
