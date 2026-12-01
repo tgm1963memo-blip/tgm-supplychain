@@ -147,6 +147,25 @@ function cleanCc(db, list) {
 }
 
 const appUrl = () => (process.env.APP_PUBLIC_URL || 'https://tss-supplychain.vercel.app').replace(/\/+$/, '');
+// ลิงก์ดูใบโปรแบบไม่ต้อง login (2026-12-01, ผู้ใช้สั่ง) — token = id.HMAC(id) · ใช้ได้เฉพาะใบที่อนุมัติแล้ว · อ่านอย่างเดียว
+// secret: env MKT_VIEW_SECRET หรือสุ่มครั้งแรกแล้วเก็บใน mkt_promo_settings.view_secret
+const crypto = require('crypto');
+function viewSecret(db) {
+  if (process.env.MKT_VIEW_SECRET) return process.env.MKT_VIEW_SECRET;
+  const row = db.prepare("SELECT value FROM mkt_promo_settings WHERE key = 'view_secret'").get();
+  if (row?.value) return row.value;
+  db.prepare(`INSERT OR IGNORE INTO mkt_promo_settings (key, value, updated_by, updated_at) VALUES ('view_secret', ?, 'system', ${now})`).run(crypto.randomBytes(32).toString('hex'));
+  return db.prepare("SELECT value FROM mkt_promo_settings WHERE key = 'view_secret'").get().value;
+}
+const viewSig = (db, id) => crypto.createHmac('sha256', viewSecret(db)).update('mkview:' + id).digest('base64url').slice(0, 32);
+const viewToken = (db, id) => `${id}.${viewSig(db, id)}`;
+function viewIdOf(db, token) {
+  const m = /^([A-Za-z0-9_-]{4,64})\.([A-Za-z0-9_-]{32})$/.exec(String(token || ''));
+  if (!m) return null;
+  const a = Buffer.from(m[2]), b = Buffer.from(viewSig(db, m[1]));
+  return a.length === b.length && crypto.timingSafeEqual(a, b) ? m[1] : null;
+}
+const viewUrl = (db, id) => `${appUrl()}/?mkview=${encodeURIComponent(viewToken(db, id))}`;
 const e = v => escapeHtml(v == null ? '' : String(v));
 const fmt = n => Number(n || 0).toLocaleString('th-TH', { maximumFractionDigits: 2 });
 function summaryHtml(d) {
@@ -195,10 +214,11 @@ async function mailCc(db, d) {
   const html = `<div style="font-family:Sarabun,Arial,sans-serif;max-width:680px"><p>เรียนทุกท่าน</p>
     <p>ใบโปรโมชัน <b>${e(d.promo_no)}</b> (อ้างอิงใบเคาะ ${e(d.doc_no)}) ได้รับอนุมัติครบทุกขั้นแล้ว</p>
     <p>ลูกค้า: ${e(custLabel(d))}<br>ชื่อรายการ: ${e(d.title)}<br>ผู้เสนอ: ${e(d.created_by_name)}</p>${summaryHtml(d)}
-    <p><a href="${e(appUrl())}" style="background:#1B2064;color:#fff;padding:9px 18px;border-radius:6px;text-decoration:none">ดูรายละเอียดในระบบ (เมนู ใบเคาะราคา การตลาด)</a></p></div>`;
+    <p><a href="${e(viewUrl(db, d.id))}" style="background:#1B2064;color:#fff;padding:9px 18px;border-radius:6px;text-decoration:none">📄 เปิดดูใบโปรโมชัน ${e(d.promo_no)} (ไม่ต้องเข้าสู่ระบบ)</a></p>
+    <p style="font-size:12px;color:#666">ลิงก์นี้เปิดดูเอกสารและไฟล์แนบได้ทันที กรุณาอย่าส่งต่อให้บุคคลภายนอก · หรือ <a href="${e(appUrl())}">เข้าสู่ระบบ</a> (เมนู ใบเคาะราคา การตลาด)</p></div>`;
   const toList = to.length ? [...new Set(to)] : all.slice(0, 1);
   const ccList = all.filter(m => !toList.includes(m));
-  const r = await sendMail({ to: toList.join(','), cc: ccList, subject, html, text: `${subject}\n${appUrl()}` });
+  const r = await sendMail({ to: toList.join(','), cc: ccList, subject, html, text: `${subject}\nเปิดดูใบโปรโมชัน: ${viewUrl(db, d.id)}` });
   return { ...r, count: all.length };
 }
 
@@ -223,6 +243,41 @@ function sniffOk(buf, mime) {
 
 module.exports = function mktPromoDocsRoutes(db) {
   const router = express.Router();
+
+  // ── ดูใบโปรแบบไม่ต้อง login (ลิงก์ในอีเมลหลังอนุมัติ) — ประกาศก่อน requireAuth · เฉพาะใบ approved · อ่านอย่างเดียว ──
+  const viewDoc = token => {
+    const id = viewIdOf(db, token);
+    const row = id && db.prepare("SELECT id FROM mkt_promo_docs WHERE id = ? AND status = 'approved'").get(id);
+    if (!row) throw httpErr(404, 'ลิงก์ไม่ถูกต้อง หรือเอกสารยังไม่อนุมัติ');
+    return id;
+  };
+  router.get('/view/:token', (req, res) => send(res, () => {
+    const d = full(viewDoc(req.params.token));
+    const codes = [...new Set(d.body.secs.flatMap(s => (s.subs || []).flatMap(u => (u.items || []).map(x => String(x.code || '').trim()))).filter(Boolean))];
+    const getP = db.prepare('SELECT code, name, unit FROM products WHERE code = ?');
+    const getU = db.prepare('SELECT uid, name FROM sc_users WHERE uid = ?');
+    const fixed = fixedCcOf(db);
+    const uids = [...new Set(fixed.flatMap(g => g.uids || []))];
+    return {
+      doc: { ...d, logs: undefined, issues: undefined, cc: undefined, attachments: d.attachments.map(a => ({ id: a.id, label: a.label, filename: a.filename, mime_type: a.mime_type, size_bytes: a.size_bytes })) },
+      products: codes.map(c => getP.get(c)).filter(Boolean),
+      meta: { channels: CHANNELS, fixed_cc: fixed.map(g => ({ dept: g.dept, uids: g.uids || [], emails: [] })), users: uids.map(u => getU.get(u)).filter(Boolean) },
+    };
+  }));
+  router.get('/view/:token/attachments/:aid', (req, res) => {
+    try {
+      const id = viewDoc(req.params.token);
+      const row = db.prepare('SELECT filename, mime_type, content FROM mkt_promo_attachments WHERE id = ? AND doc_id = ?').get(req.params.aid, id);
+      if (!row) return res.status(404).json({ error: 'ไม่พบไฟล์' });
+      res.setHeader('Content-Type', row.mime_type);
+      const inline = /^(image\/|application\/pdf)/.test(row.mime_type);
+      res.setHeader('Content-Disposition', `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(row.filename)}`);
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.send(Buffer.from(row.content));
+    } catch (err) { res.status(err.status || 500).json({ error: err.message }); }
+  });
+
   router.use(requireAuth(db));
 
   const isAll = u => ALL_ROLES.includes(u.role);
@@ -550,3 +605,4 @@ module.exports = function mktPromoDocsRoutes(db) {
 };
 module.exports.DEFAULT_ROUTES = DEFAULT_ROUTES;
 module.exports.buildDoc = buildDoc;
+module.exports.viewToken = viewToken;

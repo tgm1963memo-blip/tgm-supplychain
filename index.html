@@ -5694,7 +5694,7 @@ function _draftOpenFromUrl(){
   window.history.replaceState({},'',location.pathname);
   if(typeof showPromoDraftModal==='function') setTimeout(()=>showPromoDraftModal(no),300);
 }
-window.addEventListener('DOMContentLoaded',()=>{setTimeout(()=>{if(!_checkResetTokenDeepLink())restoreSession();},0);});
+window.addEventListener('DOMContentLoaded',()=>{setTimeout(()=>{if(window._preBootHook&&window._preBootHook())return;if(!_checkResetTokenDeepLink())restoreSession();},0);});
 // ── role label สำหรับแสดงใน sidebar ────────────────────────────────────
 function getRoleLabel(role, dept){
   const deptLabel = dept==='sales'?'Sales':dept==='planning'?'Planning':'';
@@ -22305,6 +22305,32 @@ function _mkPaper(d) {
     ${d.approval_mode === 'paper' && d.status === 'approved' ? `<div class="p-copy"><b>อนุมัติจากเอกสารกระดาษ</b><div>ลายเซ็นอนุมัติอยู่ในเอกสารแนบ · บันทึกในระบบโดย ${esc(lvls[0]?.recorded_by_name || lvls[0]?.by_name || '')} ${_mkShort(d.approved_at)}${lvls[0]?.note || lvls[0]?.comment ? ' · ' + esc(lvls[0].note || lvls[0].comment) : ''}</div></div>` : ''}
     <div class="p-copy"><b>แจ้งทางอีเมล (CC) หลังอนุมัติ</b><div class="lst">${fx.join('') || '<span>–</span>'}</div><span class="nt">${d.cc_sent_at ? esc(d.cc_sent_note || 'ส่งแล้ว') + ' ' + _mkShort(d.cc_sent_at) : 'ระบบส่งอัตโนมัติเมื่ออนุมัติครบ'}</span></div></div>`;
 }
+// ลิงก์ดูใบโปรจากอีเมล (?mkview=token) — ไม่ต้อง login · แทนที่หน้าทั้งหน้าด้วยเอกสาร A4 + ปุ่มพิมพ์ + ไฟล์แนบ
+// ผูกกับ window._preBootHook (เรียกใน DOMContentLoaded ก่อน restoreSession) · ประกาศเป็น const เพื่อให้แอป Planning ตัดทิ้งทั้งก้อน
+const _mkViewBoot = (window._preBootHook = function () {
+  const token = new URLSearchParams(location.search).get('mkview');
+  if (!token) return false;
+  const base = `${API_BASE}/api/mkt_promo_docs/view/${encodeURIComponent(token)}`;
+  const shell = (title, inner) => { document.open(); document.write(`<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+    <style>body{margin:0;background:#EEF0F5;font-family:'IBM Plex Sans Thai',sans-serif;color:#1B2064}${_mkPaperCss()}
+    .vbar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:#1B2064;color:#fff;font-size:14px}
+    .vbar b{margin-right:auto}.vbar a,.vbar button{font:inherit;font-size:13px;color:#1B2064;background:#fff;border:0;border-radius:6px;padding:6px 12px;cursor:pointer;text-decoration:none}
+    .vwrap{padding:18px 8px;overflow-x:auto}.vwrap .mkpaper{margin:0 auto;box-shadow:0 2px 10px rgba(0,0,0,.12)}.vmsg{max-width:520px;margin:60px auto;background:#fff;border-radius:10px;padding:24px;text-align:center}
+    @page{size:A4 portrait;margin:12mm 0}
+    @media print{body{background:#fff}.vbar{display:none}.vwrap{padding:0}.mkpaper{width:210mm;min-height:0!important;margin:0 auto;box-shadow:none!important}.mkpaper .p-sign,.mkpaper .pt tr,.mkpaper .pt tbody.set,.mkpaper table.set1,.mkpaper .p-box,.mkpaper .p-grand{break-inside:avoid}.mkpaper .p-sech,.mkpaper .p-sub{break-after:avoid;break-inside:avoid}.mkpaper .p-fill{min-height:0}}
+    </style></head><body>${inner}</body></html>`); document.close(); };
+  shell('ใบโปรโมชัน', '<div class="vmsg">กำลังโหลดเอกสาร…</div>');
+  fetch(base, { headers: { 'ngrok-skip-browser-warning': 'true' } }).then(r => r.json().then(j => ({ ok: r.ok, j }))).then(({ ok, j }) => {
+    if (!ok) throw new Error(j.error || 'โหลดเอกสารไม่สำเร็จ');
+    const d = j.doc;
+    _mk.meta = { channels: [], routes: [], users: [], next: {}, ...j.meta };
+    _mk.prods = j.products || []; _mk.pmap = new Map(_mk.prods.map(p => [p.code, p]));
+    const att = (d.attachments || []).map((a, i) => `<a href="${base}/attachments/${encodeURIComponent(a.id)}" target="_blank" rel="noopener">📎 ${i + 1}. ${esc(a.label || a.filename)}</a>`).join('');
+    shell(`${d.promo_no || ''} ${d.doc_no || ''} · ใบโปรโมชัน`, `<div class="vbar"><b>ใบโปรโมชัน ${esc(d.promo_no || '')} · ใบเคาะ ${esc(d.doc_no || '')}</b>${att}<button onclick="window.print()">🖨 พิมพ์</button></div><div class="vwrap">${_mkPaper(d)}</div>`);
+  }).catch(e => shell('เปิดเอกสารไม่ได้', `<div class="vmsg"><h3>เปิดเอกสารไม่ได้</h3><p>${esc(e.message)}</p><p><a href="${location.pathname}">ไปหน้าเข้าสู่ระบบ</a></p></div>`));
+  return true;
+});
 // พิมพ์: เปิดหน้าต่างใหม่ บังคับ A4 แนวตั้ง ย่อให้พอดี 1 หน้า แต่ไม่เล็กกว่า 70% (จัดกลาง) · ยาวกว่านั้นพิมพ์ 100% เต็มความกว้าง ขึ้นหน้าใหม่ เว้นขอบ 12 มม.
 function mkPrint() {
   const d = _mk.doc; if (!d) return;
