@@ -154,4 +154,21 @@ test.describe('Sales Overview filters and loading', () => {
     expect(res.tss).toBe('');
     expect(res.fresh).toBe('');
   });
+
+  test('Bplus outage outside factory hours (overnight / weekend) shows only a small note, not the warning', async ({ page }) => {
+    await openPage(page);
+    const res = await page.evaluate(() => {
+      const T = s => new Date(s + '+07:00');
+      return {
+        overnight: _sdBpWorkMinutes(T('2026-12-01T16:04:00'), T('2026-12-02T08:40:00')),
+        weekend: _sdBpWorkMinutes(T('2026-11-28T07:00:00'), T('2026-11-30T09:20:00')),
+        workday: _sdBpWorkMinutes(T('2026-12-02T09:00:00'), T('2026-12-02T11:00:00')),
+        lateMorning: _sdBpWorkMinutes(T('2026-12-01T16:04:00'), T('2026-12-02T10:30:00')),
+      };
+    });
+    expect(res.overnight).toBeLessThan(60);
+    expect(res.weekend).toBeLessThan(60);
+    expect(res.workday).toBe(120);
+    expect(res.lateMorning).toBeGreaterThanOrEqual(60);
+  });
 });

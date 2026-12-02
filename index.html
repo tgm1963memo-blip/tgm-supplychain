@@ -10156,6 +10156,18 @@ function pgMySales(opts){
 // แจ้งเตือนยอดโรงงาน TGM ไม่อัปเดต (2026-11-30, ผู้ใช้ขอหลังพบ Bplus เชื่อมต่อไม่ได้ตั้งแต่ 27/11 17:00 — ยอด TGM หายเงียบๆ 3 วัน)
 // Bplus ซิงค์ทุก 30 นาที (jobs/importFromBplus.js) · รอบสำเร็จล่าสุดเก่ากว่า 90 นาที และช่วงที่ดูรวม TGM ถึงวันนั้นแล้ว → แสดงแถบเตือน
 // ข้อมูลจาก v_sc_data_confidence (bplus_synced_at = รอบ ok ล่าสุด · bplus_message = ข้อความของรอบล่าสุด) ชุดเดียวกับ Dashboard
+// 2026-12-02: เครื่อง Bplus (192.168.10.3) ต่อไม่ได้ทุกวันราว 16:30 → 08:30–09:30 และทั้งเสาร์–อาทิตย์ (ดู sync_log)
+// แถบส้มเลยขึ้นทุกครั้งที่ login ตอนเช้า/เย็น ทั้งที่นอกเวลางานโรงงานไม่ได้ออกบิล — ผู้ใช้ขอให้เตือนเฉพาะเวลางาน
+// → นับเฉพาะเวลางาน (จ.–ศ. 09:00–16:30 เวลาไทย) ที่ผ่านไปตั้งแต่รอบสำเร็จล่าสุด: ≥ 60 นาที = แถบเตือน
+//   ไม่ถึง (เช่นค้างข้ามคืน/สุดสัปดาห์) = หมายเหตุตัวเล็กว่ายอด TGM ถึงเวลาไหน
+function _sdBpWorkMinutes(from,to){
+  const H7=7*3600e3,s=from.getTime()+H7,e=to.getTime()+H7;let m=0; // เลื่อนเป็นเวลาไทยแล้วใช้ getUTC*
+  for(let d=Math.floor(s/864e5)*864e5;d<e;d+=864e5){
+    const wd=new Date(d).getUTCDay();if(wd===0||wd===6)continue;
+    const a=Math.max(s,d+9*3600e3),b=Math.min(e,d+16.5*3600e3);if(b>a)m+=(b-a)/6e4;
+  }
+  return m;
+}
 function _sdBpStale(){
   const el=document.getElementById('sd-bp-stale');if(!el)return;
   if(_sdCo()==='tss'){el.innerHTML='';return;}
@@ -10164,6 +10176,8 @@ function _sdBpStale(){
     const at=c&&c.bplusSyncedAt?new Date(c.bplusSyncedAt):null;
     if(!at||isNaN(at)||Date.now()-at.getTime()<90*60*1000){el2.innerHTML='';return;}
     const p=_sdInvPeriod();if(p.to<at.toLocaleDateString('sv-SE')){el2.innerHTML='';return;}
+    const atTxt=esc(at.toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'}));
+    if(_sdBpWorkMinutes(at,new Date())<60){el2.innerHTML=`<div style="margin:-4px 0 8px;font-size:11.5px;color:var(--TX3)">ยอดโรงงาน TGM (Bplus) ถึง ${atTxt} · นอกเวลางานเครื่อง Bplus ปิดอยู่ จะอัปเดตเองเมื่อเปิดเครื่อง</div>`;return;}
     const why=c.bplusStatus==='error'&&c.bplusMessage?` <span style="color:var(--TX3);font-size:11px" title="${esc(c.bplusMessage)}">(${esc(String(c.bplusMessage).slice(0,80))})</span>`:'';
     el2.innerHTML=`<div class="al alw" style="margin-bottom:10px;font-size:12.5px">⚠️ ยอดโรงงาน TGM (Bplus) อัปเดตล่าสุด <b>${esc(at.toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'}))}</b> — ซิงค์ไม่สำเร็จตั้งแต่นั้น ยอด TGM หลังเวลานี้ยังไม่เข้า ตัวเลขรวมจึงต่ำกว่าจริง${why}</div>`;
   }).catch(()=>{});
