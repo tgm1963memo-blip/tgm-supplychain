@@ -6,3 +6,4 @@ db/*.db-wal
 .restart-request
 .restart-status.txt
 auto-restart.log
+scripts/check-weekly-chains-output.txt
