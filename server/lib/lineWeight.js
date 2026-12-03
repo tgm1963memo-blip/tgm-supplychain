@@ -55,8 +55,11 @@ function lineWeights(db) {
   let bundleCache = { at: 0, map: null };
   function bundleWeights(weights) {
     if (bundleCache.map && Date.now() - bundleCache.at < 10 * 60 * 1000) return bundleCache.map;
-    const parentQty = new Map(db.prepare(`SELECT l.sku, SUM(l.qty) AS q FROM invoice_lines l
-      WHERE EXISTS (SELECT 1 FROM invoice_line_components c WHERE c.company = l.company AND c.doc_num = l.doc_num AND c.seq_num = l.seq_num)
+    // เริ่มจากบรรทัดที่มีส่วนผสม (~3 หมื่นแถว) แล้วค้น invoice_lines ด้วย PK — เดิม WHERE EXISTS ไล่ invoice_lines ทั้ง 5 แสนแถว
+    // ใช้ 3–7 วิ ทุก 10 นาที (ตัวการหลักที่ server ค้างตอน login 2026-12-03) → ~0.1 วิ · CROSS JOIN = บังคับลำดับนี้ · ผลเท่าเดิม
+    const parentQty = new Map(db.prepare(`SELECT l.sku, SUM(l.qty) AS q
+      FROM (SELECT DISTINCT company, doc_num, seq_num FROM invoice_line_components) c
+      CROSS JOIN invoice_lines l ON l.company = c.company AND l.doc_num = c.doc_num AND l.seq_num = c.seq_num
       GROUP BY l.sku`).all().map((r) => [r.sku, Number(r.q) || 0]));
     const acc = new Map();
     for (const r of db.prepare(`SELECT parent_sku, child_code, MAX(child_name) AS child_name, SUM(child_qty) AS q FROM invoice_line_components

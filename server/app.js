@@ -839,6 +839,9 @@ function buildApp(db, opts = {}) {
       where.push(fs2.sql);
       params.push(...fs2.params);
     }
+    // ไม่มีตัวกรอง Sales/สิทธิ์ = อ่านเกือบทั้งตาราง (ช่วง 2 ปี ≈ 70% ของ 4.3 แสนแถว) → สแกนตารางตรงๆ เร็วกว่าเดินผ่าน
+    // idx_sales_ov_ym แล้วกระโดดอ่านแถวทีละแถว (วัดบน DB จริง 2026-12-03: 2.5 วิ → 0.6 วิ ต่อ query) · ถูกจำกัด = ใช้ index ตามเดิม
+    const wholeTable = where.length === 2;
     { const ex = ns.excludeSql(db, 'cust_code'); where.push(ex.sql); params.push(...ex.params); }
     const whereSql = `WHERE ${where.join(' AND ')}`;
     const archiveListSql = `'TSS-67','TSS-68','TSSN-67','TSSN-68','CONSI-67'`;
@@ -859,7 +862,7 @@ function buildApp(db, opts = {}) {
     const baseCte = `
       WITH src AS (
         SELECT *, UPPER(TRIM(company)) AS raw_company, ${canonicalCompanySql} AS company_key
-        FROM v_sales_overview_sales_monthly
+        FROM v_sales_overview_sales_monthly${wholeTable ? ' NOT INDEXED' : ''}
         ${whereSql}
       ), filtered AS (
         SELECT *
@@ -899,8 +902,9 @@ function buildApp(db, opts = {}) {
         WITH cl AS (SELECT order_id, seq_num, SUM(child_qty) AS tq FROM sales_line_components GROUP BY order_id, seq_num HAVING tq > 0),
         ln AS (
           SELECT l.order_id, l.seq_num, l.sku, l.line_value
-          FROM cl JOIN outbound_lines l ON l.order_id = cl.order_id AND l.seq_num = cl.seq_num
-          JOIN outbound_orders o ON o.id = l.order_id
+          -- CROSS JOIN = บังคับลำดับ cl → l → o (planner เลือกเองแล้วช้ากว่า 3 เท่าบน DB จริง 2026-12-03 · ผลลัพธ์เท่าเดิม)
+          FROM cl CROSS JOIN outbound_lines l ON l.order_id = cl.order_id AND l.seq_num = cl.seq_num
+          CROSS JOIN outbound_orders o ON o.id = l.order_id
           WHERE substr(o.order_date, 1, 7) >= ? AND substr(o.order_date, 1, 7) <= ?
             AND UPPER(TRIM(o.company)) NOT IN (${archiveListSql})
             ${slmList.length ? `AND o.slm_id IN (${slmList.map(() => '?').join(',')})` : slmId && !scope.all ? 'AND 0' : ''}
