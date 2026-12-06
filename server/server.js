@@ -88,7 +88,10 @@ function triggerSyncNow() {
   });
 }
 
-const app = buildApp(db, { triggerSyncNow });
+// endpoint อ่านที่หนัก (Dashboard) คำนวณใน worker thread — ดู lib/readPool.js (2026-12-06, server ค้างตอน login)
+const { createReadPool } = require('./lib/readPool');
+const readPool = createReadPool({ size: Number(process.env.READ_WORKERS) || 2 });
+const app = buildApp(db, { triggerSyncNow, readPool });
 
 app.listen(PORT, () => {
   console.log(`[tgm-server] listening on port ${PORT}`);
@@ -175,6 +178,7 @@ if (process.env.WEEKLY_LINE_REPORT_ENABLED === '1') {
 
 process.on('SIGINT', () => {
   syncWorker.terminate();
+  readPool.close();
   db.close();
   process.exit(0);
 });

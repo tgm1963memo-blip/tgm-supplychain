@@ -53,7 +53,8 @@ function inList(n) {
   return Array.from({ length: n }, () => '?').join(',');
 }
 
-module.exports = function dashboardExecRoutes(db) {
+// opts.readPool (lib/readPool.js): /exec คำนวณใน worker thread แทน (2026-12-06) — ไม่มี = คำนวณบน thread นี้
+module.exports = function dashboardExecRoutes(db, { readPool = null } = {}) {
   const router = express.Router();
 
   // ตัวกรองบริษัท (2026-10-05, ผู้ใช้ขอ): all | tss (TSS + TSS-NV + ฝากขาย CONSI จาก Express) | tgm (โรงงานจาก Bplus)
@@ -675,13 +676,13 @@ module.exports = function dashboardExecRoutes(db) {
   }
   router.execPayload = execPayload;
   router.get('/exec', (req, res) => {
-    try {
-      res.json(execPayload(req.query, req.user));
-    } catch (e) {
+    // ใช้ 3–15 วิ ตอนแคชหมด (ทุกรอบ sync) — บน thread หลักทำให้ทุกคำขอของทั้ง server รอ (log [stall] 2026-12-03)
+    const p = readPool ? readPool.run('exec', { query: req.query, user: req.user }) : Promise.resolve().then(() => execPayload(req.query, req.user));
+    p.then((body) => res.json(body)).catch((e) => {
       if (e.status === 400) return res.status(400).json({ error: e.message });
       console.error('[dashboardExec] /exec failed:', e);
       res.status(500).json({ error: e.message });
-    }
+    });
   });
 
   // GET /api/dashboard/margin?from&to&slm&co&consi — กำไรขั้นต้นแบบเจาะลึก (2026-11-16) สำหรับ Sales Overview และหน้าวิเคราะห์กำไร
