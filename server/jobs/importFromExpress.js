@@ -1057,6 +1057,7 @@ function passesCompanyDateCutoff(company, dateValue) {
 // (บังคับให้ทุกใบถูกเขียนใหม่หนึ่งรอบ) · CHUNK = จำนวนใบต่อ transaction (ยิ่งน้อย lock ยิ่งสั้น แต่รอบช้าลงเล็กน้อย)
 const SALES_HASH_VERSION = 'v1|';
 const SALES_WRITE_CHUNK = 300;
+const INVOICE_WRITE_CHUNK = 500;
 async function syncSales(db) {
   const crypto = require('crypto');
   const knownSkus = loadKnownSkuSet(db);
@@ -1427,6 +1428,7 @@ async function syncInvoices(db) {
     if (recentDocs.size) {
       try { remarks = await loadInvoiceRemarks(company, recentDocs); } catch (e) { remarksOk = 0; console.warn(`[importFromExpress] invoice remarks: read ${company} failed:`, e.message); }
     }
+    const ups = [];
     for (const r of rows) {
       if (!INVOICE_RECTYP.has(r.RECTYP)) continue;
       if (!r.DOCNUM) continue;
@@ -1454,12 +1456,20 @@ async function syncInvoices(db) {
       const custCode = (r.CUSCOD || '').trim() || null;
       const shipToCode = (r.SHIPTO || '').trim() || null;
       const shipToAddress = custCode && shipToCode ? (shipToAddresses.get(`${custCode}|${shipToCode}`) || null) : null;
-      upsert.run(
+      ups.push([
         docNum, toIsoDate(r.DOCDAT), custCode, normalizeSlmCode(r.SLMCOD) || null,
         (r.SONUM || '').trim() || null, signedTotal, r.RECTYP, routeCode, routeName, shipToCode, shipToAddress,
         (remarks.get(docNum) || remarks.get((r.SONUM || '').trim()))?.join('\n') || null,
         remarksOk,
-      );
+      ]);
+    }
+    // เขียนเป็นชุดละ INVOICE_WRITE_CHUNK ใบต่อ transaction (2026-12-07) — เดิม upsert ทีละใบแบบ autocommit ~40,000 ครั้ง/รอบ
+    // ใช้ ~25 วิ และแย่ง write lock ถี่จน thread หลักที่ต้องเขียน (login สร้าง session / ลบ session หมดอายุ) รอ busy_timeout
+    // ค้างทั้ง server 8–9 วิ (log [stall] 2026-12-07 08:33–08:34) · ชุดเล็กพอที่ lock ถูกปล่อยระหว่างชุดให้คนอื่นเขียนแทรกได้
+    for (let i = 0; i < ups.length; i += INVOICE_WRITE_CHUNK) {
+      db.exec('BEGIN');
+      try { for (const args of ups.slice(i, i + INVOICE_WRITE_CHUNK)) upsert.run(...args); db.exec('COMMIT'); }
+      catch (e) { db.exec('ROLLBACK'); throw e; }
     }
   }
 
