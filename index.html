@@ -9512,13 +9512,21 @@ function _sdBuildProds(rows){
 function _sdSlmOwners(){
   const claim=new Map(),sc=typeof _scopeNow==='function'?_scopeNow():null;
   const people=(sc&&sc.people&&sc.people.length)?sc.people
-    :(DB.get('users')||[]).filter(u=>u.is_active!==0&&u.is_active!==false).map(u=>({name:u.name,codes:userSlmCodes(u)}));
-  people.forEach(u=>{
-    const codes=(u.codes||[]).map(c=>String(c).trim()).filter(Boolean);if(!codes.length) return;
-    codes.forEach(c=>claim.set(c,claim.has(c)?null:{name:u.name||c,codes}));
+    :(DB.get('users')||[]).filter(u=>u.is_active!==0&&u.is_active!==false).map(u=>({name:u.name,role:u.role,slm_id:u.slm_id,codes:userSlmCodes(u)}));
+  // หลายคนติ๊กรหัสเดียวกันได้ (2026-12-07 ผู้จัดการติ๊กรหัสลูกทีมเพื่อดูยอด) — เจ้าของ (ข้อแรกที่ได้คนเดียว): slm_id ตรงรหัส >
+  // คนที่ไม่ใช่ sales_manager ที่ติ๊กน้อยรหัสที่สุด > sales_manager คนเดียวที่ติ๊ก · ไม่ได้ = แยกแถวตามรหัส
+  // กติกาเดียวกับ server lib/salesTeams.js codeOwners
+  const ps=people.map(u=>({...u,codes:[...new Set((u.codes||[]).map(c=>String(c).trim()).filter(Boolean))]})).filter(u=>u.codes.length);
+  ps.forEach(u=>u.codes.forEach(c=>(claim.get(c)||claim.set(c,[]).get(c)).push(u)));
+  const owner=new Map();
+  claim.forEach((us,c)=>{
+    const bySlm=us.filter(u=>String(u.slm_id||'').trim()===c);if(bySlm.length===1){owner.set(c,bySlm[0]);return;}
+    const staff=us.filter(u=>u.role!=='sales_manager').sort((a,b)=>a.codes.length-b.codes.length);
+    if(staff.length&&(staff.length===1||staff[0].codes.length<staff[1].codes.length)){owner.set(c,staff[0]);return;}
+    const mgrs=us.filter(u=>u.role==='sales_manager');if(mgrs.length===1)owner.set(c,mgrs[0]);
   });
   const out=new Map();
-  claim.forEach((o,c)=>{if(o) out.set(c,{key:o.codes.join(','),name:o.name});});
+  owner.forEach((u,c)=>{const own=u.codes.filter(x=>owner.get(x)===u);out.set(c,{key:own.join(','),name:u.name||c});});
   return out;
 }
 // บริษัทของแถวยอดขาย: BP-TGM / TGM = TGM (โรงงาน) · TSS / CONSI / TSS-NV = TSS
@@ -14628,7 +14636,7 @@ async function renderSalesTeams(force){
   };
   const groups=[..._stm.teams.map(t=>({title:t.name,us:_stm.users.filter(u=>(t.depts||[]).includes(u.department))})),{title:'แผนกอื่น (ไม่อยู่ในทีมขาย)',us:_stm.users.filter(u=>!teamOf(u.department))}];
   el.innerHTML=`<div class="card"><div class="ch"><div class="ct2">👥 ทีมขาย</div></div>
-    <div class="al ali" style="font-size:12px;margin-bottom:8px">กำหนดว่าแผนกไหนอยู่ทีมไหน · สิทธิ์ดูยอดขายมีผลกับ Dashboard / Sales Overview (ดูได้เฉพาะยอดของรหัส Sales ในความดูแล) · ค่าเริ่มต้นตามตำแหน่ง: Sales Director / Sales Manager = ทั้งแผนก, Senior Sales Manager = ลูกทีมที่เลือก, Sales = เฉพาะตัวเอง, ผู้บริหาร/admin = ทั้งหมด · ผู้บริหารตั้งให้ดู "เฉพาะทีมที่เลือก" หรือ "เฉพาะคนที่เลือก" (จากทุกทีม) ได้</div>
+    <div class="al ali" style="font-size:12px;margin-bottom:8px">กำหนดว่าแผนกไหนอยู่ทีมไหน · <b>ยอดขายที่แต่ละคนเห็น = รหัส Sales ที่ติ๊กไว้ในช่องรหัส (หน้าจัดการผู้ใช้) เท่านั้น</b> — ผู้จัดการที่ดูยอดลูกทีมต้องติ๊กรหัสของลูกทีมด้วย · สิทธิ์ด้านล่างกำหนดรายชื่อคนในตัวกรองพนักงานขาย และลูกค้าห้าง (ไฟล์ MT) ของลูกทีม · ค่าเริ่มต้นตามตำแหน่ง: Sales Director / Sales Manager = ทั้งแผนก, Senior Sales Manager = ลูกทีมที่เลือก, Sales = เฉพาะตัวเอง, ผู้บริหาร/admin = ทั้งหมด · ผู้บริหารตั้งให้ดู "เฉพาะทีมที่เลือก" หรือ "เฉพาะคนที่เลือก" (จากทุกทีม) ได้</div>
     ${_stm.teams.map((t,i)=>`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0"><input type="text" value="${esc(t.name)}" ${dis} onchange="_stm.teams[${i}].name=this.value" style="width:140px;padding:4px 8px;font-weight:600">
       ${depts.map(d=>{const on=(t.depts||[]).includes(d),other=!on&&teamOf(d);return `<label class="esc-item" style="font-size:12px;${other?'opacity:.45':''}"><input type="checkbox" ${dis} ${on?'checked':''} ${other?'disabled':''} onchange="stmTeamDept(${i},'${esc(d)}',this.checked)"> ${esc(d)}</label>`;}).join('')}</div>`).join('')}
   </div>

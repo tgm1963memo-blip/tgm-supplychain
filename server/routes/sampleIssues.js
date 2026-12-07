@@ -30,7 +30,8 @@ module.exports = function sampleIssuesRoutes(db) {
     }
     // slm_codes ของ sales_manager คือรหัสลูกทีม ไม่ใช่รหัสตัวเอง — ใช้แค่รหัสแรก และไม่ทับชื่อเจ้าของรหัส
     // (เคยทำให้เซลส์ทั้งทีมแสดงเป็นชื่อหัวหน้าทีม)
-    const users = db.prepare("SELECT name, role, slm_id, slm_codes FROM sc_users WHERE COALESCE(is_active, 1) = 1").all();
+    // รหัสลูกทีมที่ติ๊กไว้เพื่อดูยอด (2026-12-07) ไม่ใช่รหัสของคนนั้น — ใช้เฉพาะรหัสที่เป็นเจ้าของ (lib/salesTeams.js withOwnCodes)
+    const users = require('../lib/salesTeams').withOwnCodes(db.prepare("SELECT uid, name, role, slm_id, slm_codes FROM sc_users WHERE COALESCE(is_active, 1) = 1").all(), { keepManagers: true });
     const codesOf = u => T(u.slm_codes || u.slm_id).split(',').map(T).filter(Boolean);
     const taken = new Set();
     for (const u of users.filter(x => x.role !== 'sales_manager')) {

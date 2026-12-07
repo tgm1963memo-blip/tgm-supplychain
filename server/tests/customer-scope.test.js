@@ -62,7 +62,10 @@ test('customer scope: sales see own codes + own MT chains, manager sees team + m
 
   assert.deepEqual(await codes('S1'), ['10-AA-0001', '30-MJ-0001']);
   assert.deepEqual(await codes('S2'), ['01-L2-0005', '10-BB-0001', 'BB-L2-0005'], 'คู่ BB- นับเป็นเจ้าเดียวกัน');
-  assert.deepEqual(await codes('MG'), ['01-L2-0005', '10-AA-0001', '10-BB-0001', '30-MJ-0001', '30-NU-0003', 'BB-L2-0005'], 'ลูกทีม + เจ้าที่เป็นผู้จัดการ');
+  // ผู้จัดการยังไม่ติ๊กรหัสลูกทีม = เห็นเฉพาะเจ้า MT ของลูกทีม + เจ้าที่เป็นผู้จัดการ (2026-12-07 รหัสที่ดูยอดได้ = รหัสที่ติ๊กเท่านั้น)
+  assert.deepEqual(await codes('MG'), ['01-L2-0005', '30-MJ-0001', '30-NU-0003', 'BB-L2-0005'], 'เจ้า MT ของลูกทีม + เจ้าที่เป็นผู้จัดการ');
+  db.prepare("UPDATE sc_users SET slm_codes = '207,211', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now','+1 day') WHERE uid = 'MG'").run();
+  assert.deepEqual(await codes('MG'), ['01-L2-0005', '10-AA-0001', '10-BB-0001', '30-MJ-0001', '30-NU-0003', 'BB-L2-0005'], 'ติ๊กรหัสลูกทีมแล้ว');
   assert.equal((await codes('P')).length, 7, 'ฝ่ายแผนเห็นทั้งหมด');
   assert.equal((await codes('ADM')).length, 7);
 

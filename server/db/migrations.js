@@ -981,6 +981,46 @@ function runMigrations(db) {
   require('./customerProfilesV2').applyModernTrade20261106(db);
   require('./customerProfilesV2').applyWeeklyChainFix20261201(db);
 
+  // สิทธิ์ดูยอดขาย = รหัสที่ติ๊กในหน้าจัดการผู้ใช้ (2026-12-07, ผู้ใช้สั่ง — lib/salesTeams.js scopeFor ไม่รวมรหัสลูกทีมเองแล้ว)
+  // ติ๊กเพิ่มให้ตรงกับยอดที่แต่ละคนเห็นอยู่จริงก่อนเปลี่ยนกติกา (คำนวณจาก DB จริง 2026-12-07) + 110-2 ให้คุณเป็ดตามที่ผู้ใช้สั่ง
+  // เพิ่มต่อท้ายเฉพาะรหัสที่ยังไม่มี ไม่ลบของเดิม
+  if (!db.prepare("SELECT 1 FROM app_migrations WHERE id = '20261207_sales_view_ticks'").get()) {
+    const MT = '202,03-,03-1,03-2,201,205,207,208,211,213,214,215,216,217,08,48';
+    const STORE = '103,17,17-1,17-2,17-3,17-,110,110-1,110-2,113,30,30-,30-1,30-2,104,107,111,106,42,42-1,42-2,42-,112,105,40,40-1,40-2,40-,114';
+    const add = [
+      // uid, slm_codes ที่ต้องมี, bplus_codes ที่ต้องมี
+      ['3172', STORE, 'K2,K3'],          // คุณเป็ด — ลูกทีมฝ่ายร้านค้า + คุณอุ้ม (ตามที่ตั้งไว้ในทีมขาย) + 110-2 ไกด์ 2
+      ['4056', '08,48', ''],             // คุณแต้ว — ทีมห้างทั้งหมด (รหัสรองของคุณเตอร์ 08 / คุณต่าย 48)
+      ['14', '48', ''],                  // คุณตุ๊กตา — ลูกทีม (คุณต่าย 48)
+      ['4108', '211', ''],               // คุณเกษณี — ลูกทีม คุณอาร์ม
+      ['2883', MT, ''], ['4081', MT, ''], ['1741', MT, ''], // ตั้งสิทธิ์ "ทั้งทีม" ทีมห้าง แต่ยังไม่ได้ติ๊กรหัส
+    ];
+    const get = db.prepare('SELECT slm_codes, bplus_codes FROM sc_users WHERE uid = ?');
+    const set = db.prepare("UPDATE sc_users SET slm_codes = ?, bplus_codes = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE uid = ?");
+    const merge = (cur, more) => { const l = String(cur || '').split(',').map(s => s.trim()).filter(Boolean); for (const c of String(more).split(',').map(s => s.trim()).filter(Boolean)) if (!l.includes(c)) l.push(c); return l.length ? l.join(',') : null; };
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      for (const [uid, codes, bp] of add) {
+        const u = get.get(uid);
+        if (u) set.run(merge(u.slm_codes, codes), merge(u.bplus_codes, bp), uid);
+      }
+      db.prepare("INSERT INTO app_migrations(id) VALUES ('20261207_sales_view_ticks')").run();
+      db.exec('COMMIT');
+    } catch (e) { db.exec('ROLLBACK'); throw e; }
+  }
+  // บัญชีไกด์ 2 (3734-1, รหัส 110-2) เข้ารายชื่อลูกทีมของคุณเป็ด — ให้ตัวกรอง/แท็บรายเซลส์แสดงยอด 110-2 เป็นของไกด์ ไม่ใช่ของคุณเป็ด
+  if (!db.prepare("SELECT 1 FROM app_migrations WHERE id = '20261207_ped_members_guide2'").get()) {
+    const row = db.prepare("SELECT levels_json FROM approval_workflow_templates WHERE entity_type = 'sales_teams'").get();
+    let cfg = null; try { cfg = row ? JSON.parse(row.levels_json) : null; } catch { cfg = null; }
+    const s = cfg?.scopes?.['3172'];
+    const hasGuide2 = db.prepare("SELECT 1 FROM sc_users WHERE uid = '3734-1'").get();
+    if (s?.scope === 'members' && Array.isArray(s.members) && hasGuide2 && !s.members.includes('3734-1')) {
+      s.members.push('3734-1');
+      db.prepare("UPDATE approval_workflow_templates SET levels_json = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE entity_type = 'sales_teams'").run(JSON.stringify(cfg));
+    }
+    db.prepare("INSERT INTO app_migrations(id) VALUES ('20261207_ped_members_guide2')").run();
+  }
+
   // ตัวเลขของ v_sc_data_confidence ยังไม่เคยนับ (ฐานข้อมูลเดิมก่อน 2026-10-20 / ฐานใหม่) → นับครั้งแรกตอนเปิด server
   // ไม่งั้น Dashboard ขึ้นค่าว่างจนจบรอบ sync ถัดไป · หลังจากนี้นับตอนจบทุกรอบ sync (lib/dataCounts.js)
   if (!db.prepare('SELECT 1 FROM sc_data_counts WHERE id = 1').get()) require('../lib/dataCounts').refreshDataCounts(db);

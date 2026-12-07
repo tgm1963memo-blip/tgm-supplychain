@@ -88,7 +88,10 @@ function scopeFor(db, uid, cfg = loadConfig(db), users = usersOf(db)) {
   else if (scope === 'members') { const m = new Set([uid, ...(set?.members || [])]); pool = active.filter(u => m.has(u.uid)); }
   else pool = [me];
   if (pool && !pool.some(u => u.uid === uid)) pool.push(me);
-  const codes = pool ? [...new Set(pool.flatMap(codesOf))] : [];
+  // รหัสที่ดูยอดได้ = รหัสที่ติ๊กไว้ในหน้าจัดการผู้ใช้ของคนนั้นเท่านั้น (2026-12-07, ผู้ใช้สั่ง "ปรับสิทธิการมองเห็นยอดขายให้ตรงกับ
+  // ที่ตั้งค่า") — เดิมรวมรหัสของทุกคนในทีม/ลูกทีม (pool) ทำให้คุณเป็ดเห็นยอดทั้งฝ่ายร้านค้าทั้งที่ในฟอร์มติ๊กแค่ 500,108
+  // ทีม/ลูกทีม (pool → uids) ยังใช้กับรายชื่อในตัวกรอง และลูกค้าเจ้า MT ของลูกทีม (lib/customerScope.js) ตามเดิม
+  const codes = pool ? codesOf(me) : [];
   return {
     scope, source: set?.scope ? 'set' : 'default', all: !pool, scope_teams: scope === 'teams' ? (set?.teams || []) : [], team: team ? { id: team.id, name: team.name } : null,
     uids: pool ? pool.map(u => u.uid) : [], codes,
@@ -110,4 +113,36 @@ function teamFilters(cfg, users, sc) {
   return out;
 }
 
-module.exports = { ENTITY, SCOPES, DEFAULT_TEAMS, loadConfig, validateConfig, defaultScope, scopeFor, teamFilters, usersOf, codesOf, teamOfDept };
+// เจ้าของรหัส Sales (2026-12-07): slm_codes คือรหัสที่ "ดูยอดได้" — ผู้จัดการ/ผู้ประสานงานจึงติ๊กรหัสของลูกทีมไว้ด้วย
+// รหัสหนึ่งจึงมีหลายคนติ๊ก · เจ้าของจริง (ข้อแรกที่ได้คนเดียว): ① slm_id ตรงรหัส ② คนที่ไม่ใช่ sales_manager ที่ติ๊กไว้น้อยรหัส
+// ที่สุด ③ sales_manager คนเดียวที่ติ๊ก · ไม่ได้คนเดียวทุกข้อ = ไม่มีเจ้าของ (เช่น 215 ที่คุณแต้วและคุณตุ๊กตาติ๊กทั้งคู่)
+// claimsOf = รหัสที่นับ (ค่าเริ่มต้นรวม BP-xx เหมือน codesOf) → Map<code, user> · หน้าเว็บใช้กติกาเดียวกัน (_sdSlmOwners)
+function codeOwners(users, claimsOf = codesOf) {
+  const claims = new Map();
+  for (const u of users) for (const c of claimsOf(u)) (claims.get(c) || claims.set(c, []).get(c)).push(u);
+  const out = new Map();
+  for (const [c, us] of claims) {
+    const bySlm = us.filter(u => String(u.slm_id || '').trim() === c);
+    if (bySlm.length === 1) { out.set(c, bySlm[0]); continue; }
+    const staff = us.filter(u => u.role !== 'sales_manager').sort((a, b) => claimsOf(a).length - claimsOf(b).length);
+    if (staff.length && (staff.length === 1 || claimsOf(staff[0]).length < claimsOf(staff[1]).length)) { out.set(c, staff[0]); continue; }
+    const mgrs = us.filter(u => u.role === 'sales_manager');
+    if (mgrs.length === 1) out.set(c, mgrs[0]);
+  }
+  return out;
+}
+// ผู้ใช้ชุดเดิมแต่ slm_codes เหลือเฉพาะรหัสที่ตัวเองเป็นเจ้าของ (คงลำดับเดิม) — ให้งานที่ต้องการ "รหัสของคนนี้" จริงๆ
+// (ชื่อเซลส์ในหน้าของตัวอย่าง, จับชื่อเล่นในหมายเหตุ) ไม่นับรหัสลูกทีมที่ติ๊กไว้เพื่อดูยอด
+// keepManagers: sales_manager คงรายการเดิม — งานเดิมจัดการผู้จัดการแยกอยู่แล้ว (ใช้แค่ slm_id หรือรหัสแรก) ให้ผลเหมือนก่อนเปลี่ยน
+function withOwnCodes(users, { keepManagers = false } = {}) {
+  const T = s => String(s ?? '').trim();
+  const claimsOf = u => [...new Set(T(u.slm_codes || u.slm_id).split(',').map(T).filter(Boolean))];
+  const owner = codeOwners(users, claimsOf);
+  return users.map(u => {
+    if (keepManagers && u.role === 'sales_manager') return u;
+    const own = claimsOf(u).filter(c => owner.get(c) === u);
+    return { ...u, slm_codes: own.length ? own.join(',') : null };
+  });
+}
+
+module.exports = { ENTITY, SCOPES, DEFAULT_TEAMS, loadConfig, validateConfig, defaultScope, scopeFor, teamFilters, usersOf, codesOf, teamOfDept, codeOwners, withOwnCodes };

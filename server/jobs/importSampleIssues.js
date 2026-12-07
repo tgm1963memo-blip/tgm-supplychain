@@ -23,7 +23,10 @@ async function syncSampleIssues(db, { force = false } = {}) {
   const setState = db.prepare(`INSERT INTO sync_file_state (source, mtime_ms, synced_at) VALUES (?, ?, ?)
     ON CONFLICT(source) DO UPDATE SET mtime_ms = excluded.mtime_ms, synced_at = excluded.synced_at`);
 
-  const users = db.prepare('SELECT name, slm_id, slm_codes FROM sc_users WHERE is_active = 1 OR is_active IS NULL').all();
+  // เฉพาะรหัสที่เป็นเจ้าของ — ไม่นับรหัสลูกทีมที่ผู้จัดการติ๊กไว้เพื่อดูยอด (2026-12-07, lib/salesTeams.js withOwnCodes)
+  const rawUsers = db.prepare('SELECT uid, name, role, slm_id, slm_codes FROM sc_users WHERE is_active = 1 OR is_active IS NULL').all();
+  // ชื่อเล่นในหมายเหตุ + รหัสลูกค้าของเจ้าของใบ = รหัสที่เป็นเจ้าของจริง (ผู้จัดการที่ติ๊กรหัสลูกทีมไม่ได้เป็นเจ้าของรหัสนั้น)
+  const users = require('../lib/salesTeams').withOwnCodes(rawUsers);
   const nickMap = si.buildNickMap(db.prepare('SELECT slm_id, name FROM salesmen').all(), users);
   // รหัสเซลส์ → ทุกรหัสของคนนั้น (ใช้หาลูกค้าของเจ้าของใบ)
   const ownerCodes = new Map();

@@ -40,12 +40,14 @@ test('sales team scopes follow the org chart defaults and can be configured', as
   };
   const me = async uid => (await call('/sales_teams/me', 'GET', null, uid)).data;
 
-  // ค่าเริ่มต้นตามตำแหน่ง
-  assert.deepEqual((await me('DIR')).codes.sort(), ['202', '207', '21', '211']);       // Director = ทั้งแผนก
+  // ค่าเริ่มต้นตามตำแหน่ง — ทีม/แผนกกำหนดรายชื่อคน (uids) ส่วนรหัสที่ดูยอดได้ = รหัสที่ติ๊กของตัวเองเท่านั้น (2026-12-07)
+  assert.deepEqual((await me('DIR')).uids.sort(), ['DIR', 'MT1', 'MT2', 'SSM']);      // Director = ทั้งแผนก
+  assert.deepEqual((await me('DIR')).codes, ['202']);                                  // แต่ยอดเห็นเฉพาะรหัสที่ติ๊ก
   assert.equal((await me('SSM')).scope, 'members');
   assert.deepEqual((await me('SSM')).codes, []);                                       // ยังไม่เลือกลูกทีม
   assert.deepEqual((await me('MT1')).codes, ['207']);                                  // Sales = ตัวเอง
-  assert.deepEqual((await me('SM')).codes.sort(), ['103', '17', '500']);              // ร้านค้า: ทั้งแผนก (ไม่รวมค้าส่ง)
+  assert.deepEqual((await me('SM')).uids.sort(), ['SM', 'ST1']);                      // ร้านค้า: ทั้งแผนก (ไม่รวมค้าส่ง)
+  assert.deepEqual((await me('SM')).codes, ['500']);
   assert.equal((await me('WSM')).scope, 'dept');                                      // ผจก.ค้าส่ง ตำแหน่ง "Sales" → ทั้งแผนก
   assert.deepEqual((await me('WSM')).codes, ['114']);
   const exe = await me('EXE');
@@ -60,8 +62,10 @@ test('sales team scopes follow the org chart defaults and can be configured', as
   assert.equal((await call('/sales_teams', 'PUT', { teams: [...teams, { id: 'x', name: 'X', depts: ['ธุรกิจค้าส่ง'] }], scopes: {} })).status, 400);
   const put = await call('/sales_teams', 'PUT', { teams, scopes: { SSM: { scope: 'members', members: ['MT2', 'NOPE'] }, ST1: { scope: 'team' } }, slm_codes: { SSM: '208', WS1: '120, 120' } });
   assert.equal(put.status, 200, JSON.stringify(put.data));
-  assert.deepEqual((await me('SSM')).codes.sort(), ['208', '21', '211']);
-  assert.deepEqual((await me('ST1')).codes.sort(), ['103', '114', '120', '17', '500']); // ทั้งทีมร้านค้า
+  assert.deepEqual((await me('SSM')).codes, ['208']);
+  assert.deepEqual((await me('SSM')).uids.sort(), ['MT2', 'SSM']);
+  assert.deepEqual((await me('ST1')).uids.sort(), ['SM', 'ST1', 'WS1', 'WSM']);      // ทั้งทีมร้านค้า
+  assert.deepEqual((await me('ST1')).codes.sort(), ['103', '17']);
   assert.equal(db.prepare("SELECT slm_codes FROM sc_users WHERE uid='WS1'").get().slm_codes, '120');
   const list = (await call('/sales_teams')).data.users;
   assert.equal(list.find(u => u.uid === 'SSM').source, 'set');
@@ -74,7 +78,9 @@ test('sales team scopes follow the org chart defaults and can be configured', as
   assert.equal((await call('/sales_teams', 'PUT', { teams, scopes: { ...scopes, EXE: { scope: 'teams', teams: ['mt'] }, AUD: { scope: 'members', members: ['MT1', 'ST1'] } } })).status, 200);
   const ex = await me('EXE');
   assert.equal(ex.all, false);
-  assert.deepEqual(ex.codes.sort(), ['202', '207', '208', '21', '211']);
+  assert.deepEqual(ex.codes, []);                                                     // ผู้บริหารที่ถูกจำกัด ต้องติ๊กรหัสเอง
+  assert.deepEqual(ex.uids.sort(), ['DIR', 'EXE', 'MT1', 'MT2', 'SSM']);
   assert.deepEqual(ex.filters.map(f => f.label), ['ทีมห้าง', 'แผนกขายธุรกิจค้าปลีก']);
-  assert.deepEqual((await me('AUD')).codes.sort(), ['103', '17', '207']);
+  assert.deepEqual((await me('AUD')).codes, []);
+  assert.deepEqual((await me('AUD')).uids.sort(), ['AUD', 'MT1', 'ST1']);
 });

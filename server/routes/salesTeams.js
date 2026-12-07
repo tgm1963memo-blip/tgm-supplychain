@@ -42,7 +42,8 @@ module.exports = function salesTeamsRoutes(db) {
     const vs = cs.resolveScope(db, req.user);
     // รายชื่อผู้ใช้พร้อมรหัสทั้งหมด (Express + Bplus 'BP-xx') สำหรับตัวกรองพนักงานขาย — เลือกคน = ยอดของทุกรหัสที่ผูกกับคนนั้น (2026-10-07)
     const pool = sc.all ? users.filter(u => u.is_active !== 0 && u.role !== 'service_readonly') : users.filter(u => (sc.uids || []).includes(u.uid));
-    const people = pool.map(u => ({ uid: u.uid, name: u.name, department: u.department || '', codes: st.codesOf(u) })).filter(p => p.codes.length);
+    // role/slm_id ใช้หาเจ้าของรหัสในแท็บรายเซลส์ (หลายคนติ๊กรหัสเดียวกันได้ — lib/salesTeams.js codeOwners)
+    const people = pool.map(u => ({ uid: u.uid, name: u.name, role: u.role, slm_id: u.slm_id || '', department: u.department || '', codes: st.codesOf(u) })).filter(p => p.codes.length);
     res.json({ ...sc, people, filters: st.teamFilters(cfg, users, sc), restricted: !!vs.restricted, scope_version: vs.version || '',
       mt_chains: vs.chains || [], mt_cust_count: (vs.mtCodes || []).length });
   });
