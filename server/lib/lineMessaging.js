@@ -32,6 +32,11 @@ function pushMessages(to, messages) {
   return call('POST', '/message/push', { to, messages });
 }
 
+// ตอบกลับข้อความที่ผู้ใช้ส่งมา (replyToken ใช้ได้ครั้งเดียว ภายในไม่กี่นาที)
+function replyMessages(replyToken, messages) {
+  return call('POST', '/message/reply', { replyToken, messages });
+}
+
 // ชื่อกลุ่ม (ใช้แสดงในหน้าตั้งค่า) — ห้อง (room) ไม่มีชื่อ
 async function groupName(groupId) {
   try { return (await call('GET', `/group/${encodeURIComponent(groupId)}/summary`)).groupName || ''; } catch { return ''; }
@@ -47,4 +52,4 @@ function verifySignature(rawBody, signature) {
   return got.length === expected.length && crypto.timingSafeEqual(got, expected);
 }
 
-module.exports = { lineConfigured, pushMessages, groupName, verifySignature };
+module.exports = { lineConfigured, pushMessages, replyMessages, groupName, verifySignature };

@@ -176,6 +176,9 @@ if (process.env.WEEKLY_LINE_REPORT_ENABLED === '1') {
   });
 }
 
+// แจ้ง LINE เมื่อ VPN (FortiClient → Bplus) หลุดในเวลางาน (2026-12-07) — ดู lib/vpnWatch.js · VPN_WATCH=0 = ปิด
+if (process.env.VPN_WATCH !== '0') require('./lib/vpnWatch').startVpnWatch();
+
 process.on('SIGINT', () => {
   syncWorker.terminate();
   readPool.close();

@@ -26,7 +26,15 @@ function webhookRouter(db) {
     for (const ev of events) {
       const src = ev.source || {};
       const id = src.groupId || src.roomId;
-      if (!id) continue;
+      // แชต 1:1 กับบอท (2026-12-07): พิมพ์ "id" → ตอบ userId กลับ ไว้ใส่ VPN_ALERT_LINE_TO (lib/vpnWatch.js) · ไม่บันทึกลง line_targets
+      if (!id) {
+        const text = ev.type === 'message' && ev.message?.type === 'text' ? String(ev.message.text || '').trim().toLowerCase() : '';
+        if (src.userId && ev.replyToken && ['id', 'ไอดี', 'userid'].includes(text)) {
+          line.replyMessages(ev.replyToken, [{ type: 'text', text: `LINE userId ของคุณ:\n${src.userId}` }])
+            .catch((e) => console.error('[line] reply userId failed:', e.message));
+        }
+        continue;
+      }
       try {
         if (ev.type === 'join') {
           const name = src.groupId ? await line.groupName(src.groupId) : '';
