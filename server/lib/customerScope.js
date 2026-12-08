@@ -61,6 +61,10 @@ function mallChannelCodes(db) {
 // แถวเจ้า MT ที่ผู้ใช้เห็น (index) + บทบาทที่ทำให้เห็น
 // allMt (2026-10-22, ผู้ใช้ขอ "คุณแต้วดูทีมห้างได้ทั้งหมด"): สิทธิ์ 'teams' ที่รวมทีมห้าง = เห็นทุกแถวในไฟล์ MT
 // รวมแถวที่เซลล์อยู่นอกแผนก (แด้/เป็ด ฝ่ายขายร้านค้า) และแถวที่ไม่มีชื่อเซลล์
+// credit (2026-12-08, ผู้ใช้เลือกข้อ ข. "คงกติกาเดิม แต่ไม่นับยอดซ้ำ"): แถวที่มีชื่อเซลล์หลายคน นับยอดให้เซลล์คนแรกที่จับคู่ผู้ใช้ได้
+// คนเดียว — เดิมนับเต็มให้ทุกคน (เช่น 201 ≈ 28 ล้าน และ 154 ≈ 26 ล้าน อยู่ทั้งในยอดคุณครีม 213 และคุณต่าย 214) รวมรายคนแล้วเกินยอดบริษัท
+// คนที่ไม่ใช่คนแรกยังเห็นลูกค้าของแถวนั้น (ทำใบเคาะ / ดูรายชื่อ) แต่ยอดขายไม่นับให้ · ผู้จัดการของแถว / allMt นับตามเดิม
+// ทีม (pool) นับเมื่อเซลล์คนแรกของแถวอยู่ในทีม · แถวไม่มีชื่อเซลล์ที่จับคู่ได้ = นับตามเดิม
 function mtRulesFor(rules, people, uid, poolUids, allMt = false) {
   const pool = new Set(poolUids && poolUids.length ? poolUids : [uid]);
   const out = [];
@@ -68,7 +72,10 @@ function mtRulesFor(rules, people, uid, poolUids, allMt = false) {
     const salesHit = (r.sales || []).map(n => people.map[`sales:${n}`]).filter(Boolean);
     const mgrHit = (r.manager || []).some(n => people.map[`mgr:${n}`] === uid);
     const via = salesHit.includes(uid) ? 'sales' : mgrHit ? 'manager' : salesHit.some(u => pool.has(u)) ? 'team' : allMt ? 'team' : null;
-    if (via) out.push({ i, via });
+    if (!via) return;
+    const first = salesHit[0];
+    const credit = via === 'sales' ? first === uid : via === 'manager' ? true : (!first || pool.has(first) || allMt);
+    out.push({ i, via, credit });
   });
   return out;
 }
@@ -102,6 +109,8 @@ function resolveScope(db, user) {
     // allMt (2026-10-22, ผู้ใช้ขอ "ยอดห้าง/Makro ต้องเท่าภาพรวมบริษัท"): เห็นลูกค้าทุกรายที่ Dashboard จัดเป็นหมวดห้าง/Makro ด้วย
     // แม้ไม่อยู่ในไฟล์ MT และขายโดยเซลล์นอกทีม (เช่น ฝากขาย Tops รหัส 153, บิ๊กซี/ไทยยามาซากิ รหัส 105)
     const mtCodes = [...new Set([...mine.flatMap(m => byRule.get(m.i) || []), ...(allMt ? mallChannelCodes(db) : [])])];
+    // ลูกค้าเจ้า MT ที่นับยอดให้ (factSql) — ไม่รวมแถวที่ผู้ใช้เป็นเซลล์คนที่ 2 ขึ้นไป (ดู mtRulesFor credit)
+    const mtCreditCodes = [...new Set([...mine.filter(m => m.credit).flatMap(m => byRule.get(m.i) || []), ...(allMt ? mallChannelCodes(db) : [])])];
     const slmCodes = sc.codes || [];
     const own = new Set(mtCodes);
     const masterCodes = [];
@@ -113,8 +122,8 @@ function resolveScope(db, user) {
         .all(JSON.stringify(slmCodes)).forEach(r => r.cust_code && own.add(r.cust_code));
     }
     scope = {
-      all: false, restricted: true, allMt, version: ver, uids: sc.uids || [user.uid], slmCodes, mtCodes, masterCodes, ownCustCodes: [...own],
-      chains: mine.map(m => { const r = cm.rules[m.i]; return { name: r.name, cls: r.cls, src: r.src, via: m.via, codes: (byRule.get(m.i) || []).length }; }),
+      all: false, restricted: true, allMt, version: ver, uids: sc.uids || [user.uid], slmCodes, mtCodes, mtCreditCodes, masterCodes, ownCustCodes: [...own],
+      chains: mine.map(m => { const r = cm.rules[m.i]; return { name: r.name, cls: r.cls, src: r.src, via: m.via, credit: m.credit, codes: (byRule.get(m.i) || []).length }; }),
     };
   }
   scopeCache.set(user.uid, { ver, at: Date.now(), scope });
@@ -136,7 +145,7 @@ function factSql(scope, { cust = 'cust_code', slm = 'slm_code', blankToOwner = f
   const noSeller = `${blankSlm(slm)} OR ${slm} = '(ไม่ระบุ)' OR ${slm} LIKE 'BP-%'`;
   const custCond = `${cust} IN (SELECT value FROM json_each(?))`;
   const base = `${slm} IN (SELECT value FROM json_each(?)) OR ${scope.allMt ? `(${custCond} AND (${noSeller}))` : custCond}`;
-  const params = [JSON.stringify(scope.slmCodes), JSON.stringify(scope.mtCodes)];
+  const params = [JSON.stringify(scope.slmCodes), JSON.stringify(scope.mtCreditCodes || scope.mtCodes)];
   if (!blankToOwner) return { sql: `(${base})`, params };
   return { sql: `(${base} OR (${blankOwnerCond({ slm, company })} AND ${cust} IN (SELECT value FROM json_each(?))))`,
     params: [...params, JSON.stringify(scope.masterCodes || [])] };
