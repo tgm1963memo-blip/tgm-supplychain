@@ -1020,6 +1020,13 @@ function runMigrations(db) {
     }
     db.prepare("INSERT INTO app_migrations(id) VALUES ('20261207_ped_members_guide2')").run();
   }
+  // หน้าสรุปการจอง (2026-12-08): view เดิมคืนสินค้าทุกตัวแม้ไม่มีการจอง — สร้างใหม่ทุกครั้งตามนิยามใน schema.sql
+  {
+    const m = require('fs').readFileSync(require('path').join(__dirname, 'schema.sql'), 'utf8').match(/CREATE VIEW IF NOT EXISTS v_sc_booking_summary_by_sku AS[\s\S]*?GROUP BY b\.sku/);
+    if (!m) throw new Error('v_sc_booking_summary_by_sku definition not found in schema.sql');
+    db.exec('DROP VIEW IF EXISTS v_sc_booking_summary_by_sku');
+    db.exec(m[0]);
+  }
 
   // ตัวเลขของ v_sc_data_confidence ยังไม่เคยนับ (ฐานข้อมูลเดิมก่อน 2026-10-20 / ฐานใหม่) → นับครั้งแรกตอนเปิด server
   // ไม่งั้น Dashboard ขึ้นค่าว่างจนจบรอบ sync ถัดไป · หลังจากนี้นับตอนจบทุกรอบ sync (lib/dataCounts.js)

@@ -6110,7 +6110,7 @@ function nav(page){
 function _isActivePage(id) { return sessionStorage.getItem('_pg') === id; }
 
 // ── HELPERS ───────────────────────────────────────────────────────
-const fmt=n=>Math.round(n||0).toLocaleString();
+const fmt=n=>(Math.round(n||0)||0).toLocaleString(); // ||0 กัน "-0" จากเศษทศนิยมติดลบ (2026-12-08)
 const fmtD=d=>{if(!d)return'—';const dt=new Date(d);return dt.toLocaleDateString('th-TH',{day:'2-digit',month:'short'})};
 const genId=p=>p+Date.now().toString(36).toUpperCase();
 // สร้าง UUID v4 ที่ Supabase UUID column รับได้
@@ -16763,6 +16763,8 @@ function expBookings() {
 // while-revalidate pass) so Phase 1 can paint it synchronously from CACHE.peek('booking_summary_agg')
 // before the network round-trip, and Phase 2 can call it again once fresh data lands. Body unchanged.
 function bookingSummaryRenderFromAgg(aggRows) {
+    // เฉพาะ SKU ที่มีการจองจริง — server รุ่นก่อน 2026-12-08 / cache เก่า คืนสินค้าทุกตัว
+    aggRows = (aggRows || []).filter(r => (Number(r.bookingCount) || 0) > 0);
     window._bookingSummaryRows = aggRows;
     const activeCount = aggRows.reduce((s,r)=>s+(Number(r.bookingCount)||0),0);
     const totalProduce = aggRows.reduce((s,r)=>s+(Number(r.produceQty)||0),0);
@@ -16815,6 +16817,7 @@ function bookingSummaryRenderFromAgg(aggRows) {
 // pgBookingSummary()); always run for real (never peeked/staged) since it's already its own
 // "best-effort from whatever's local" fallback, not the primary stale-while-revalidate path.
 async function bookingSummaryRenderFallback() {
+  window._bookingSummaryRows = null; // Export ใช้ชุดของ fallback ไม่ใช่ผลรวมรอบก่อน
   try{
     const remote=await CACHE.get('bookings',()=>SB.getBookings());
     if(remote?.length){
@@ -16889,12 +16892,12 @@ async function bookingSummaryRenderFallback() {
 // something worth peeking/staging.
 async function pgBookingSummary() {
   const cached = CACHE.peek('booking_summary_agg');
-  if (cached && cached.length) bookingSummaryRenderFromAgg(cached);
+  if (cached && cached.some(r => (Number(r.bookingCount) || 0) > 0)) bookingSummaryRenderFromAgg(cached);
   else document.getElementById('ct').innerHTML='<div class="al ali">กำลังโหลดข้อมูลการจอง...</div>';
 
   const aggRows = await CACHE.get('booking_summary_agg',()=>SB.getBookingSummary()).catch(()=>null);
   if (!_isActivePage('booksummary')) return;
-  if (aggRows && aggRows.length) {
+  if (aggRows && aggRows.some(r => (Number(r.bookingCount) || 0) > 0)) {
     if (aggRows !== cached) bookingSummaryRenderFromAgg(aggRows);
     return;
   }

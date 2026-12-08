@@ -1192,21 +1192,25 @@ SELECT
 FROM outbound_orders o
 GROUP BY o.company;
 
--- per-SKU booking/production/stock rollup — index.html's SB.getBookingSummary()
+-- per-SKU booking/stock rollup — index.html's SB.getBookingSummary() (หน้า "สรุปการจอง")
+-- (2026-12-08) เฉพาะ SKU ที่มีการจองที่ยังไม่ยกเลิก — เดิมดึงสินค้าทุกตัว (การ์ด "SKU ที่มีการจอง" ขึ้น ~5,000 ทั้งที่ไม่มีการจองเลย)
+-- produce_qty = ยอดจองที่ติ๊ก "ต้องสั่งผลิต" (เดิมรวม prod_orders ทั้งหมด ไม่เกี่ยวกับการจอง) · stock_qty ปัดทศนิยม 3 ตำแหน่ง ตัดเศษ float (-0)
+-- migrations.js สร้าง view นี้ใหม่ทุกครั้งที่เปิด server (ฐานที่มี view เดิมอยู่แล้ว)
 CREATE VIEW IF NOT EXISTS v_sc_booking_summary_by_sku AS
 SELECT
-  p.code AS sku,
-  p.name AS sku_name,
-  (SELECT COUNT(*) FROM bookings b WHERE b.sku = p.code) AS booking_count,
-  COALESCE((SELECT SUM(b.qty) FROM bookings b WHERE b.sku = p.code), 0) AS total_qty,
-  COALESCE((SELECT SUM(b.qty) FROM bookings b WHERE b.sku = p.code AND b.type = 'PO'), 0) AS po_qty,
-  COALESCE((SELECT SUM(b.qty) FROM bookings b WHERE b.sku = p.code AND b.type = 'SO'), 0) AS so_qty,
-  COALESCE((SELECT SUM(po.qty) FROM prod_orders po WHERE po.sku = p.code), 0) AS produce_qty,
-  (SELECT MAX(b.receive_date) FROM bookings b WHERE b.sku = p.code) AS latest_receive_date,
-  COALESCE((SELECT SUM(s.qty) FROM stock s WHERE s.sku = p.code), 0) AS stock_qty,
-  (SELECT MAX(b.created_at) FROM bookings b WHERE b.sku = p.code) AS latest_created_at
-FROM products p
-WHERE p.is_active = 1;
+  b.sku AS sku,
+  COALESCE((SELECT p.name FROM products p WHERE p.code = b.sku), MAX(b.sku_name), b.sku) AS sku_name,
+  COUNT(*) AS booking_count,
+  COALESCE(SUM(b.qty), 0) AS total_qty,
+  COALESCE(SUM(CASE WHEN b.type = 'PO' THEN b.qty END), 0) AS po_qty,
+  COALESCE(SUM(CASE WHEN b.type = 'SO' THEN b.qty END), 0) AS so_qty,
+  COALESCE(SUM(CASE WHEN b.stock_status = 'produce' THEN b.qty END), 0) AS produce_qty,
+  MAX(b.receive_date) AS latest_receive_date,
+  ROUND(COALESCE((SELECT SUM(s.qty) FROM stock s WHERE s.sku = b.sku), 0), 3) AS stock_qty,
+  MAX(b.created_at) AS latest_created_at
+FROM bookings b
+WHERE COALESCE(b.status, '') <> 'cancelled'
+GROUP BY b.sku;
 
 -- ราคากลางร้านค้า ฐาน A–G (2026-10-07, ใบเสนอราคา) — 1 แถวต่อรหัสสินค้า ตรงกับไฟล์ "ฐานราคาร้านค้า A.B.C.D.E.F.G"
 -- ที่ฝ่ายขายใช้อยู่ (รหัส/ชื่อไทย/ชื่ออังกฤษ/หน่วย/ราคา A..G) · A ถูกสุด → G แพงสุด · price_x ว่าง = ฐานนั้นไม่มีราคา
