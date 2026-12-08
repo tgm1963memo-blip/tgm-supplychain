@@ -566,6 +566,22 @@ function runMigrations(db) {
       code TEXT PRIMARY KEY, chain TEXT NOT NULL, name TEXT, raw_slm TEXT, updated_at TEXT
     );
   `);
+  // ใบกำกับ + รายการสินค้าของห้อง SKU (2026-12-08, ผู้ใช้แจ้ง "บางคนมียอดแต่กดดูใบกำกับไม่แสดง") — สาขาห้างที่ใช้ยอดห้องแทน DC
+  // มียอดจาก chain_sales_* แต่ไม่มีใบใน invoice_lines (ใบจริงออกที่รหัส DC) → เก็บ ARTRN/STCRD ของห้องตั้งแต่ 2025
+  // amount = NETVAL (ก่อน VAT, ลดหนี้ติดลบ — เท่ากับ chain_sales_*) · total = NETAMT (รวม VAT) · ใช้ใน routes/invoiceDetail.js
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS chain_invoices (
+      chain TEXT NOT NULL, doc_num TEXT NOT NULL, doc_date TEXT NOT NULL, cust_code TEXT NOT NULL, rectyp TEXT,
+      amount REAL NOT NULL DEFAULT 0, total REAL,
+      PRIMARY KEY (chain, doc_num)
+    );
+    CREATE INDEX IF NOT EXISTS idx_chain_invoices_cust ON chain_invoices(cust_code, doc_date);
+    CREATE TABLE IF NOT EXISTS chain_invoice_lines (
+      chain TEXT NOT NULL, doc_num TEXT NOT NULL, seq_num TEXT, sku TEXT NOT NULL, sku_name TEXT,
+      qty REAL NOT NULL DEFAULT 0, unit_code TEXT, line_value REAL NOT NULL DEFAULT 0
+    );
+    CREATE INDEX IF NOT EXISTS idx_chain_invoice_lines_doc ON chain_invoice_lines(chain, doc_num);
+  `);
 
   // รหัสพนักงานขายใน Bplus โรงงานของผู้ใช้ (2026-10-07) — "05,12" · นับเป็นรหัส Sales "BP-05" (lib/salesTeams.js codesOf)
   addColumnIfMissing(db, 'sc_users', 'bplus_codes', 'bplus_codes TEXT');

@@ -35,6 +35,39 @@ function invoiceDetailRoutes(db) {
     }
     return list;
   }
+  // สาขาห้างจากห้อง SKU (2026-12-08) — ใบกำกับอยู่ใน chain_invoices (jobs/importChainRooms.js) ไม่ใช่ invoice_lines
+  // คืนใบ/สินค้า/บรรทัดของลูกค้าในรายการ ช่วง from–to · slms = กรองตามเจ้าของสาขา (lib/chainSales.js slmFor — กติกาเดียวกับแท็บรายเซลส์)
+  // ใบในรายการใช้ doc_num 'CH:<ห้อง>:<เลขที่>' (กันชนกับเลขที่ใบ TSS) · company = ชื่อห้าง (MAKRO/TOPS/GO)
+  function chainDocs(custs, from, to, slms, withLines) {
+    const empty = { invoices: [], products: [], lines: [] };
+    let rows;
+    try {
+      rows = db.prepare(`SELECT chain, cust_code FROM chain_invoices WHERE cust_code IN (SELECT value FROM json_each(?)) AND doc_date >= ? AND doc_date <= ? GROUP BY 1, 2`)
+        .all(JSON.stringify(custs), from, to);
+    } catch (e) { return empty; } // ยังไม่มีตาราง (ก่อน migration)
+    if (!rows.length) return empty;
+    if (slms.length) {
+      const map = require('../lib/chainSales').loadChainMap(db), want = new Set(slms);
+      rows = rows.filter(r => { const o = require('../lib/chainSales').slmFor(map, r.chain, r.cust_code); return want.has(o || '(ไม่ระบุ)'); });
+      if (!rows.length) return empty;
+    }
+    const keys = JSON.stringify(rows.map(r => [r.chain, r.cust_code]));
+    const W = `(c.chain, c.cust_code) IN (SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]') FROM json_each(?)) AND c.doc_date >= ? AND c.doc_date <= ?`;
+    const P = [keys, from, to];
+    const invoices = db.prepare(`SELECT 'CH:' || c.chain || ':' || c.doc_num AS doc_num, c.doc_num AS doc_ref, c.doc_date, c.cust_code, c.rectyp, NULL AS slm_code,
+        NULL AS so_num, c.total, (SELECT SUM(l.line_value) FROM chain_invoice_lines l WHERE l.chain = c.chain AND l.doc_num = c.doc_num) AS line_value,
+        (SELECT COUNT(*) FROM chain_invoice_lines l WHERE l.chain = c.chain AND l.doc_num = c.doc_num) AS line_count, c.chain AS company
+      FROM chain_invoices c WHERE ${W} ORDER BY c.doc_date DESC, c.doc_num DESC LIMIT 3000`).all(...P);
+    const products = db.prepare(`SELECT l.sku, MAX(l.sku_name) AS sku_name, NULL AS group_name, MAX(l.unit_code) AS unit, SUM(l.qty) AS qty, SUM(l.line_value) AS amount,
+        COUNT(DISTINCT l.doc_num) AS invoices, COUNT(DISTINCT c.cust_code) AS custs
+      FROM chain_invoices c JOIN chain_invoice_lines l ON l.chain = c.chain AND l.doc_num = c.doc_num
+      WHERE ${W} AND c.rectyp <> '5' GROUP BY l.sku`).all(...P);
+    const lines = withLines ? db.prepare(`SELECT 'CH:' || c.chain || ':' || c.doc_num AS doc_num, c.doc_num AS doc_ref, c.doc_date, c.cust_code, l.sku, l.sku_name,
+        l.qty, l.unit_code, l.line_value FROM chain_invoices c JOIN chain_invoice_lines l ON l.chain = c.chain AND l.doc_num = c.doc_num
+      WHERE ${W} ORDER BY c.doc_date DESC LIMIT 50000`).all(...P) : [];
+    return { invoices, products, lines };
+  }
+
   function detail(q, res, user) {
     const scope = scopeOf(user);
     let custs = list(q.cust);
@@ -157,6 +190,18 @@ function invoiceDetailRoutes(db) {
       }
     } catch (e) { /* ยังไม่มีตาราง bplus_invoices (ก่อน migration) */ }
 
+    // ใบของสาขาห้าง (ห้อง SKU) — 2026-12-08
+    const ch = chainDocs(custs, from, to, slms, String(q.lines || '') === '1' || q.lines === true);
+    if (ch.invoices.length) {
+      const m = new Map(products.map(x => [x.sku, x]));
+      for (const x of ch.products) { const e = m.get(x.sku); if (e) { e.qty += x.qty; e.amount += x.amount; e.invoices += x.invoices; } else { m.set(x.sku, { ...x }); products.push(m.get(x.sku)); } }
+      products.sort((a, b) => b.amount - a.amount);
+      productsChildren.push(...ch.products.map(x => ({ ...x, parent_sku: null, estimated: false })));
+      productsChildren.sort((a, b) => b.amount - a.amount);
+      invoices.push(...ch.invoices);
+      invoices.sort((a, b) => String(b.doc_date).localeCompare(String(a.doc_date)) || String(b.doc_num).localeCompare(String(a.doc_num)));
+    }
+
     // สินค้าที่ไม่มีกลุ่มใน products (รหัสโรงงาน เช่น 10396-18 ไส้กรอกไก่สโมคกี้) → หากลุ่มจากรหัสขึ้นต้น/ชื่อ
     // แบบเดียวกับ /pivot (2026-10-14, ผู้ใช้แจ้งยังมี "ไม่ระบุกลุ่ม" ในรายการสินค้าจากใบกำกับจริงของสาขา)
     fillGroups(products); fillGroups(productsChildren);
@@ -178,12 +223,13 @@ function invoiceDetailRoutes(db) {
           l.qty, l.unit_code, l.amount AS line_value FROM bplus_invoices b JOIN bplus_invoice_lines l ON l.doc_key = b.doc_key
           LEFT JOIN bplus_skus s ON s.code = l.sku WHERE ${bw.join(' AND ')} ORDER BY b.doc_date DESC LIMIT 50000`).all(...bp));
       } catch (e) { /* ไม่มีตาราง */ }
+      out.lines.push(...ch.lines);
     }
     res.json(out);
   }
 
   // ── Pivot รายลูกค้า × สินค้า × Sales (2026-10-12, ผู้ใช้ขอ "ติ๊กเลือกมิติที่จะแสดง") ─────────────────────────────
-  // POST { from, to, slm? } → rows [{ c: cust_code, s: slm_code, k: sku, n: ชื่อสินค้า, g: group_name, q: qty, a: amount }]
+  // POST { from, to, slm? } → rows [{ c: cust_code, s: slm_code, k: sku, n: ชื่อสินค้า, g: group_name, q: qty, a: amount, t: 1 = ใบโรงงาน TGM (Bplus) }]
   // ยอดขายจากบรรทัดใบกำกับ TSS (invoice_lines) + โรงงาน TGM (bplus_invoice_lines) ไม่รวมใบลดหนี้ — ส่วนต่างกับยอดหัวใบ
   // (CN / ใบที่ไม่มีบรรทัด) client แสดงเป็น "(ไม่มีรายการสินค้า)" · กรองตามสิทธิ์ลูกค้า (lib/customerScope.js)
   router.post('/pivot', (req, res) => {
@@ -229,7 +275,7 @@ function invoiceDetailRoutes(db) {
       try {
         const fb = filt('b', false);
         rows.push(...db.prepare(`SELECT b.cust_code AS c, COALESCE(NULLIF(NULLIF(TRIM(b.slm_code), ''), '(none)'), '(ไม่ระบุ)') AS s, l.sku AS k, MAX(COALESCE(sk.name, p.name, l.sku)) AS n,
-            MAX(p.group_name) AS g, TRIM(COALESCE(l.unit_code, '')) AS u, SUM(l.qty) AS q, SUM(l.amount) AS a
+            MAX(p.group_name) AS g, TRIM(COALESCE(l.unit_code, '')) AS u, SUM(l.qty) AS q, SUM(l.amount) AS a, 1 AS t
             ${withCost ? ', SUM(l.qty) AS qb' : ''}${bkSql('b.doc_date')}
           FROM bplus_invoices b JOIN bplus_invoice_lines l ON l.doc_key = b.doc_key
           LEFT JOIN bplus_skus sk ON sk.code = l.sku LEFT JOIN products p ON p.code = l.sku
@@ -281,9 +327,9 @@ function invoiceDetailRoutes(db) {
     let weights = null;
     const memo = new Map(), merged = new Map(), skus = {};
     for (const r of rows) {
-      const key = `${r.c}\u0001${r.s}\u0001${r.k}\u0001${r.u}`;
+      const key = `${r.c}\u0001${r.s}\u0001${r.k}\u0001${r.u}\u0001${r.t || 0}`;
       let m = merged.get(key);
-      if (!m) { m = { c: r.c, s: r.s, k: r.k, n: r.n, g: r.g, u: r.u, q: 0, a: 0, cc: 0, ct: 0, cd: 0, cb: 0, cq: 0 }; merged.set(key, m); }
+      if (!m) { m = { c: r.c, s: r.s, k: r.k, n: r.n, g: r.g, u: r.u, q: 0, a: 0, cc: 0, ct: 0, cd: 0, cb: 0, cq: 0, ...(r.t ? { t: 1 } : {}) }; merged.set(key, m); }
       m.q += Number(r.q) || 0; m.a += Number(r.a) || 0;
       if (!m.n && r.n) m.n = r.n;
       if (!m.g && r.g) m.g = r.g;
@@ -337,6 +383,9 @@ function invoiceDetailRoutes(db) {
       if (slms.length) { const x = cs.slmListSql(slms, { cust: 'l.cust_code', slm: 'l.slm_code', company: 'l.company' }); where.push(x.sql); params.push(...x.params); }
       const products = db.prepare(`SELECT l.sku, SUM(l.qty) AS qty, SUM(l.amount) AS amount
         FROM sales_lines_daily l WHERE ${where.join(' AND ')} GROUP BY l.sku`).all(...params);
+      // สาขาห้าง (ห้อง SKU) — รายการสินค้าจาก chain_invoice_lines (2026-12-08)
+      const ch = chainDocs(custs, from, to, slms, false).products;
+      if (ch.length) { const m = new Map(products.map(x => [x.sku, x])); for (const x of ch) { const e = m.get(x.sku); if (e) { e.qty += x.qty; e.amount += x.amount; } else products.push({ sku: x.sku, qty: x.qty, amount: x.amount }); } }
       res.json({ from, to, products });
     } catch (e) {
       console.error('[invoiceDetail] ly_skus failed:', e);
@@ -375,6 +424,17 @@ function invoiceDetailRoutes(db) {
     const deny = () => res.status(404).json({ error: 'ไม่พบใบกำกับ หรือไม่มีสิทธิ์เห็นลูกค้ารายนี้' });
     // ผู้ถูกจำกัด: ต้องรู้ลูกค้าของใบ (มีหัวใบ) และลูกค้าอยู่ในสิทธิ์ · ใบที่ไม่มีหัวใบตรวจลูกค้าไม่ได้ = ไม่แสดง
     if (!scope.all && (lines.length || head) && (!head || !cs.canSeeCust(scope, head.cust_code))) return deny();
+    if (!head && !lines.length && doc.startsWith('CH:')) {
+      // ใบของสาขาห้าง (ห้อง SKU) — 'CH:<ห้อง>:<เลขที่>' (2026-12-08)
+      const [, chain, num] = doc.match(/^CH:([^:]+):(.+)$/) || [];
+      const chd = chain && db.prepare(`SELECT doc_num, doc_date, cust_code, NULL AS slm_code, NULL AS so_num, total, rectyp, NULL AS route_name, NULL AS ship_to_address, chain AS company
+        FROM chain_invoices WHERE chain = ? AND doc_num = ?`).get(chain, num);
+      if (!chd) return deny();
+      if (!scope.all && !cs.canSeeCust(scope, chd.cust_code)) return deny();
+      const cl = db.prepare(`SELECT seq_num, sku, sku_name, NULL AS warehouse, qty, unit_code, line_value, NULL AS group_name FROM chain_invoice_lines
+        WHERE chain = ? AND doc_num = ? ORDER BY CAST(seq_num AS INTEGER)`).all(chain, num);
+      return res.json({ head: chd, lines: fillGroups(cl) });
+    }
     if (!head && !lines.length) {
       // ใบกำกับโรงงาน (Bplus) — 2026-10-12
       try {

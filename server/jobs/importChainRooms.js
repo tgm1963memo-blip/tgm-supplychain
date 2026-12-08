@@ -40,12 +40,15 @@ async function syncChain(db, root, chain) {
   const source = `chain/${chain.company}/ARTRN.DBF`;
   const mtimeMs = fs.statSync(file).mtimeMs;
   const prev = db.prepare('SELECT mtime_ms, synced_at FROM sync_file_state WHERE source = ?').get(source);
-  if (prev && prev.mtime_ms === mtimeMs) return 0;
-  if (prev && prev.synced_at && Date.now() - Date.parse(prev.synced_at) < MIN_INTERVAL_MS) return 0;
+  // ยังไม่มีใบกำกับของห้องนี้ (ตาราง chain_invoices เพิ่ม 2026-12-08) = อ่านใหม่ครั้งแรกแม้ไฟล์ไม่เปลี่ยน
+  const noDocs = !db.prepare('SELECT 1 FROM chain_invoices WHERE chain = ? LIMIT 1').get(chain.key);
+  if (!noDocs && prev && prev.mtime_ms === mtimeMs) return 0;
+  if (!noDocs && prev && prev.synced_at && Date.now() - Date.parse(prev.synced_at) < MIN_INTERVAL_MS) return 0;
 
   const dbf = await DBFFile.open(file, OPTS);
   if (!dbf.recordCount) return 0; // share หลุดกลางรอบ = 0 แถว → ข้าม ไม่ลบของเดิม
   const monthly = new Map(), daily = new Map();
+  const heads = new Map(); // เลขที่ใบ → หัวใบ (หน้าดูใบกำกับของสาขาห้าง — chain_invoices)
   for (;;) {
     const recs = await dbf.readRecords(50000);
     if (!recs.length) break;
@@ -56,6 +59,8 @@ async function syncChain(db, root, chain) {
       const cust = clean(r.CUSCOD) || '(none)';
       const raw = clean(r.SLMCOD);
       const v = (r.RECTYP === '5' ? -1 : 1) * (Number(r.NETVAL) || 0);
+      const doc = clean(r.DOCNUM);
+      if (doc) heads.set(doc, { d, cust, rectyp: r.RECTYP, amount: v, total: (r.RECTYP === '5' ? -1 : 1) * (Number(r.NETAMT) || 0) });
       for (const [map, key] of [[monthly, `${d.slice(0, 7)}\u0001${cust}\u0001${raw}`], [daily, `${d}\u0001${cust}\u0001${raw}`]]) {
         const cur = map.get(key) || { amount: 0, n: 0 };
         cur.amount += v;
@@ -69,6 +74,27 @@ async function syncChain(db, root, chain) {
   const armas = findFile(folder, 'ARMAS.DBF');
   if (armas) {
     try { custs = await (await DBFFile.open(armas, OPTS)).readRecords(); } catch (e) { console.warn(`[chainRooms] ${chain.company} ARMAS: ${e.message}`); }
+  }
+  // รายการสินค้าของใบ (STCRD) เฉพาะใบที่อยู่ใน heads · อ่านไม่ได้/0 แถว = ไม่แตะใบกำกับเดิม (ยอดรวมยังเขียนตามปกติ)
+  let lines = null;
+  const stcrd = findFile(folder, 'STCRD.DBF');
+  if (stcrd) {
+    try {
+      const sf = await DBFFile.open(stcrd, OPTS);
+      if (sf.recordCount) {
+        lines = [];
+        for (;;) {
+          const recs = await sf.readRecords(50000);
+          if (!recs.length) break;
+          for (const r of recs) {
+            const doc = clean(r.DOCNUM), h = heads.get(doc), sku = clean(r.STKCOD);
+            if (!h || !sku) continue;
+            const sign = h.rectyp === '5' ? -1 : 1;
+            lines.push([chain.key, doc, clean(r.SEQNUM), sku, clean(r.STKDES), Math.abs(Number(r.XTRNQTY) || Number(r.TRNQTY) || 0), clean(r.TQUCOD), sign * Math.abs(Number(r.TRNVAL) || 0)]);
+          }
+        }
+      }
+    } catch (e) { lines = null; console.warn(`[chainRooms] ${chain.company} STCRD: ${e.message}`); }
   }
   db.exec('BEGIN');
   try {
@@ -90,8 +116,30 @@ async function syncChain(db, root, chain) {
       ON CONFLICT(source) DO UPDATE SET mtime_ms = excluded.mtime_ms, synced_at = excluded.synced_at`).run(source, mtimeMs, new Date().toISOString());
     db.exec('COMMIT');
   } catch (e) { db.exec('ROLLBACK'); throw e; }
-  console.log(`[chainRooms] ${chain.company}: ${monthly.size} monthly rows, ${daily.size} daily rows, ${custs.length} customers`);
+  if (lines) writeDocs(db, chain.key, heads, lines);
+  console.log(`[chainRooms] ${chain.company}: ${monthly.size} monthly rows, ${daily.size} daily rows, ${custs.length} customers, ${heads.size} invoices, ${lines ? lines.length : '-'} lines`);
   return monthly.size;
+}
+
+// ใบกำกับ + รายการสินค้าของห้อง — ลบของเดิมของห้องแล้วเขียนใหม่เป็นชุดละ 5,000 แถวต่อ transaction
+// (ห้อง TOPS มีหลายแสนบรรทัด — transaction เดียวทำให้คำขออื่นของ server รอ เหมือนปัญหา invoices 2026-12-07)
+const DOC_CHUNK = 5000;
+function writeDocs(db, key, heads, lines) {
+  const runChunks = (rows, stmt) => {
+    for (let i = 0; i < rows.length; i += DOC_CHUNK) {
+      db.exec('BEGIN');
+      try { for (const r of rows.slice(i, i + DOC_CHUNK)) stmt.run(...r); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; }
+    }
+  };
+  db.exec('BEGIN');
+  try {
+    db.prepare('DELETE FROM chain_invoices WHERE chain = ?').run(key);
+    db.prepare('DELETE FROM chain_invoice_lines WHERE chain = ?').run(key);
+    db.exec('COMMIT');
+  } catch (e) { db.exec('ROLLBACK'); throw e; }
+  runChunks([...heads].map(([doc, h]) => [key, doc, h.d, h.cust, h.rectyp, h.amount, h.total]),
+    db.prepare('INSERT OR REPLACE INTO chain_invoices (chain, doc_num, doc_date, cust_code, rectyp, amount, total) VALUES (?, ?, ?, ?, ?, ?, ?)'));
+  runChunks(lines, db.prepare('INSERT INTO chain_invoice_lines (chain, doc_num, seq_num, sku, sku_name, qty, unit_code, line_value) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'));
 }
 
 // เรียกจาก jobs/syncWorker.js ต่อท้าย Express/Bplus ใน worker เดียวกัน · ไม่ throw (ห้องหนึ่งพังไม่กระทบห้องอื่น)

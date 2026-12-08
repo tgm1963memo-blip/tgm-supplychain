@@ -800,6 +800,24 @@ function buildApp(db, opts = {}) {
     const sc = ns.withExclude(db, cs.factSql(scopeOf(req), { cust: 'cust_code', slm: 'slm_code', blankToOwner: true, company: 'company' }));
     const rows = db.prepare(`SELECT cust_code, slm_code, SUM(amount) AS amount, SUM(invoice_count) AS invoice_count FROM invoice_sales_daily
       WHERE company = ? AND d >= ? AND d <= ? AND ${sc.sql} GROUP BY cust_code, slm_code`).all(company, from, to, ...sc.params);
+    // โรงงาน: Makro/โลตัสที่ Bplus ลงบิลสรุปสิ้นเดือน → ใช้บิลรายวันของ Express TGM แทน (lib/tgmDailySwap.js — กติกาเดียวกับ Dashboard)
+    // แถวจาก Express ใช้รหัส Sales ฝั่ง Bplus ของลูกค้านั้น (ให้แท็บรายเซลส์ลงคนเดียวกับยอด BP-TGM) · ไม่มี = รหัสในใบ Express
+    if (company === 'BP-TGM') {
+      const adj = require('./lib/tgmDailySwap').swapRows(db, from, to, { sql: ` AND ${sc.sql}`, params: sc.params });
+      if (adj.length) {
+        const owner = new Map(db.prepare(`SELECT cust_code, slm_code FROM invoice_sales_monthly WHERE company = 'BP-TGM' AND ym BETWEEN ? AND ?
+          GROUP BY cust_code, slm_code ORDER BY SUM(amount)`).all(from.slice(0, 7), to.slice(0, 7)).map(r => [r.cust_code, r.slm_code]));
+        const byKey = new Map(rows.map(r => [`${r.cust_code}|${r.slm_code}`, r]));
+        for (const a of adj) {
+          const slm = a.company === 'TGM' ? (owner.get(a.cust_code) || a.slm_code) : a.slm_code;
+          const k = `${a.cust_code}|${slm}`;
+          const r = byKey.get(k) || byKey.set(k, { cust_code: a.cust_code, slm_code: slm, amount: 0, invoice_count: 0 }).get(k);
+          r.amount = (Number(r.amount) || 0) + a.amount;
+          r.invoice_count = (Number(r.invoice_count) || 0) + a.invoice_count;
+        }
+        rows.length = 0; rows.push(...byKey.values());
+      }
+    }
     res.json(rows.map(r => ({ cust_code: r.cust_code, slm_code: r.slm_code, amount: Number(r.amount) || 0, invoice_count: Number(r.invoice_count) || 0 })));
   });
 
