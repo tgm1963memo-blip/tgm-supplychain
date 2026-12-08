@@ -318,6 +318,32 @@ function invoiceDetailRoutes(db) {
     return { rows: out, costInfo: { skus } };
   }
 
+  // ยอดปีที่แล้วรายสินค้า (2026-12-08, ผู้ใช้ขอเทียบปีที่แล้วราย item ในแท็บรายลูกค้า/รายเซลส์)
+  // invoice_lines มีครบเฉพาะแฟ้ม TSS ปีปัจจุบัน (ปี 2568 อยู่ในแฟ้ม TSS-68 — มีบรรทัดแค่ ~8%) → ใช้ sales_lines_daily
+  // (STCRD รายวันของทุกแฟ้ม TSS* + โรงงาน BP-TGM ไม่รวมฝากขาย/ในเครือ) · สิทธิ์ลูกค้า + ตัวกรอง Sales แบบเดียวกับ detail()
+  router.post('/ly_skus', (req, res) => {
+    try {
+      const q = req.body || {};
+      const scope = scopeOf(req.user);
+      let custs = list(q.cust);
+      if (!scope.all) custs = custs.filter(c => cs.canSeeCust(scope, c));
+      const from = String(q.from || ''), to = String(q.to || '');
+      if (!DATE_RE.test(from) || !DATE_RE.test(to)) return res.status(400).json({ error: 'from, to (YYYY-MM-DD) are required' });
+      if (custs.length > MAX_CUSTS) return res.status(400).json({ error: `too many customers (max ${MAX_CUSTS})` });
+      if (!custs.length) return res.json({ from, to, products: [] });
+      const where = ['l.cust_code IN (SELECT value FROM json_each(?))', 'l.d >= ?', 'l.d <= ?', "(l.company LIKE 'TSS%' OR l.company = 'BP-TGM')"];
+      const params = [JSON.stringify(custs), from, to];
+      const slms = list(q.slm);
+      if (slms.length) { const x = cs.slmListSql(slms, { cust: 'l.cust_code', slm: 'l.slm_code', company: 'l.company' }); where.push(x.sql); params.push(...x.params); }
+      const products = db.prepare(`SELECT l.sku, SUM(l.qty) AS qty, SUM(l.amount) AS amount
+        FROM sales_lines_daily l WHERE ${where.join(' AND ')} GROUP BY l.sku`).all(...params);
+      res.json({ from, to, products });
+    } catch (e) {
+      console.error('[invoiceDetail] ly_skus failed:', e);
+      res.status(500).json({ error: e.message });
+    }
+  });
+
   router.get('/', (req, res) => detail(req.query, res, req.user));
   router.post('/', (req, res) => detail(req.body || {}, res, req.user));
 

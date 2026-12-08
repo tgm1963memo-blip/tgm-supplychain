@@ -9869,9 +9869,10 @@ function _yoyPct(cur,prev){
 }
 function _sdYoYMaps(){
   const F=_sdFiltered(),Y=F?F.yoy:_sdApi.yoy;
-  if(!Y)return{cust:{},prod:{},grp:{},slm:{},cat:{},tree:{}};
-  const cm={},pm={},gm={},sm={},catm={},tm={};
-  for(const c of Y.custs||[]){cm[c.grp||c.c]=c._tot;const cat=c.ty||'อื่นๆ';catm[cat]=(catm[cat]||0)+c._tot;}
+  if(!Y)return{cust:{},prod:{},grp:{},slm:{},cat:{},tree:{},code:{}};
+  const cm={},pm={},gm={},sm={},catm={},tm={},codem={};
+  for(const c of Y.custs||[]){cm[c.grp||c.c]=c._tot;const cat=c.ty||'อื่นๆ';catm[cat]=(catm[cat]||0)+c._tot;
+    for(const b of c.branches||[]) if(b.c) codem[b.c]=(codem[b.c]||0)+(Number(b._tot)||0);} // รายรหัสลูกค้า (สาขา) — ใช้กับกลุ่มที่จัดใหม่/แถวสาขา
   for(const g of Y.prods||[]){gm[g.n]=g._tot;for(const it of g.it||[])pm[it.c]=it._tot;}
   // แท็บรายเซลส์: ยอดปีที่แล้วรายบริษัท / ลูกค้า / สาขา / กลุ่มสินค้า / สินค้า ของเซลส์คนนั้น (2026-12-07, ผู้ใช้ขอ)
   // คีย์ = เส้นทางเดียวกับแถวปีนี้ เซลส์|บริษัท|กลุ่มลูกค้า|รหัสสาขา|กลุ่มสินค้า|สินค้า
@@ -9889,7 +9890,14 @@ function _sdYoYMaps(){
       }
     }
   }
-  return{cust:cm,prod:pm,grp:gm,slm:sm,cat:catm,tree:tm};
+  return{cust:cm,prod:pm,grp:gm,slm:sm,cat:catm,tree:tm,code:codem};
+}
+// แถวสินค้าจากใบกำกับ: ช่องปีที่แล้ว + เทียบ · ly จาก _sdInvBranchHtml (undefined = ไม่มี, null = กำลังโหลด)
+function _sdLyCells(cur,m){
+  const ly=m?m.ly:undefined;
+  if(!_sd.showYoY||ly===undefined) return `${_sdYoYCell(0)}<td class="r">—</td>`;
+  if(ly===null||_sdApi.yoyLoading) return '<td class="r" style="color:var(--TX3);font-size:11px">⏳</td><td class="r" style="color:var(--TX3);font-size:11px">⏳</td>';
+  return `${_sdYoYCell(ly)}<td class="r">${_yoyPct(cur,ly)}</td>`;
 }
 function _sdYoYHead(){return _sd.showYoY?'<th class="r" style="width:120px">ปีที่แล้ว</th>':'';}
 function _sdYoYCell(prev){
@@ -9910,9 +9918,23 @@ function _sdYoYRange(){
     const gy=_sd.cy-543;const mm=String(_sd.cm+1).padStart(2,'0');
     start=`${gy-1}-${mm}`;end=`${gy-1}-${mm}`;
   }
-  return {start,end,key:[_sd.pt,start,end,_sd.dateFrom,_sd.dateTo,_sdCo(),_sdLoadSlm()].join('|')};
+  // ช่วงวันที่ของปีที่แล้ว (2026-12-08, ผู้ใช้ขอ "เทียบ 1–7 ธ.ค. ต้องเป็น 1–7 ธ.ค. ทั้ง 2 ปี"):
+  // โหมดกำหนดเอง = วันที่เลือกย้อน 1 ปี · เดือน/ปีที่ยังไม่จบ = ตัดถึงวันนี้เหมือนยอดปัจจุบัน (_sdInvPeriod) → ใช้ใบกำกับรายวัน
+  // เดือน/ปีที่จบแล้ว = ทั้งเดือน/ทั้งปี (dFrom = null ใช้ยอดรายเดือนตามเดิม)
+  let dFrom=null,dTo=null;
+  if(_sd.pt==='custom'){dFrom=_dateAddYear(_sd.dateFrom,-1);dTo=_dateAddYear(_sd.dateTo,-1);}
+  else{
+    const today=new Date().toLocaleDateString('sv-SE');
+    const cs=_ymAddYear(start,1)+'-01',ce=_ymLastDate(_ymAddYear(end,1));
+    if(today>=cs&&today<ce){dFrom=_dateAddYear(cs,-1);dTo=_dateAddYear(today,-1);end=dTo.slice(0,7);}
+  }
+  return {start,end,dFrom,dTo,key:[_sd.pt,start,end,dFrom,dTo,_sd.dateFrom,_sd.dateTo,_sdCo(),_sdLoadSlm()].join('|')};
 }
 let _sdYoYSeq=0;
+function _sdYoYDates(){
+  const rg=_sdYoYRange();if(!rg)return null;
+  return rg.dFrom?{from:rg.dFrom,to:rg.dTo,partial:true}:{from:rg.start+'-01',to:_ymLastDate(rg.end),partial:false};
+}
 // FIXED (2026-10-09, ผู้ใช้แจ้ง "ปี 2569 กับ 2568 ยอดเท่ากันเมื่อเปลี่ยนตัวกรอง Sales"):
 // 1) ไม่มีตัวกันผลเก่า — เปลี่ยนเดือน/ปีระหว่างที่ YoY รอบก่อนยังโหลดอยู่ ผลรอบเก่า (ซึ่งอาจเป็นข้อมูลของงวดที่กำลังดูอยู่) มาเขียนทับ _sdApi.yoy
 //    แล้ว sdLoad/sdLoadYear เห็นว่ามี yoy แล้วจึงไม่โหลดใหม่ → "ปีที่แล้ว" = ยอดงวดปัจจุบัน
@@ -9932,7 +9954,7 @@ async function _sdLoadYoY(seq){
   const {start,end}=rg;
   // (2026-10-20) โหมดกำหนดเองก็ใช้ใบกำกับรายวันของปีก่อน (_sdInvDays) ให้ตรงแหล่งกับยอดปัจจุบัน — เดิมตกไปใช้แถวออเดอร์
   const wantInv=!!_sdApi.invoiceBased;
-  const isCustom=_sd.pt==='custom',pFrom=_dateAddYear(_sd.dateFrom,-1),pTo=_dateAddYear(_sd.dateTo,-1);
+  const isCustom=!!rg.dFrom,pFrom=rg.dFrom,pTo=rg.dTo; // ช่วงรายวัน (กำหนดเอง / งวดที่ยังไม่จบ ตัดวันเดียวกับปีนี้)
   const [rows,inv,bpRows,swap]=await Promise.all([
     _sbSalesRows(start,end,slmId,{
       includeConsi:false,
@@ -10300,7 +10322,7 @@ function sdKPI(){
       ${customGranularityNote}
       ${invoiceBasedNote}${coLimitNote}
       <div style="display:flex;align-items:flex-end;gap:2px;height:26px;margin-top:8px">${sparks}</div>
-      ${_yoyLine(total,yoy?.total||0,'ปีที่แล้ว')}</div>
+      ${_yoyLine(total,yoy?.total||0,'ปีที่แล้ว'+((d=>d&&d.partial?` (${_dateToDisplayTh(d.from)}–${_dateToDisplayTh(d.to)})`:'')(_sd.showYoY?_sdYoYDates():null)))}</div>
     <div class="kpi g"><div class="kl">ปริมาณขาย (กก./ถุง)</div><div class="kv">${qty==null?'—':Math.round(qty).toLocaleString()}</div>${qty==null?'<div class="kh" style="color:var(--TX3)">ดูจำนวนรายสินค้าในแท็บรายสินค้า</div>':''}
       <div class="kh">Invoice ${inv} ใบ</div>${_yoyLineNum(qty,yoy?.qty||0,'ปีที่แล้ว')}</div>
     <div class="kpi t"><div class="kl">เฉลี่ย / Invoice</div><div class="kv">${avg}</div>
@@ -10401,6 +10423,24 @@ function _sdInvPeriod(){
 const _sdInvCusts=c=>(Array.isArray(c)?c:String(c||'').split(',')).map(x=>String(x).trim()).filter(Boolean);
 function _sdInvKey(cust,slm,lines){const p=_sdInvPeriod();return[_sdInvCusts(cust).join(','),p.from,p.to,slm||'',lines?'L':''].join('|');}
 // cust = รหัสสาขาเดียว หรือ array/รายการคั่น , (สรุปทั้งกลุ่มลูกค้า) · lines = ขอบรรทัดสินค้าของทุกใบด้วย (หน้าต่างดูใบกำกับ มุมมองรายสินค้า)
+// ยอดปีที่แล้วรายสินค้า (2026-12-08) — /api/invoice_detail/ly_skus (sales_lines_daily: ปีก่อนอยู่แฟ้ม TSS-68 ซึ่ง invoice_lines มีไม่ครบ)
+// คืน undefined = ไม่ได้เปิดเทียบ · null = กำลังโหลด · Map รหัสสินค้า → ยอด (โหลดไม่ได้ = Map ว่าง)
+const _sdLySku={};
+function _sdLySkuGet(custs,slm){
+  if(!_sd.showYoY) return undefined;
+  const yd=_sdYoYDates();if(!yd) return undefined;
+  const key=[custs.join(','),yd.from,yd.to,slm||''].join('|');
+  let e=_sdLySku[key];
+  if(!e){
+    e=_sdLySku[key]={loading:true};
+    const body={cust:custs,from:yd.from,to:yd.to};if(slm) body.slm=slm;
+    apiFetch('/api/invoice_detail/ly_skus',{method:'POST',body:JSON.stringify(body)}).then(r=>{
+      if(r.error) throw new Error(r.error.message||'ly_skus failed');
+      e.map=new Map((r.data?.products||[]).map(x=>[x.sku,Number(x.amount)||0]));
+    }).catch(err=>{console.warn('ly_skus',err.message||err);e.map=new Map();}).finally(()=>{e.loading=false;if(document.getElementById('sd-ta')) sdRender();});
+  }
+  return e.loading?null:e.map;
+}
 function _sdInvDetGet(cust,slm,lines){
   const p=_sdInvPeriod();const key=_sdInvKey(cust,slm,lines);
   let e=_sdInvDet[key];
@@ -10456,6 +10496,9 @@ function _sdInvBranchHtml(b,slm,bk,pad,cols,cells){
   if(d.error) return note('⚠️ โหลดรายละเอียดใบกำกับไม่ได้: '+esc(d.error),'var(--R)');
   const data=d.data||{},p=_sdInvPeriod();
   const nInv=(data.invoices||[]).filter(x=>x.rectyp!=='5').length;
+  // ยอดปีที่แล้วราย item (2026-12-08, ผู้ใช้ขอ) — ลูกค้า/รหัส Sales ชุดเดียวกัน ช่วงวันที่ตรงกับปีนี้ (_sdYoYDates)
+  const lyBy=_sdLySkuGet(custs,slm);
+  const lyOf=skus=>lyBy===undefined?undefined:lyBy===null?null:skus.reduce((t,k)=>t+(lyBy.get(k)||0),0);
   const btn=`<button class="btn btn-xs" style="margin-left:6px" onclick="event.stopPropagation();sdShowInvoicesAt(${_sdInvReg(custs.join(','),slm,b.n)})">📄 ดูใบกำกับ ${nInv.toLocaleString()} ใบ</button>`;
   if(data.coverage_from&&p.to<data.coverage_from) return note(`ไม่มีรายละเอียดใบกำกับก่อน ${_dateToDisplayTh(data.coverage_from)} (ระบบเริ่มเก็บหัวใบกำกับตั้งแต่วันนั้น)`);
   const prods=data.products||[];
@@ -10470,12 +10513,12 @@ function _sdInvBranchHtml(b,slm,bk,pad,cols,cells){
     const gk=bk+'_ig'+gi,og=g.flat?true:_sd.op[gk];
     const gq=qi===undefined?undefined:qi===null?null:_sdQtySum(g.it.map(it=>qOf(it.sku)));
     if(!g.flat) h+=`<tr onclick="sdTogOp('${gk}')" style="cursor:pointer;background:var(--bg)">
-      <td style="padding-left:${pad}px">${_xa(og)}<span style="font-size:12px">${esc(g.n)}</span> <span style="color:var(--TX3);font-size:11px">${g.it.length} รายการ</span></td>${cells(g.tot,b._tot,undefined,gq,{custs,skus:g.it.map(it=>it.sku)})}</tr>`;
+      <td style="padding-left:${pad}px">${_xa(og)}<span style="font-size:12px">${esc(g.n)}</span> <span style="color:var(--TX3);font-size:11px">${g.it.length} รายการ</span></td>${cells(g.tot,b._tot,undefined,gq,{custs,skus:g.it.map(it=>it.sku),ly:lyOf(g.it.map(it=>it.sku))})}</tr>`;
     if(og) g.it.forEach(it=>{
       // ตารางที่มีคอลัมน์ปริมาณแล้ว ไม่ต้องต่อท้ายชื่อซ้ำ (2026-10-21)
       const inl=qi===undefined?`${(Number(it.qty)||0).toLocaleString()} ${esc(it.unit||'')} · `:'';
       h+=`<tr style="background:var(--bg2);font-size:12px">
-        <td style="padding-left:${pad+20}px"><span class="mono">${esc(it.sku)}</span> — ${esc(it.sku_name||it.sku)} <span style="color:var(--TX3);font-size:11px">· ${inl}${it.invoices} ใบ${multi?` · ${it.custs} สาขา`:''}</span></td>${cells(Number(it.amount)||0,g.tot,undefined,qOf(it.sku),{custs,skus:[it.sku],leaf:1})}</tr>`;
+        <td style="padding-left:${pad+20}px"><span class="mono">${esc(it.sku)}</span> — ${esc(it.sku_name||it.sku)} <span style="color:var(--TX3);font-size:11px">· ${inl}${it.invoices} ใบ${multi?` · ${it.custs} สาขา`:''}</span></td>${cells(Number(it.amount)||0,g.tot,undefined,qOf(it.sku),{custs,skus:[it.sku],leaf:1,ly:lyOf([it.sku])})}</tr>`;
     });
   });
   const psum=prods.reduce((a,x)=>a+(Number(x.amount)||0),0);
@@ -11002,32 +11045,33 @@ function sdCust(){
         // (2026-10-14, ผู้ใช้ขอให้อ่านง่าย) หัวกลุ่ม Category พื้นฟ้าอ่อน + ตัวอักษรน้ำเงินเข้ม — เดิมพื้นน้ำเงินเข้ม
         // แต่ตัวเลขยอด/CN ยังเป็นสีเทา/แดงแบบแถวปกติ จนแทบมองไม่เห็น
         curCat=c._cat;const s=catSum[curCat],kk='cat_'+curCat,oo=_sd.op[kk]!==false;
-        h+=`<tr onclick="_sd.op['${_promoJsKey(kk)}']=${oo?'false':'true'};sdRender()" style="cursor:pointer;background:var(--LN);color:var(--N);border-top:2px solid var(--N)"><td style="font-weight:700;border-left:4px solid var(--N)">${oo?'▼':'▶'} ${esc(curCat)} <span style="font-size:11px;color:var(--TX2);font-weight:400">${s.n.toLocaleString()} สาขา</span></td>${_sdVT(s.t,s.x,null,{b:1})}${QC(undefined)}${CC(s.codes)}<td class="r">${_sdBar(s.t,T)}</td>${_sdYoYCell(0)}<td class="r">—</td></tr>`;
+        h+=`<tr onclick="_sd.op['${_promoJsKey(kk)}']=${oo?'false':'true'};sdRender()" style="cursor:pointer;background:var(--LN);color:var(--N);border-top:2px solid var(--N)"><td style="font-weight:700;border-left:4px solid var(--N)">${oo?'▼':'▶'} ${esc(curCat)} <span style="font-size:11px;color:var(--TX2);font-weight:400">${s.n.toLocaleString()} สาขา</span></td>${_sdVT(s.t,s.x,null,{b:1})}${QC(undefined)}${CC(s.codes)}<td class="r">${_sdBar(s.t,T)}</td>${(ly=>`${_sdYoYCell(ly)}<td class="r">${_vc(s.t,ly)}</td>`)(s.codes.reduce((t,k)=>t+(yoyM.code[k]||0),0))}</tr>`;
       }
       if(_sd.groupBy==='cat2'&&_sd.op['cat_'+c._cat]===false)return;
       // toggle state keyed by the corp GROUP NAME (c.grp), not c.c — c.c is now "N สาขา" or a
       // single branch code, which isn't a stable/unique key across different corp groups.
       const cv=c._tot;const ck='c_'+c.grp;const oc=_sd.op[ck];
-      const cvYoY=c._regrouped?0:(yoyM.cust[c.grp]||0);
+      // กลุ่มที่จัดใหม่ (ตาม Category / Sales / รายสาขา) = รวมยอดปีที่แล้วของรหัสสาขาในกลุ่ม (2026-12-08 — เดิมแสดง "—")
+      const cvYoY=c._regrouped?(c.branches||[]).reduce((t,b)=>t+(yoyM.code[b.c]||0),0):(yoyM.cust[c.grp]||0);
       const unassigned=c.grp===UNASSIGNED_CORP_LABEL;
       h+=`<tr onclick="sdTogOp('${ck}')" style="cursor:pointer;background:var(--LN)">
         <td style="font-weight:700">${_xa(oc)}${unassigned?`<span style="color:var(--R)">⚠️ ${c.n}</span> <button class="btn btn-xs btn-g" onclick="event.stopPropagation();nav('groups')">ไปตั้งค่ากลุ่ม →</button>`:`<strong>${c.n}</strong>`} ${(()=>{const sc=_sdCatOf(c);return sc?`<span class="badge bbl" style="font-size:10px" title="Category (Sales)">🏷 ${esc(sc)}</span>`:(c.ty?`<span class="badge bbl" style="font-size:10px">${c.ty}</span>`:'');})()} <span style="font-size:11px;color:var(--TX3)">${(c.branches||[]).length} สาขา</span>${_sdTop10Btn(ck,c,F?F.slm:'')}</td>
-        ${_sdVT(cv,c._x,null,{b:1})}${QC(undefined)}${CC((c.branches||[]).map(b=>b.c))}<td class="r">${_sdBar(cv,T)}</td>${_sdYoYCell(cvYoY)}<td class="r">${c._regrouped?'—':_vc(cv,cvYoY)}</td></tr>`;
+        ${_sdVT(cv,c._x,null,{b:1})}${QC(undefined)}${CC((c.branches||[]).map(b=>b.c))}<td class="r">${_sdBar(cv,T)}</td>${_sdYoYCell(cvYoY)}<td class="r">${_vc(cv,cvYoY)}</td></tr>`;
       // บริษัท › สินค้า / สาขา › สินค้า: เปิดแล้วเห็นรายการสินค้าทันที ไม่มีแถวสาขา
       if(oc&&(_sd.level==='corp_prod'||_sd.level==='branch_prod')){
-        h+=_sdApi.invoiceBased?_sdInvBranchHtml({c:(c.branches||[]).map(b=>b.c),n:c.n,_tot:c._tot,_x:c._x},F?F.slm:'',ck+'_p',20,nCols,(v,par,x,qu,m)=>`${_sdVT(v,x,_sdVatR(c._x),{fs:1})}${QC(qu)}${CM(m)}<td class="r">${_sdBar(v,par)}</td>${_sdYoYCell(0)}<td class="r">—</td>`)
+        h+=_sdApi.invoiceBased?_sdInvBranchHtml({c:(c.branches||[]).map(b=>b.c),n:c.n,_tot:c._tot,_x:c._x},F?F.slm:'',ck+'_p',20,nCols,(v,par,x,qu,m)=>`${_sdVT(v,x,_sdVatR(c._x),{fs:1})}${QC(qu)}${CM(m)}<td class="r">${_sdBar(v,par)}</td>${_sdLyCells(v,m)}`)
           :(()=>{const by=new Map();(c.branches||[]).forEach(b=>(b.g||[]).forEach(g=>(g.it||[]).forEach(it=>{const e=by.get(it.c)||{c:it.c,n:it.n,v:0};e.v+=it._tot||0;by.set(it.c,e);})));
             return [...by.values()].sort((a,b)=>b.v-a.v).map(it=>`<tr style="background:var(--bg2);font-size:12px"><td style="padding-left:40px"><span class="mono">${esc(it.c)}</span> — ${esc(it.n)}</td><td class="r">${_sdFmtTotal(_sdV(it.v))}</td><td class="r">${_sdBar(it.v,cv)}</td>${_sdYoYCell(0)}<td class="r">—</td></tr>`).join('');})();
         return;
       }
-      if(oc&&_sdApi.invoiceBased) h+=_sdInvGroupHtml(c,F?F.slm:'',ck,20,nCols,(v,par,x,qu,m)=>`${_sdVT(v,x,_sdVatR(c._x),{fs:1})}${QC(qu)}${CM(m)}<td class="r">${_sdBar(v,par)}</td>${_sdYoYCell(0)}<td class="r">—</td>`);
+      if(oc&&_sdApi.invoiceBased) h+=_sdInvGroupHtml(c,F?F.slm:'',ck,20,nCols,(v,par,x,qu,m)=>`${_sdVT(v,x,_sdVatR(c._x),{fs:1})}${QC(qu)}${CM(m)}<td class="r">${_sdBar(v,par)}</td>${_sdLyCells(v,m)}`);
       if(oc) (c.branches||[]).forEach((b,bi)=>{
         const bv=b._tot;const bk=ck+'_b'+bi;const ob=_sd.op[bk];
         h+=`<tr onclick="sdTogOp('${bk}')" style="cursor:pointer;background:var(--bg2)">
           <td style="padding-left:20px">${_xa(ob)}${_sdBranchCell(b)}</td>
-          ${_sdVT(bv,b._x,null,{fs:1})}${QC(undefined)}${CC(b.c,{fs:1})}<td class="r">${_sdBar(bv,cv)}</td>${_sdYoYCell(0)}<td class="r">—</td></tr>`;
+          ${_sdVT(bv,b._x,null,{fs:1})}${QC(undefined)}${CC(b.c,{fs:1})}<td class="r">${_sdBar(bv,cv)}</td>${_sdYoYCell(yoyM.code[b.c]||0)}<td class="r">${_vc(bv,yoyM.code[b.c]||0)}</td></tr>`;
         if(ob&&!(b.g&&b.g.length)) h+=_sdApi.invoiceBased
-          ?_sdInvBranchHtml(b,F?F.slm:'',bk,40,nCols,(v,par,x,qu,m)=>`${_sdVT(v,x,_sdVatR(b._x),{fs:1})}${QC(qu)}${CM(m)}<td class="r">${_sdBar(v,par)}</td>${_sdYoYCell(0)}<td class="r">—</td>`)
+          ?_sdInvBranchHtml(b,F?F.slm:'',bk,40,nCols,(v,par,x,qu,m)=>`${_sdVT(v,x,_sdVatR(b._x),{fs:1})}${QC(qu)}${CM(m)}<td class="r">${_sdBar(v,par)}</td>${_sdLyCells(v,m)}`)
           :`<tr style="background:var(--bg)"><td style="padding-left:40px;font-size:11px;color:var(--TX3)" colspan="${_sd.showYoY?5:4}">ไม่มีข้อมูลระดับสินค้า (ยอด Invoice ไม่ผูกกับสินค้า) — ดูสินค้าที่แท็บ รายสินค้า</td></tr>`;
         if(ob) (b.g||[]).forEach((g,gi)=>{
           const gv=g._tot;const gk=bk+'_g'+gi;const og=_sd.op[gk];
@@ -11293,7 +11337,7 @@ function sdSlm(){
             <td style="padding-left:42px;font-size:12px">${_xa(oc)}${unassigned?`<span style="color:var(--R)">⚠️ ${c.n}</span>`:c.n} ${c.ty?`<span class="badge bbl" style="font-size:10px">${c.ty}</span>`:''}</td>
             ${_sdVT(c._tot,c._x,null,{fs:1})}
             <td class="r"></td><td class="r">${_sdBar(c._tot,C._tot)}</td>${_ly(c._tot,s.code,C.co,c.grp)}</tr>`;
-          if(oc&&_sdApi.invoiceBased) h+=_sdInvGroupHtml(c,C.codes,ck,62,(_sd.showYoY?6:5)+_sdValCols()-1,(v,par,x)=>`${_sdVT(v,x,_sdVatR(c._x),{fs:1})}<td class="r"></td><td class="r">${_sdBar(v,par)}</td>${_sdYoYCell(0)}<td class="r"></td>`);
+          if(oc&&_sdApi.invoiceBased) h+=_sdInvGroupHtml(c,C.codes,ck,62,(_sd.showYoY?6:5)+_sdValCols()-1,(v,par,x,...a)=>`${_sdVT(v,x,_sdVatR(c._x),{fs:1})}<td class="r"></td><td class="r">${_sdBar(v,par)}</td>${_sdLyCells(v,a[1])}`);
           if(oc) (c.branches||[]).forEach((b,bi)=>{
             const bk=ck+'_b'+bi;const ob=_sd.op[bk];
             h+=`<tr onclick="sdTogOp('${bk}')" style="cursor:pointer;background:var(--bg)">
@@ -11301,7 +11345,7 @@ function sdSlm(){
               ${_sdVT(b._tot,b._x,null,{fs:1})}
               <td class="r"></td><td class="r">${_sdBar(b._tot,c._tot)}</td>${_ly(b._tot,s.code,C.co,c.grp,b.c)}</tr>`;
             if(ob&&!(b.g&&b.g.length)) h+=_sdApi.invoiceBased
-              ?_sdInvBranchHtml(b,C.codes,bk,82,(_sd.showYoY?6:5)+_sdValCols()-1,(v,par,x)=>`${_sdVT(v,x,_sdVatR(b._x),{fs:1})}<td class="r"></td><td class="r">${_sdBar(v,par)}</td>${_sdYoYCell(0)}<td class="r"></td>`)
+              ?_sdInvBranchHtml(b,C.codes,bk,82,(_sd.showYoY?6:5)+_sdValCols()-1,(v,par,x,...a)=>`${_sdVT(v,x,_sdVatR(b._x),{fs:1})}<td class="r"></td><td class="r">${_sdBar(v,par)}</td>${_sdLyCells(v,a[1])}`)
               :`<tr style="background:var(--bg2)"><td style="padding-left:82px;font-size:11px;color:var(--TX3)" colspan="${_sd.showYoY?5:4}">ไม่มีข้อมูลระดับสินค้า (ยอด Invoice ไม่ผูกกับสินค้า)</td></tr>`;
             if(ob) (b.g||[]).forEach((g,gi)=>{
               const pgk=bk+'_g'+gi;const opg=_sd.op[pgk];
