@@ -9869,12 +9869,27 @@ function _yoyPct(cur,prev){
 }
 function _sdYoYMaps(){
   const F=_sdFiltered(),Y=F?F.yoy:_sdApi.yoy;
-  if(!Y)return{cust:{},prod:{},grp:{},slm:{},cat:{}};
-  const cm={},pm={},gm={},sm={},catm={};
+  if(!Y)return{cust:{},prod:{},grp:{},slm:{},cat:{},tree:{}};
+  const cm={},pm={},gm={},sm={},catm={},tm={};
   for(const c of Y.custs||[]){cm[c.grp||c.c]=c._tot;const cat=c.ty||'อื่นๆ';catm[cat]=(catm[cat]||0)+c._tot;}
   for(const g of Y.prods||[]){gm[g.n]=g._tot;for(const it of g.it||[])pm[it.c]=it._tot;}
-  for(const s of Y.slms||[])sm[s.code]=s._tot;
-  return{cust:cm,prod:pm,grp:gm,slm:sm,cat:catm};
+  // แท็บรายเซลส์: ยอดปีที่แล้วรายบริษัท / ลูกค้า / สาขา / กลุ่มสินค้า / สินค้า ของเซลส์คนนั้น (2026-12-07, ผู้ใช้ขอ)
+  // คีย์ = เส้นทางเดียวกับแถวปีนี้ เซลส์|บริษัท|กลุ่มลูกค้า|รหัสสาขา|กลุ่มสินค้า|สินค้า
+  const add=(k,v)=>{tm[k]=(tm[k]||0)+(Number(v)||0);};
+  for(const s of Y.slms||[]){
+    sm[s.code]=s._tot;
+    for(const C of s.cos||[]){
+      const kc=s.code+'|'+C.co;add(kc,C._tot);
+      for(const c of C.custs||[]){
+        const kg=kc+'|'+c.grp;add(kg,c._tot);
+        for(const b of c.branches||[]){
+          const kb=kg+'|'+b.c;add(kb,b._tot);
+          for(const g of b.g||[]){add(kb+'|'+g.n,g._tot);for(const it of g.it||[])add(kb+'|'+g.n+'|'+it.c,it._tot);}
+        }
+      }
+    }
+  }
+  return{cust:cm,prod:pm,grp:gm,slm:sm,cat:catm,tree:tm};
 }
 function _sdYoYHead(){return _sd.showYoY?'<th class="r" style="width:120px">ปีที่แล้ว</th>':'';}
 function _sdYoYCell(prev){
@@ -11249,6 +11264,8 @@ function sdSlm(){
     _sdEnsureBuilt('slm');
     const yoyM=_sdYoYMaps();
     const _vc=(cur,prev)=>_sd.showYoY?(_sdApi.yoyLoading?'<span style="color:var(--TX3);font-size:11px">⏳</span>':_yoyPct(cur,prev||0)):'—';
+    // ช่องปีที่แล้ว + เทียบ ของแถวย่อย — หาจากต้นไม้ปีที่แล้วตามเส้นทางเดียวกัน (เดิมแสดง "—" ทุกแถวยกเว้นแถวเซลส์)
+    const _ly=(cur,...path)=>{const p=yoyM.tree[path.join('|')]||0;return `${_sdYoYCell(p)}<td class="r">${_sd.showYoY?_vc(cur,p):''}</td>`;};
     const F=_sdFiltered();
     let slms=[...(F?F.slms:_sdApi.slms)];
     if(q) slms=slms.filter(s=>_sdLc(s.name).includes(q)||_sdLc(s.code).includes(q));
@@ -11267,7 +11284,7 @@ function sdSlm(){
         h+=`<tr onclick="sdTogOp('${kk}')" style="cursor:pointer;background:var(--LBL)">
           <td style="padding-left:22px;font-size:12px;color:var(--BL);font-weight:600">${_xa(ok)}${C.co==='TGM'?'🏭 TGM (โรงงาน)':'🏢 TSS'} <span class="badge bbgr" style="font-size:10px">${C.codes.split(',').join(' · ')}</span></td>
           ${_sdVT(C._tot,C._x,null,{fs:1})}
-          <td class="r"></td><td class="r">${_sdBar(C._tot,s._tot)}</td>${_sdYoYCell(0)}<td class="r"></td></tr>`;
+          <td class="r"></td><td class="r">${_sdBar(C._tot,s._tot)}</td>${_ly(C._tot,s.code,C.co)}</tr>`;
         if(ok) _sdByValue(C.custs).forEach(c=>{
           // keyed by c.grp (corp group name, stable/unique) not c.c (now "N สาขา" or one code)
           const ck='sc'+s.code+'_'+C.co+'_'+c.grp;const oc=_sd.op[ck];
@@ -11275,14 +11292,14 @@ function sdSlm(){
           h+=`<tr onclick="sdTogOp('${ck}')" style="cursor:pointer;background:var(--bg2)">
             <td style="padding-left:42px;font-size:12px">${_xa(oc)}${unassigned?`<span style="color:var(--R)">⚠️ ${c.n}</span>`:c.n} ${c.ty?`<span class="badge bbl" style="font-size:10px">${c.ty}</span>`:''}</td>
             ${_sdVT(c._tot,c._x,null,{fs:1})}
-            <td class="r"></td><td class="r">${_sdBar(c._tot,C._tot)}</td>${_sdYoYCell(0)}<td class="r"></td></tr>`;
+            <td class="r"></td><td class="r">${_sdBar(c._tot,C._tot)}</td>${_ly(c._tot,s.code,C.co,c.grp)}</tr>`;
           if(oc&&_sdApi.invoiceBased) h+=_sdInvGroupHtml(c,C.codes,ck,62,(_sd.showYoY?6:5)+_sdValCols()-1,(v,par,x)=>`${_sdVT(v,x,_sdVatR(c._x),{fs:1})}<td class="r"></td><td class="r">${_sdBar(v,par)}</td>${_sdYoYCell(0)}<td class="r"></td>`);
           if(oc) (c.branches||[]).forEach((b,bi)=>{
             const bk=ck+'_b'+bi;const ob=_sd.op[bk];
             h+=`<tr onclick="sdTogOp('${bk}')" style="cursor:pointer;background:var(--bg)">
               <td style="padding-left:62px;font-size:12px">${_xa(ob)}${_sdBranchCell(b)}</td>
               ${_sdVT(b._tot,b._x,null,{fs:1})}
-              <td class="r"></td><td class="r">${_sdBar(b._tot,c._tot)}</td>${_sdYoYCell(0)}<td class="r"></td></tr>`;
+              <td class="r"></td><td class="r">${_sdBar(b._tot,c._tot)}</td>${_ly(b._tot,s.code,C.co,c.grp,b.c)}</tr>`;
             if(ob&&!(b.g&&b.g.length)) h+=_sdApi.invoiceBased
               ?_sdInvBranchHtml(b,C.codes,bk,82,(_sd.showYoY?6:5)+_sdValCols()-1,(v,par,x)=>`${_sdVT(v,x,_sdVatR(b._x),{fs:1})}<td class="r"></td><td class="r">${_sdBar(v,par)}</td>${_sdYoYCell(0)}<td class="r"></td>`)
               :`<tr style="background:var(--bg2)"><td style="padding-left:82px;font-size:11px;color:var(--TX3)" colspan="${_sd.showYoY?5:4}">ไม่มีข้อมูลระดับสินค้า (ยอด Invoice ไม่ผูกกับสินค้า)</td></tr>`;
@@ -11290,11 +11307,11 @@ function sdSlm(){
               const pgk=bk+'_g'+gi;const opg=_sd.op[pgk];
               h+=`<tr onclick="sdTogOp('${pgk}')" style="cursor:pointer;background:var(--bg2);font-size:12px">
                 <td style="padding-left:82px">${_xa(opg)}${g.n}</td>
-                <td class="r">${_sdFmtTotal(_sdV(g._tot))}</td><td class="r"></td><td class="r">${_sdBar(g._tot,b._tot)}</td>${_sdYoYCell(0)}<td class="r"></td></tr>`;
+                <td class="r">${_sdFmtTotal(_sdV(g._tot))}</td><td class="r"></td><td class="r">${_sdBar(g._tot,b._tot)}</td>${_ly(g._tot,s.code,C.co,c.grp,b.c,g.n)}</tr>`;
               if(opg) g.it.forEach(it=>{
                 h+=`<tr style="background:var(--bg);font-size:12px">
                   <td style="padding-left:102px"><span class="mono" style="font-size:11px">${it.c}</span> ${it.n}</td>
-                  <td class="r">${_sdFmtTotal(_sdV(it._tot))}</td><td class="r"></td><td class="r">${_sdBar(it._tot,g._tot)}</td>${_sdYoYCell(0)}<td class="r"></td></tr>`;
+                  <td class="r">${_sdFmtTotal(_sdV(it._tot))}</td><td class="r"></td><td class="r">${_sdBar(it._tot,g._tot)}</td>${_ly(it._tot,s.code,C.co,c.grp,b.c,g.n,it.c)}</tr>`;
               });
             });
           });
