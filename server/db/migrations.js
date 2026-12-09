@@ -1072,6 +1072,20 @@ function runMigrations(db) {
       db.exec('COMMIT');
     } catch (e) { db.exec('ROLLBACK'); throw e; }
   }
+  // KCG-01-QC เคซีจี คอร์ปอเรชั่น (2026-12-09, ผู้ใช้ตอบ "เป็น local") — ลูกค้าในประเทศ ไม่ใช่ส่งออก: หมวด Dashboard ผู้บริหาร
+  // = Local Agent แบบ manual (เดิมระบบเดาจากตัวท้าย -QC) · Category คง Food Industry · เจ้าของยอดคง 114 คุณอุ้ม แก้แค่หมายเหตุ
+  if (!db.prepare("SELECT 1 FROM app_migrations WHERE id = '20261209_kcg_local'").get()) {
+    const by = 'user-2026-12-09', now = new Date().toISOString();
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      db.prepare(`INSERT INTO customer_profiles (code, name, edited_by, updated_at)
+        VALUES ('KCG-01-QC', (SELECT name FROM customers WHERE code = 'KCG-01-QC'), ?, ?) ON CONFLICT(code) DO NOTHING`).run(by, now);
+      db.prepare("UPDATE customer_profiles SET exec_channel = 'local_agent', exec_channel_source = 'manual', edited_by = ?, updated_at = ? WHERE code = 'KCG-01-QC'").run(by, now);
+      db.prepare("UPDATE sales_slm_override SET note = 'เคซีจี — ลูกค้าในประเทศ (Local) ของคุณอุ้ม (114) · ผู้ใช้สั่ง 2026-10-22, แก้หมายเหตุ 2026-12-09' WHERE cust_code = 'KCG-01-QC'").run();
+      db.prepare("INSERT INTO app_migrations(id) VALUES ('20261209_kcg_local')").run();
+      db.exec('COMMIT');
+    } catch (e) { db.exec('ROLLBACK'); throw e; }
+  }
   // หน้าสรุปการจอง (2026-12-08): view เดิมคืนสินค้าทุกตัวแม้ไม่มีการจอง — สร้างใหม่ทุกครั้งตามนิยามใน schema.sql
   {
     const m = require('fs').readFileSync(require('path').join(__dirname, 'schema.sql'), 'utf8').match(/CREATE VIEW IF NOT EXISTS v_sc_booking_summary_by_sku AS[\s\S]*?GROUP BY b\.sku/);
