@@ -1036,6 +1036,42 @@ function runMigrations(db) {
     }
     db.prepare("INSERT INTO app_migrations(id) VALUES ('20261207_ped_members_guide2')").run();
   }
+  // ตรวจข้อมูลยอดขาย (2026-12-09, ผู้ใช้ตอบคำถามจากรอบตรวจ 2026-12-07):
+  //   1. รหัส 154 (โอ๋ บิ๊กซี ~27 ล้าน/ปี ไม่มีผู้ใช้ผูก) → ติ๊กให้คุณต่าย (3575) — ไฟล์ MT นับยอดบิ๊กซีให้คุณต่ายอยู่แล้ว
+  //   2. ยอดโรงงาน CP Axtra ใน Bplus "0 ขายเอง" (BP-0) ถึง พ.ค. 69 → ให้เป็นของรหัสที่รับลูกค้าต่อใน TSS (เม.ย.–พ.ค. 69)
+  //      Makro 30-NW-1001/1002 → 201 · โลตัส 30-NU-* → 211 · Makro รายย่อย 30-NW-0015/0037/1100 → 208
+  //      (ทั้งลูกค้า ทุกช่วงเวลา — ใบ TSS ของลูกค้าเหล่านี้อยู่ในรหัสนั้นอยู่แล้ว) · มีผลรอบ sync ถัดไป (lib/slmOverride.js)
+  //   3. LA-30-0005 ไทยซอสเซส มีทซัพพลาย (Category Agent Domestic) → หมวด Dashboard ผู้บริหาร = Local Agent (manual)
+  //   4. Category ว่าง → Modern Trade: 30-PD-0134 บิ๊กซี, BB-V2-0025 วิลล่า, UF-LD-0003 ยูเอฟเอ็ม (ไม่ทับค่าที่ตั้งไว้แล้ว)
+  if (!db.prepare("SELECT 1 FROM app_migrations WHERE id = '20261209_sales_audit_answers'").get()) {
+    const by = 'user-2026-12-09', now = new Date().toISOString();
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const u = db.prepare("SELECT slm_codes FROM sc_users WHERE uid = '3575'").get();
+      if (u) {
+        const l = String(u.slm_codes || '').split(',').map(s => s.trim()).filter(Boolean);
+        if (!l.includes('154')) l.push('154');
+        db.prepare("UPDATE sc_users SET slm_codes = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE uid = '3575'").run(l.join(','));
+      }
+      const ov = db.prepare('INSERT OR IGNORE INTO sales_slm_override (cust_code, slm_code, note) VALUES (?, ?, ?)');
+      const note = 'CP Axtra — ยอดโรงงาน BP-0 ถึง พ.ค. 69 เป็นของรหัสที่รับลูกค้าต่อใน TSS (ผู้ใช้สั่ง 2026-12-09)';
+      for (const [codes, slm] of [
+        [['30-NW-1001', '30-NW-1002'], '201'],
+        [['30-NU-0001', '30-NU-0002', '30-NU-0004', '30-NU-0005', '30-NU-0012'], '211'],
+        [['30-NW-0015', '30-NW-0037', '30-NW-1100'], '208'],
+      ]) for (const c of codes) ov.run(c, slm, note);
+      const ensure = db.prepare(`INSERT INTO customer_profiles (code, name, edited_by, updated_at)
+        VALUES (?, (SELECT name FROM customers WHERE code = ?), ?, ?) ON CONFLICT(code) DO NOTHING`);
+      ensure.run('LA-30-0005', 'LA-30-0005', by, now);
+      db.prepare("UPDATE customer_profiles SET exec_channel = 'local_agent', exec_channel_source = 'manual', edited_by = ?, updated_at = ? WHERE code = 'LA-30-0005'").run(by, now);
+      const mt = db.prepare(`UPDATE customer_profiles SET sales_category = 'Modern Trade', edited_by = ?, updated_at = ?,
+        name = COALESCE(NULLIF(name, ''), (SELECT c.name FROM customers c WHERE c.code = customer_profiles.code))
+        WHERE code = ? AND COALESCE(TRIM(sales_category), '') = ''`);
+      for (const c of ['30-PD-0134', 'BB-V2-0025', 'UF-LD-0003']) { ensure.run(c, c, by, now); mt.run(by, now, c); }
+      db.prepare("INSERT INTO app_migrations(id) VALUES ('20261209_sales_audit_answers')").run();
+      db.exec('COMMIT');
+    } catch (e) { db.exec('ROLLBACK'); throw e; }
+  }
   // หน้าสรุปการจอง (2026-12-08): view เดิมคืนสินค้าทุกตัวแม้ไม่มีการจอง — สร้างใหม่ทุกครั้งตามนิยามใน schema.sql
   {
     const m = require('fs').readFileSync(require('path').join(__dirname, 'schema.sql'), 'utf8').match(/CREATE VIEW IF NOT EXISTS v_sc_booking_summary_by_sku AS[\s\S]*?GROUP BY b\.sku/);
