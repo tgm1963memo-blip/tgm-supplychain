@@ -175,6 +175,14 @@ module.exports = function salesForecastRoutes(db) {
     const lines = db.prepare("SELECT * FROM fc_lines WHERE ym = ? AND plan_key = ? AND role_src = 'sales'").all(ym, key);
     const prev = db.prepare("SELECT sku, kind, promo_ref, qty FROM fc_lines WHERE ym = ? AND plan_key = ? AND role_src = 'sales'").all(cal.addMonths(ym, -1), key);
     const prevBase = new Map(prev.filter(p => p.kind === 'base').map(p => [p.sku, p.qty]));
+    // rolling: ยอดรายเดือนของ 2 เดือนถัดไป (กรอกเฉพาะยอดเดือน ให้ planner วางวัตถุดิบล่วงหน้า)
+    const aheadYms = req.query.ahead ? [1, 2].map(i => cal.addMonths(ym, i)) : [];
+    const ahead = new Map();
+    for (const l of aheadYms.length ? db.prepare(`SELECT id, ym, sku, qty, status, updated_at FROM fc_lines WHERE ym IN (SELECT value FROM json_each(?))
+      AND plan_key = ? AND role_src = 'sales' AND kind = 'base'`).all(JSON.stringify(aheadYms), key) : []) {
+      const m = ahead.get(l.sku) || ahead.set(l.sku, {}).get(l.sku);
+      m[l.ym] = { id: l.id, qty: l.qty, status: l.status, updated_at: l.updated_at };
+    }
     // แถวโปรจากใบเคาะที่ช่วงโปรทับเดือนนี้ (estimated_qty = ยอดคาดการณ์ต่อ SKU ทั้งเอกสาร → ใช้ค่าเฉลี่ยของแถวสาขา)
     const ms = `${ym}-01`, me = monthEnd(ym);
     const promos = db.prepare(`SELECT h.draft_no, h.doc_no, h.promo_name, d.sku, AVG(d.estimated_qty) AS est,
@@ -197,7 +205,7 @@ module.exports = function salesForecastRoutes(db) {
         m[b.key] = (m[b.key] || 0) + r.q;
       }
     }
-    const skuSet = new Set([...recent, ...lines.map(l => l.sku), ...prevBase.keys(), ...promos.map(p => p.sku)]);
+    const skuSet = new Set([...recent, ...lines.map(l => l.sku), ...prevBase.keys(), ...promos.map(p => p.sku), ...ahead.keys()]);
     for (const s of String(req.query.add || '').split(',').map(x => x.trim()).filter(Boolean)) skuSet.add(s);
     const skus = [...skuSet];
     const prod = products(skus), cls = classes(skus);
@@ -210,6 +218,7 @@ module.exports = function salesForecastRoutes(db) {
         class: cls.get(sku)?.class || 'shared', class_source: cls.get(sku)?.source || null,
         baseline: kind === 'base' ? fb.baselineOf(series.get(sku) || {}, w) : null,
         prev_qty: kind === 'base' ? (prevBase.get(sku) ?? null) : null,
+        ahead: kind === 'base' && aheadYms.length ? (ahead.get(sku) || {}) : undefined,
         express_promo: exPromo.has(sku),
         actual: actual.get(sku) || null,
         line: l ? { ...l, alloc: allocRows(l.id), branches: unit.level === 'corporate' ? branchesOf(l.id) : null } : null,
@@ -223,7 +232,8 @@ module.exports = function salesForecastRoutes(db) {
     const { cust_codes, ...u } = unit;
     const names = unit.level === 'corporate' ? db.prepare(`SELECT code, COALESCE(NULLIF(p.branch,''), p.name) AS name FROM customer_profiles p WHERE code IN (SELECT value FROM json_each(?))`).all(JSON.stringify(cust_codes)) : [];
     res.json({ ym, unit: { ...u, cust_count: cust_codes.length, branch_names: Object.fromEntries(names.map(n => [n.code, n.name])) },
-      period: period(ym), window: w, buckets: buckets.map(({ days, ...b }) => b), rows });
+      period: period(ym), window: w, buckets: buckets.map(({ days, ...b }) => b), ahead_yms: aheadYms,
+      ahead_periods: Object.fromEntries(aheadYms.map(a => [a, period(a).status])), rows });
   });
 
   // ── มุมมอง planner: สินค้าร่วม ────────────────────────────────────────────────────────────
@@ -518,6 +528,94 @@ module.exports = function salesForecastRoutes(db) {
     const rows = db.prepare(`SELECT sku, ym, bucket, date_from, date_to, SUM(qty) AS qty, SUM(CASE WHEN kind = 'promo' THEN qty ELSE 0 END) AS promo
       FROM v_fc_final WHERE ym >= ? AND ym <= ? GROUP BY sku, ym, bucket, date_from, date_to ORDER BY sku, date_from`).all(from, to);
     res.json({ from, to, today: today(), rows: rows.map(r => ({ ...r, qty: Math.round(r.qty * 100) / 100, promo: Math.round(r.promo * 100) / 100 })) });
+  });
+
+  // ── จับคู่รหัสสินค้าในไฟล์ forecast ของห้าง/ลูกค้า ─────────────────────────────────────────────
+  // map_key = ชื่อเครือ (หน่วย corporate) หรือ plan_key (ลูกค้ารายเดียว) · ใช้ร่วมกันทุกเดือน
+  const mapKeyOf = unit => unit.corporate && unit.level === 'corporate' ? `C:${unit.corporate}` : unit.plan_key;
+  router.get('/item-map', (req, res) => {
+    const unit = unitFor(String(req.query.key || ''));
+    if (!unit || unit.plan_key === TOTAL_KEY) return bad(res, 'ไม่พบหน่วยวางแผน', 404);
+    if (!canSeeUnit(resolveScope(db, req.user), unit)) return bad(res, 'ไม่มีสิทธิ์ในลูกค้านี้', 403);
+    res.json({ map_key: mapKeyOf(unit), rows: db.prepare('SELECT ext_code, sku, factor, ext_name, updated_at FROM fc_item_map WHERE map_key = ? ORDER BY ext_code').all(mapKeyOf(unit)) });
+  });
+  // PUT { key, rows: [{ ext_code, sku, factor?, ext_name? }] } · sku ว่าง = ลบคู่นั้น
+  router.put('/item-map', (req, res) => {
+    const unit = unitFor(String(req.body?.key || ''));
+    const rows = Array.isArray(req.body?.rows) ? req.body.rows : null;
+    if (!unit || unit.plan_key === TOTAL_KEY || !rows) return bad(res, 'key และ rows จำเป็น');
+    if (!SALES_WRITE.has(req.user.role) || !canSeeUnit(resolveScope(db, req.user), unit)) return bad(res, 'ไม่มีสิทธิ์ในลูกค้านี้', 403);
+    const mk = mapKeyOf(unit), now = new Date().toISOString();
+    const known = db.prepare('SELECT 1 FROM products WHERE code = ? UNION ALL SELECT 1 FROM sales_lines_monthly WHERE sku = ? LIMIT 1');
+    try {
+      db.exec('BEGIN');
+      for (const r of rows) {
+        const ext = String(r?.ext_code ?? '').trim(), sku = String(r?.sku ?? '').trim(), factor = r?.factor == null || r.factor === '' ? 1 : Number(r.factor);
+        if (!ext) throw new Error('รหัสในไฟล์ว่าง');
+        if (!sku) { db.prepare('DELETE FROM fc_item_map WHERE map_key = ? AND ext_code = ?').run(mk, ext); continue; }
+        if (!known.get(sku, sku)) throw new Error(`ไม่พบรหัสสินค้า ${sku} (คู่กับ ${ext})`);
+        if (!Number.isFinite(factor) || factor <= 0) throw new Error(`ตัวคูณของ ${ext} ต้องมากกว่า 0`);
+        db.prepare(`INSERT INTO fc_item_map (map_key, ext_code, sku, factor, ext_name, set_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(map_key, ext_code) DO UPDATE SET sku = excluded.sku, factor = excluded.factor, ext_name = COALESCE(excluded.ext_name, ext_name),
+            set_by = excluded.set_by, updated_at = excluded.updated_at`).run(mk, ext, sku, factor, r.ext_name ? String(r.ext_name).slice(0, 200) : null, req.user.uid, now);
+      }
+      db.exec('COMMIT');
+    } catch (e) { if (db.isTransaction) db.exec('ROLLBACK'); return bad(res, e.message); }
+    res.json({ map_key: mk, saved: rows.length });
+  });
+
+  // ── ความแม่นยำ: forecast เทียบขายจริง (เดือนที่ผ่านไปแล้ว หรือเดือนนี้ = ถึงวันนี้) ─────────────────────────
+  // GET /accuracy?ym= → แถวราย หน่วยวางแผน × SKU (แถว sales) + แถวยอดรวมบริษัท (planner) · สรุปรายผู้กรอก
+  //   WAPE = Σ|forecast − จริง| ÷ Σจริง (รายเดือน และรายครึ่งสัปดาห์) · bias = Σ(forecast − จริง) ÷ Σจริง (+ = forecast สูงไป)
+  //   เดือนที่ยังไม่จบ: ใช้เฉพาะครึ่งสัปดาห์ที่ผ่านไปครบแล้ว ทั้งฝั่ง forecast และฝั่งจริง
+  router.get('/accuracy', requireRole(...PLANNER_ROLES, 'manager', 'sales_manager'), (req, res) => {
+    const ym = String(req.query.ym || '');
+    if (!ymOk(ym)) return bad(res, 'ym (YYYY-MM) is required');
+    const t = today();
+    const done = cal.bucketsOfMonth(ym).filter(b => b.to < t);
+    if (!done.length) return res.json({ ym, buckets: 0, rows: [], people: [], note: 'ยังไม่มีครึ่งสัปดาห์ที่ผ่านไปครบในเดือนนี้' });
+    const doneKeys = new Set(done.map(b => b.key)), from = done[0].from, to = done[done.length - 1].to;
+    const bucketOf = d => done.find(b => b.from <= d && b.to >= d)?.key;
+    const pu = fb.planUnits(db);
+    // ขายจริงราย หน่วยวางแผน × SKU × ครึ่งสัปดาห์ และรวมทั้งบริษัท
+    const act = new Map(), actTot = new Map();
+    const add = (m, k, b, q) => { const x = m.get(k) || m.set(k, { tot: 0, b: {} }).get(k); x.tot += q; x.b[b] = (x.b[b] || 0) + q; };
+    for (const r of db.prepare(`SELECT cust_code, sku, d, SUM(qty_base) AS q FROM sales_lines_daily WHERE ${fb.EXCL_SQL} AND d >= ? AND d <= ? GROUP BY cust_code, sku, d`).all(from, to)) {
+      const b = bucketOf(r.d); if (!b) continue;
+      add(act, `${pu.unitOf(r.cust_code).plan_key}|${r.sku}`, b, r.q || 0);
+      add(actTot, r.sku, b, r.q || 0);
+    }
+    const lines = db.prepare(`SELECT l.id, l.plan_key, l.sku, l.kind, l.role_src, l.qty, l.created_by, u.name AS by_name FROM fc_lines l
+      LEFT JOIN sc_users u ON u.uid = l.created_by WHERE l.ym = ?`).all(ym);
+    const allocOf = id => Object.fromEntries(db.prepare('SELECT bucket, qty FROM fc_alloc WHERE line_id = ?').all(id).filter(a => doneKeys.has(a.bucket)).map(a => [a.bucket, a.qty]));
+    // รวมแถว base + promo ของหน่วยเดียวกัน (ยอดจริงไม่แยกโปร)
+    const grp = new Map();
+    for (const l of lines) {
+      const k = `${l.role_src}|${l.plan_key}|${l.sku}`;
+      const g = grp.get(k) || grp.set(k, { role_src: l.role_src, plan_key: l.plan_key, sku: l.sku, by: l.created_by, by_name: l.by_name, b: {} }).get(k);
+      for (const [bk, q] of Object.entries(allocOf(l.id))) g.b[bk] = (g.b[bk] || 0) + q;
+    }
+    const prod = products([...new Set(lines.map(l => l.sku))]);
+    const r2 = v => Math.round(v * 100) / 100;
+    const rows = [...grp.values()].map(g => {
+      const a = g.plan_key === TOTAL_KEY ? actTot.get(g.sku) : act.get(`${g.plan_key}|${g.sku}`);
+      const fc = Object.values(g.b).reduce((x, y) => x + y, 0), actual = a?.tot || 0;
+      const halfErr = done.reduce((x, b) => x + Math.abs((g.b[b.key] || 0) - (a?.b[b.key] || 0)), 0);
+      return { role_src: g.role_src, plan_key: g.plan_key, unit_name: g.plan_key === TOTAL_KEY ? 'ยอดรวมทั้งบริษัท' : (unitFor(g.plan_key)?.name || g.plan_key),
+        sku: g.sku, name: prod.get(g.sku)?.name || null, unit: prod.get(g.sku)?.unit || null, by: g.by, by_name: g.by_name,
+        forecast: r2(fc), actual: r2(actual), err: r2(fc - actual), half_abs_err: r2(halfErr) };
+    }).sort((x, y) => Math.abs(y.err) - Math.abs(x.err));
+    // สรุปรายผู้กรอก
+    const ppl = new Map();
+    for (const r of rows) {
+      const k = `${r.by}|${r.role_src}`;
+      const p = ppl.get(k) || ppl.set(k, { uid: r.by, name: r.by_name, role_src: r.role_src, lines: 0, forecast: 0, actual: 0, abs_err: 0, half_abs_err: 0 }).get(k);
+      p.lines++; p.forecast += r.forecast; p.actual += r.actual; p.abs_err += Math.abs(r.err); p.half_abs_err += r.half_abs_err;
+    }
+    const people = [...ppl.values()].map(p => ({ ...p, forecast: r2(p.forecast), actual: r2(p.actual),
+      wape: p.actual > 0 ? r2(p.abs_err / p.actual * 100) : null, wape_half: p.actual > 0 ? r2(p.half_abs_err / p.actual * 100) : null,
+      bias: p.actual > 0 ? r2((p.forecast - p.actual) / p.actual * 100) : null })).sort((a, b) => (b.wape ?? -1) - (a.wape ?? -1));
+    res.json({ ym, buckets: done.length, of_buckets: cal.bucketsOfMonth(ym).length, from, to, rows, people });
   });
 
   // ติดตามการส่ง: ต่อผู้กรอก นับแถวตามสถานะ

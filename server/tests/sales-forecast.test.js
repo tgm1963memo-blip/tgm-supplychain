@@ -178,6 +178,23 @@ test('forecast API: scope, corporate split, shared SKU final = planner, submit/l
   assert.equal(sumOf('B'), 90);
   assert.ok(fin2.rows.every(x => x.date_from && x.date_to && x.bucket.startsWith(ym)));
   assert.equal((await call(`/final?from=${ym}&to=${cal.addMonths(ym, 12)}`)).status, 400);
+  // จับคู่รหัสในไฟล์ของห้าง: เก็บต่อเครือ · ร้านค้าแก้ของ Makro ไม่ได้ · รหัสสินค้าต้องมีจริง · sku ว่าง = ลบ
+  let im = await call('/item-map', 'PUT', { key: 'C:Makro', rows: [{ ext_code: 'MK-001', sku: 'B', factor: 12, ext_name: 'ไส้กรอก ชิ้น' }] }, 'M1');
+  assert.equal(im.status, 200, JSON.stringify(im.data));
+  assert.equal(im.data.map_key, 'C:Makro');
+  assert.equal((await call('/item-map', 'PUT', { key: 'C:Makro', rows: [{ ext_code: 'X', sku: 'B' }] }, 'S1')).status, 403);
+  assert.equal((await call('/item-map', 'PUT', { key: 'C:Makro', rows: [{ ext_code: 'X', sku: 'NOPE' }] }, 'M1')).status, 400);
+  im = (await call('/item-map?key=C:Makro', 'GET', undefined, 'M1')).data;
+  assert.deepEqual(im.rows.map(r => [r.ext_code, r.sku, r.factor]), [['MK-001', 'B', 12]]);
+  await call('/item-map', 'PUT', { key: 'C:Makro', rows: [{ ext_code: 'MK-001', sku: '' }] }, 'M1');
+  assert.equal((await call('/item-map?key=C:Makro', 'GET', undefined, 'M1')).data.rows.length, 0);
+
+  // rolling: กรอกยอดเดือนถัดไปของ K1 แล้ว /unit?ahead=1 เห็นในแถวเดียวกัน
+  const ym2 = cal.addMonths(ym, 1);
+  assert.equal((await call('/lines', 'PUT', { ym: ym2, rows: [{ plan_key: 'K:K1', sku: 'A', qty: 120 }] }, 'S1')).data.saved, 1);
+  const ah = (await call(`/unit?ym=${ym}&key=K:K1&ahead=1`, 'GET', undefined, 'S1')).data;
+  assert.deepEqual(ah.ahead_yms, [ym2, cal.addMonths(ym, 2)]);
+  assert.equal(ah.rows.find(x => x.sku === 'A' && x.kind === 'base').ahead[ym2].qty, 120);
 
   // ส่ง: K1/A = 300 vs เฉลี่ย 100 → ต้องมีเหตุผล
   r = await call('/submit', 'POST', { ym }, 'S1');
@@ -213,6 +230,23 @@ test('forecast API: scope, corporate split, shared SKU final = planner, submit/l
   assert.equal((await call(`/lines/${lineB}`, 'GET', undefined, 'S1')).status, 403);
   assert.equal((await call(`/lines/${lineB}/history`, 'GET', undefined, 'S1')).status, 403);
   assert.equal((await call(`/lines/${lineB}`, 'GET', undefined, 'P1')).data.alloc.length, cal.bucketsOfMonth(ym).length);
+
+  // ความแม่นยำ: เดือนที่ผ่านไป · K1/A forecast 120 vs ขายจริง 100 → WAPE 20%, bias +20%
+  db.exec('DELETE FROM fc_periods WHERE ym = ' + JSON.stringify(lf).replace(/"/g, "'"));
+  const insD = db.prepare("INSERT INTO sales_lines_daily(company,d,cust_code,slm_code,sku,unit_code,qty,qty_base,amount) VALUES('TSS',?,?,?,?,'',?,?,?)");
+  const bks = cal.bucketsOfMonth(lf);
+  insD.run(bks[0].from, 'K1', '500', 'A', 60, 60, 600);
+  insD.run(bks[bks.length - 1].from, 'K1', '500', 'A', 40, 40, 400);
+  assert.equal((await call('/lines', 'PUT', { ym: lf, rows: [{ plan_key: 'K:K1', sku: 'A', qty: 120 }] }, 'S1')).data.saved, 1);
+  assert.equal((await call(`/accuracy?ym=${lf}`, 'GET', undefined, 'S1')).status, 403);
+  const acc = (await call(`/accuracy?ym=${lf}`, 'GET', undefined, 'SM')).data;
+  const accRow = acc.rows.find(x => x.plan_key === 'K:K1' && x.sku === 'A');
+  assert.equal(accRow.forecast, 120);
+  assert.equal(accRow.actual, 100);
+  const accP = acc.people.find(p => p.uid === 'S1');
+  assert.equal(accP.wape, 20);
+  assert.equal(accP.bias, 20);
+  assert.ok(accP.wape_half >= accP.wape);
 
   // ล้มกลางการส่ง → rollback ทั้งชุด และไม่ทิ้ง transaction ค้างใน connection ที่ใช้ร่วมกัน
   db.exec("CREATE TRIGGER fc_fail_submit BEFORE INSERT ON fc_line_history WHEN NEW.action = 'submit' BEGIN SELECT RAISE(ABORT, 'boom'); END");

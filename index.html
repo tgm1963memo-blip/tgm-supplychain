@@ -720,6 +720,13 @@ tr.has .sfc-q{background:#F5F7FD;border-color:var(--navy-300)}
   #sfc-grid .sfc-q{width:100px}
   #sfc-grid .sfc-rs{max-width:none}
 }
+.sfc-t th.ah{color:var(--TX2);font-weight:500}
+.sfc-t td.ah .sfc-qa{width:84px;background:#FBFBFD;border-style:dashed}
+.sfc-imp{min-width:min(920px,92vw)}.sfc-imp h3{font:600 16px var(--font);color:var(--N);margin:0 0 2px}.sfc-imp .sub{font-size:12px;color:var(--TX3);margin:0 0 10px}
+.sfc-imp-cfg{display:flex;flex-wrap:wrap;gap:8px 14px;margin-bottom:10px;font-size:12.5px;color:var(--TX2)}.sfc-imp-cfg label{display:flex;gap:6px;align-items:center}
+.sfc-imp-ft{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px}.sfc-imp-ft .warn{color:#9A5200}.sfc-imp tr.need td{background:#FFF8EC}
+.sfc-h3{font:600 14px var(--font);color:var(--N);margin:18px 0 6px}.sfc-h3 .sub{font-weight:400;font-size:12px;color:var(--TX3);margin-left:6px}
+@media (max-width:600px){#sfc-grid .sfc-t td.ah{display:none}}
 @media (prefers-reduced-motion:reduce){.sfc *{transition:none!important}}
 </style>
 </head>
@@ -3299,7 +3306,7 @@ async function pgSalesFc(){
   const tabs=[];
   if(per.me.sales) tabs.push(['entry','กรอก Forecast']);
   if(per.me.planner) tabs.push(['shared','สินค้าร่วม (Planner)']);
-  if(per.me.planner||per.me.sales_mgr) tabs.push(['overview','ภาพรวม'],['progress','ติดตามการส่ง']);
+  if(per.me.planner||per.me.sales_mgr) tabs.push(['overview','ภาพรวม'],['progress','ติดตามการส่ง'],['accuracy','ความแม่นยำ']);
   if(per.me.planner) tabs.push(['class','ประเภทสินค้า'],['settings','ตั้งค่า']);
   if(!tabs.length) tabs.push(['entry','กรอก Forecast']);
   if(!tabs.some(t=>t[0]===S.tab)) S.tab=tabs[0][0];
@@ -3313,7 +3320,7 @@ async function pgSalesFc(){
       <span id="sfc-saved" class="sfc-saved" aria-live="polite"></span>
     </div>
     <div id="sfc-body"></div></div>`;
-  ({entry:_sfcEntry,shared:_sfcShared,overview:_sfcOverview,progress:_sfcProgress,class:_sfcClass,settings:_sfcSettings})[S.tab]();
+  ({entry:_sfcEntry,shared:_sfcShared,overview:_sfcOverview,progress:_sfcProgress,accuracy:_sfcAccuracy,class:_sfcClass,settings:_sfcSettings})[S.tab]();
 }
 function fmtThaiDate(d){try{return new Date(d+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'});}catch(e){return d;}}
 
@@ -3351,7 +3358,7 @@ async function _sfcLoadUnit(add){
   const S=_sfcState(),g=document.getElementById('sfc-grid');
   if(!g) return;
   g.innerHTML='<div class="sfc-load">กำลังโหลดประวัติขายและค่าแนะนำ...</div>';
-  try{S.ud=await _sfcApi(`/unit?ym=${S.ym}&key=${encodeURIComponent(S.unit)}${add?'&add='+encodeURIComponent(add):''}`);}
+  try{S.ud=await _sfcApi(`/unit?ym=${S.ym}&key=${encodeURIComponent(S.unit)}${add?'&add='+encodeURIComponent(add):''}${S.ahead?'&ahead=1':''}`);}
   catch(e){g.innerHTML=_sfcErr(e);return;}
   S.open=new Set();
   _sfcRenderGrid();
@@ -3378,6 +3385,7 @@ function _sfcRenderGrid(){
   <div class="sfc-tools">
     <input type="search" class="sfc-in" id="sfc-q" placeholder="ค้นหาสินค้า" oninput="_sfcFilter()" aria-label="ค้นหาสินค้า">
     <label class="sfc-ck"><input type="checkbox" id="sfc-only" onchange="_sfcFilter()"> เฉพาะแถวที่กรอก</label>
+    <label class="sfc-ck" title="กรอกยอดรายเดือนของ 2 เดือนถัดไป ให้ planner วางวัตถุดิบล่วงหน้า (ไม่ต้องแบ่งสัปดาห์)"><input type="checkbox" ${S.ahead?'checked':''} onchange="_sfcState().ahead=this.checked;_sfcLoadUnit()"> ล่วงหน้า 2 เดือน</label>
     <span class="sfc-sep"></span>
     <select id="sfc-bulk" class="sfc-in sm" aria-label="เติมค่าให้แถวที่เลือก">
       <option value="suggest">= ค่าแนะนำ</option><option value="m1">= เดือนก่อน</option><option value="avg3">= เฉลี่ย 3 เดือน</option><option value="prev">= forecast เดือนก่อน</option><option value="pct">ปรับ ±% จากที่กรอก</option><option value="clear">ล้างค่า</option>
@@ -3385,6 +3393,7 @@ function _sfcRenderGrid(){
     <button class="btn btn-sm" onclick="_sfcBulk(true)" id="sfc-bulk-sel" disabled>ใช้กับแถวที่เลือก</button>
     <button class="btn btn-sm" onclick="_sfcBulk(false)" title="เติมเฉพาะแถวที่ยังว่าง">เติมแถวที่ว่าง</button>
     <span class="sfc-sep"></span>
+    <button class="btn btn-sm" onclick="_sfcImportPick()" title="ไฟล์ Excel / CSV ที่ลูกค้าหรือห้างส่งมา · ระบบจำการจับคู่รหัสไว้ใช้เดือนถัดไป">นำเข้าไฟล์ของลูกค้า</button>
     <form class="sfc-add" onsubmit="event.preventDefault();const v=this.sku.value.trim();if(v)_sfcLoadUnit(v)"><input name="sku" class="sfc-in sm" placeholder="รหัสสินค้าที่จะเพิ่ม" aria-label="รหัสสินค้าที่จะเพิ่ม"><button class="btn btn-sm">+ เพิ่ม</button></form>
     <span class="sfc-grow"></span>
     ${S.me.sales_mgr&&subs?`<button class="btn btn-sm btn-n" onclick="_sfcDecide('approve')">อนุมัติ (${subs})</button>`:''}
@@ -3394,11 +3403,45 @@ function _sfcRenderGrid(){
   <p class="sfc-hint">พิมพ์ยอดทั้งเดือนแล้วกด Enter เพื่อไปแถวถัดไป · วางตัวเลขจาก Excel ได้ (คอลัมน์เดียว = เติมลงแถวถัดไป, 2 คอลัมน์ "รหัส  ยอด" = จับคู่ตามรหัส) · กด ▸ เพื่อดู/แก้รายครึ่งสัปดาห์${u.level==='corporate'?' และสัดส่วนสาขา':''}</p>
   <div class="tw sfc-tw"><table class="sfc-t">
     <thead><tr><th class="ck"><input type="checkbox" aria-label="เลือกทั้งหมด" onchange="_sfcSelAll(this)"></th><th>สินค้า</th>
-      <th class="r" title="เฉลี่ย 3 เดือนเต็มล่าสุด · บรรทัดล่าง = เดือนก่อน / เดือนเดียวกันปีก่อน">เฉลี่ย 3 ด.</th><th class="r">แนะนำ</th><th class="r fc">Forecast</th><th>ต่าง · เหตุผล · สถานะ</th><th class="hs"></th></tr></thead>
+      <th class="r" title="เฉลี่ย 3 เดือนเต็มล่าสุด · บรรทัดล่าง = เดือนก่อน / เดือนเดียวกันปีก่อน">เฉลี่ย 3 ด.</th><th class="r">แนะนำ</th><th class="r fc">Forecast</th>${_sfcAheadTh()}<th>ต่าง · เหตุผล · สถานะ</th><th class="hs"></th></tr></thead>
     <tbody>${base.map(_sfcRowHtml).join('')}
     ${promo.length?`<tr class="sec"><td colspan="12">โปรโมชั่นที่ช่วงโปรทับเดือนนี้ (ยอดเพิ่มจากปกติ · ระบบแบ่งลงเฉพาะครึ่งสัปดาห์ในช่วงโปร)</td></tr>${promo.map(_sfcRowHtml).join('')}`:''}
     ${rows.length?'':'<tr><td colspan="12" class="sfc-empty sm">ลูกค้านี้ไม่มียอดขายใน 6 เดือนล่าสุด · เพิ่มสินค้าด้วยรหัสด้านบน</td></tr>'}</tbody></table></div>`;
   _sfcFilter();
+}
+// ช่องยอดรายเดือนล่วงหน้า (rolling) — แถวโปร / ปิดอยู่ = ไม่มีช่อง
+function _sfcAheadTh(){
+  const d=_sfcState().ud;
+  return (d?.ahead_yms||[]).map(y=>`<th class="r ah" title="ยอดทั้งเดือน (ล่วงหน้า) · ไม่ต้องแบ่งสัปดาห์">${esc(mL?mL(y):y)}</th>`).join('');
+}
+function _sfcAheadTd(r,ro){
+  const d=_sfcState().ud;
+  return (d?.ahead_yms||[]).map(y=>{
+    if(r.kind!=='base') return '<td class="ah"></td>';
+    const a=r.ahead?.[y],lock=d.ahead_periods?.[y]==='locked';
+    return `<td class="r ah"><input class="sfc-q sfc-qa" inputmode="decimal" autocomplete="off" data-ym="${y}" value="${a?a.qty:''}" ${ro||lock||a?.status==='approved'?'disabled':''} onchange="_sfcAhead(this)" aria-label="Forecast ${esc(r.sku)} ${y}"></td>`;
+  }).join('');
+}
+function _sfcAhead(inp){
+  const rid=inp.closest('tr').dataset.rid,y=inp.dataset.ym;
+  return _sfcSerial(`a|${rid}|${y}`,_sfcParse(inp.value),()=>_sfcAheadDo(inp,rid));
+}
+async function _sfcAheadDo(inp,rid0){
+  const S=_sfcState(),d=S.ud,rid=rid0,r=_sfcRowOf(rid),y=inp.dataset.ym,q=_sfcParse(inp.value);
+  if(!r) return;
+  if(Number.isNaN(q)){inp.setAttribute('aria-invalid','true');return _sfcFlash('ยอดต้องเป็นตัวเลขไม่ติดลบ',true);}
+  inp.removeAttribute('aria-invalid');
+  const cur=r.ahead?.[y];
+  if((cur?.qty??null)===q) return;
+  _sfcFlash('กำลังบันทึก...');
+  let res;
+  try{res=await _sfcApi('/lines','PUT',{ym:y,rows:[{plan_key:d.unit.plan_key,sku:r.sku,qty:q,base_avg3:r.baseline?.avg3??null,base_suggest:r.baseline?.suggest??null,expect_updated_at:cur?.updated_at??null}]});}
+  catch(e){return _sfcFlash('บันทึกไม่สำเร็จ: '+e.message,true);}
+  const x=res.results[0];
+  if(!x.ok){_sfcFlash(`${r.sku} (${y}): ${x.error}`,true);if(x.conflict)_sfcLoadUnit();return;}
+  r.ahead=r.ahead||{};
+  if(q==null) delete r.ahead[y]; else r.ahead[y]={id:x.id,qty:q,status:'draft',updated_at:x.updated_at};
+  _sfcFlash(`บันทึกยอด ${mL?mL(y):y} แล้ว`);
 }
 function _sfcRowHtml(r){
   const S=_sfcState(),b=r.baseline||{},l=r.line,rid=_sfcRid(r),ro=_sfcRO(r);
@@ -3414,7 +3457,7 @@ function _sfcRowHtml(r){
     <td class="r av">${r.kind==='promo'?'–':`<div>${_sfcN(b.avg3)}</div><div class="sub hm" title="เดือนก่อน · ปีก่อน">${_sfcN(b.m1)} · ${_sfcN(b.ly)}</div>`}</td>
     <td class="r sg">${sug>0&&!ro?`<button class="sfc-sug" onclick="_sfcSet(this.closest('tr').dataset.rid,${sug})" title="ใช้ค่าแนะนำ${b.si&&b.si!==1?` (ฤดูกาล ×${b.si})`:''}${b.trend?` (แนวโน้ม ${b.trend>0?'+':''}${Math.round(b.trend*100)}%)`:''}">${_sfcN(sug)}</button>`:_sfcN(sug)}</td>
     <td class="r fc"><input class="sfc-q" inputmode="decimal" autocomplete="off" value="${l?l.qty:''}" ${ro?'disabled':''} onchange="_sfcQty(this)" onkeydown="_sfcKey(event,this)" onpaste="_sfcPaste(event,this)" aria-label="Forecast ${esc(r.sku)}"><span class="u">${esc(r.unit||'')}</span></td>
-    <td class="rs">${dev==null?'':`<span class="dv${Math.abs(dev)>0.3?' bad':''}" title="ต่างจากเฉลี่ย 3 เดือน">${dev>0?'+':''}${Math.round(dev*100)}%</span>`}
+    ${_sfcAheadTd(r,ro)}<td class="rs">${dev==null?'':`<span class="dv${Math.abs(dev)>0.3?' bad':''}" title="ต่างจากเฉลี่ย 3 เดือน">${dev>0?'+':''}${Math.round(dev*100)}%</span>`}
       ${need||l?.reason?`<select class="sfc-rs${need?' need':''}" onchange="_sfcReason(this)" ${ro?'disabled':''} aria-label="เหตุผลที่ต่างจากเฉลี่ย"><option value="">— ระบุเหตุผล —</option>${SFC_REASONS.map(x=>`<option ${l?.reason===x?'selected':''}>${x}</option>`).join('')}</select>`:''}
       ${l?`<span class="sfc-st ${l.status}">${SFC_STATUS[l.status]}</span>${l.changed_after_lock?'<span class="sfc-st draft" title="แก้หลังล็อกงวด">แก้หลังล็อก</span>':''}`:''}</td>
     <td class="hs">${l?`<button class="sfc-x" aria-expanded="${open}" aria-label="รายครึ่งสัปดาห์" onclick="_sfcToggle(this.closest('tr').dataset.rid)">${open?'▾':'▸'}</button>`:''}</td></tr>
@@ -3479,18 +3522,26 @@ async function _sfcSaveRows(items){
   if(u){const ls=d.rows.filter(r=>r.line);u.lines=ls.length;u.draft=ls.filter(r=>r.line.status==='draft').length;u.submitted=ls.filter(r=>r.line.status==='submitted').length;u.approved=ls.filter(r=>r.line.status==='approved').length;_sfcUnitList();}
   _sfcSelCount();
 }
+// คิวบันทึกต่อช่อง: ยอดเดียวกับที่กำลังบันทึก = ข้าม · ยอดใหม่ = รอครั้งก่อนเสร็จ (ได้ updated_at ล่าสุด) แล้วค่อยส่ง
+const _sfcQ=new Map();
+function _sfcSerial(key,qty,fn){
+  const cur=_sfcQ.get(key);
+  if(cur&&Object.is(cur.qty,qty)) return cur.p;
+  const p=(cur?cur.p.catch(()=>{}):Promise.resolve()).then(fn);
+  const ent={qty,p};_sfcQ.set(key,ent);
+  p.finally(()=>{if(_sfcQ.get(key)===ent)_sfcQ.delete(key);}).catch(()=>{});
+  return p;
+}
 const _sfcParse=v=>{const s=String(v??'').replace(/[,\s]/g,'');if(s==='')return null;const n=Number(s);return Number.isFinite(n)&&n>=0?n:NaN;};
 function _sfcQty(inp){
   const rid=inp.closest('tr').dataset.rid,q=_sfcParse(inp.value);
   if(Number.isNaN(q)){inp.setAttribute('aria-invalid','true');_sfcFlash('ยอดต้องเป็นตัวเลขไม่ติดลบ',true);return;}
   inp.removeAttribute('aria-invalid');
-  const r=_sfcRowOf(rid);
-  if((r.line?.qty??null)===q) return;
-  _sfcSaveRows([{rid,qty:q}]);
+  _sfcSerial('m|'+rid,q,()=>{if((_sfcRowOf(rid).line?.qty??null)===q)return;return _sfcSaveRows([{rid,qty:q}]);});
 }
-function _sfcSet(rid,v){_sfcSaveRows([{rid,qty:v}]);}
-function _sfcReason(sel){_sfcSaveRows([{rid:sel.closest('tr').dataset.rid,qty:_sfcRowOf(sel.closest('tr').dataset.rid).line?.qty??null,reason:sel.value}]);}
-function _sfcVisibleInputs(){return [...document.querySelectorAll('#sfc-grid tr[data-rid] .sfc-q')].filter(i=>i.closest('tr').style.display!=='none'&&!i.disabled);}
+function _sfcSet(rid,v){_sfcSerial('m|'+rid,{},()=>_sfcSaveRows([{rid,qty:v}]));}
+function _sfcReason(sel){const rid=sel.closest('tr').dataset.rid,v=sel.value;_sfcSerial('m|'+rid,{},()=>_sfcSaveRows([{rid,qty:_sfcRowOf(rid).line?.qty??null,reason:v}]));}
+function _sfcVisibleInputs(){return [...document.querySelectorAll('#sfc-grid tr[data-rid] .sfc-q:not(.sfc-qa)')].filter(i=>i.closest('tr').style.display!=='none'&&!i.disabled);}
 function _sfcKey(e,inp){
   if(!['Enter','ArrowDown','ArrowUp'].includes(e.key)) return;
   e.preventDefault();
@@ -3715,7 +3766,8 @@ function _sfcSharedKey(e,inp){
   inp.dispatchEvent(new Event('change'));
   setTimeout(()=>{const el=sku&&document.querySelector('#sfc-body tr[data-sku="'+CSS.escape(sku)+'"] .sfc-q');if(el){el.focus();el.select();}},0);
 }
-async function _sfcSharedSave(sku,val,inp){
+function _sfcSharedSave(sku,val,inp){return _sfcSerial('s|'+sku,_sfcParse(val),()=>_sfcSharedSaveDo(sku,val,inp));}
+async function _sfcSharedSaveDo(sku,val,inp){
   const S=_sfcState(),q=_sfcParse(val);
   if(Number.isNaN(q)){inp?.setAttribute('aria-invalid','true');return _sfcFlash('ยอดต้องเป็นตัวเลขไม่ติดลบ',true);}
   const r=S.sd.rows.find(x=>x.sku===sku);
@@ -3784,6 +3836,132 @@ async function _sfcProgress(){
     <div class="tw sfc-tw"><table class="sfc-t"><thead><tr><th>ผู้กรอก</th><th>แผนก</th><th>ฝั่ง</th><th class="r">ลูกค้า/เครือ</th><th class="r">ร่าง</th><th class="r">ส่งแล้ว</th><th class="r">อนุมัติ</th><th class="r">แก้หลังล็อก</th><th>แก้ล่าสุด</th></tr></thead>
     <tbody>${d.rows.map(r=>`<tr><td>${esc(r.name||r.uid)}</td><td>${esc(r.department||'')}</td><td>${r.role_src==='planner'?'Planner':'Sales'}</td><td class="r">${r.units}</td>
       <td class="r ${r.draft?'bad':''}">${r.draft}</td><td class="r">${r.submitted}</td><td class="r">${r.approved}</td><td class="r">${r.changed_after_lock||''}</td><td>${esc((r.last_at||'').slice(0,16).replace('T',' '))}</td></tr>`).join('')||'<tr><td colspan="9" class="sfc-empty sm">ยังไม่มีใครกรอก Forecast ของเดือนนี้</td></tr>'}</tbody></table></div></div>`;
+}
+
+// ── นำเข้าไฟล์ forecast ของลูกค้า / ห้าง ───────────────────────────────────────────────────────
+function _sfcImportPick(){
+  const inp=document.createElement('input');
+  inp.type='file';inp.accept='.xlsx,.xls,.csv';
+  inp.onchange=()=>{const f=inp.files?.[0];if(f)_sfcImportRead(f);};
+  inp.click();
+}
+async function _sfcImportRead(file){
+  const S=_sfcState();
+  try{
+    await ensureXLSX();
+    const buf=await file.arrayBuffer();
+    const wb=XLSX.read(new Uint8Array(buf),{type:'array'});
+    const sheets={};
+    wb.SheetNames.forEach(n=>{sheets[n]=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false,defval:''});});
+    const map=await _sfcApi('/item-map?key='+encodeURIComponent(S.ud.unit.plan_key));
+    S.imp={file:file.name,sheets,sheet:wb.SheetNames[0],map:Object.fromEntries(map.rows.map(r=>[r.ext_code,r])),edit:{}};
+    _sfcImportGuess();
+    _sfcImportDlg();
+  }catch(e){_sfcFlash('อ่านไฟล์ไม่สำเร็จ: '+e.message,true);}
+}
+// เดาแถวหัวตาราง (แถวแรกที่มีข้อความ ≥2 ช่อง) และคอลัมน์จากชื่อหัว
+function _sfcImportGuess(){
+  const I=_sfcState().imp,rows=I.sheets[I.sheet]||[];
+  I.hdr=Math.max(0,rows.findIndex(r=>r.filter(c=>String(c).trim()).length>=2));
+  const h=(rows[I.hdr]||[]).map(c=>String(c).toLowerCase());
+  const find=re=>h.findIndex(c=>re.test(c));
+  I.cCode=find(/รหัส|code|article|item|sku|barcode/);
+  I.cQty=find(/forecast|จำนวน|ยอด|qty|quantity|order/);
+  I.cName=find(/ชื่อ|name|desc|รายการ/);
+  if(I.cCode<0) I.cCode=0;
+  if(I.cQty<0) I.cQty=h.length>1?h.length-1:0;
+}
+// รวมยอดต่อรหัสในไฟล์ (ไฟล์รายสาขา = รวมทั้งเครือ)
+function _sfcImportAgg(){
+  const S=_sfcState(),I=S.imp,rows=(I.sheets[I.sheet]||[]).slice(I.hdr+1);
+  const agg=new Map();
+  for(const r of rows){
+    const code=String(r[I.cCode]??'').trim();
+    const q=Number(String(r[I.cQty]??'').replace(/[,\s]/g,''));
+    if(!code||!Number.isFinite(q)||q===0) continue;
+    const a=agg.get(code)||agg.set(code,{code,name:I.cName>=0?String(r[I.cName]??'').trim():'',qty:0}).get(code);
+    a.qty+=q;
+  }
+  const bySku=new Map(S.ud.rows.filter(r=>r.kind==='base').map(r=>[r.sku,r]));
+  return [...agg.values()].map(a=>{
+    const e=I.edit[a.code],m=I.map[a.code];
+    const sku=e?.sku??m?.sku??(bySku.has(a.code)?a.code:'');
+    const factor=Number(e?.factor??m?.factor??1)||1;
+    const row=bySku.get(sku);
+    return {...a,sku,factor,final:Math.round(a.qty*factor*100)/100,row,cur:row?.line?.qty??null,saved:!!m};
+  });
+}
+function _sfcImportDlg(){
+  const S=_sfcState(),I=S.imp,rows=I.sheets[I.sheet]||[],h=rows[I.hdr]||[];
+  const items=_sfcImportAgg(),ok=items.filter(x=>x.sku),miss=items.length-ok.length;
+  const opt=(sel)=>h.map((c,i)=>`<option value="${i}" ${i===sel?'selected':''}>${esc(String(c||'คอลัมน์ '+(i+1)).slice(0,30))}</option>`).join('');
+  openMod(`<div class="sfc-imp"><h3>นำเข้า forecast จากไฟล์ · ${esc(S.ud.unit.name)}</h3>
+    <p class="sub">${esc(I.file)} · ยอดในไฟล์รวมต่อรหัส (ไฟล์รายสาขาจะรวมเป็นยอดทั้งเครือ) · การจับคู่รหัสจะถูกจำไว้ใช้เดือนถัดไป</p>
+    <div class="sfc-imp-cfg">
+      <label>ชีต <select onchange="_sfcState().imp.sheet=this.value;_sfcState().imp.edit={};_sfcImportGuess();_sfcImportDlg()">${Object.keys(I.sheets).map(n=>`<option ${n===I.sheet?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
+      <label>แถวหัวตาราง <input type="number" min="1" value="${I.hdr+1}" style="width:64px" onchange="_sfcState().imp.hdr=Math.max(0,(+this.value||1)-1);_sfcImportDlg()"></label>
+      <label>รหัสสินค้า <select onchange="_sfcState().imp.cCode=+this.value;_sfcImportDlg()">${opt(I.cCode)}</select></label>
+      <label>จำนวน <select onchange="_sfcState().imp.cQty=+this.value;_sfcImportDlg()">${opt(I.cQty)}</select></label>
+      <label>ชื่อ (ช่วยจับคู่) <select onchange="_sfcState().imp.cName=+this.value;_sfcImportDlg()"><option value="-1">—</option>${opt(I.cName)}</select></label>
+    </div>
+    <datalist id="sfc-imp-skus">${S.ud.rows.filter(r=>r.kind==='base').map(r=>`<option value="${esc(r.sku)}">${esc(r.name||'')}</option>`).join('')}</datalist>
+    <div class="tw sfc-tw" style="max-height:52vh"><table class="sfc-t"><thead><tr><th>รหัสในไฟล์</th><th>ชื่อในไฟล์</th><th class="r">จำนวนในไฟล์</th><th>SKU ของเรา</th><th class="r" title="จำนวนในไฟล์ × ตัวคูณ = หน่วยของเรา เช่น ไฟล์นับชิ้น เรานับแพ็ค 12 ชิ้น → 0.0833">ตัวคูณ</th><th class="r">ยอดที่จะใส่</th><th class="r">ยอดเดิม</th></tr></thead>
+    <tbody>${items.map(x=>`<tr class="${x.sku?'':'need'}"><td>${esc(x.code)}</td><td class="p">${esc(x.name)}</td><td class="r">${_sfcN(x.qty)}</td>
+      <td><input class="sfc-in sm" list="sfc-imp-skus" value="${esc(x.sku)}" placeholder="รหัส SKU" style="width:120px" onchange="(_sfcState().imp.edit[${esc(JSON.stringify(x.code))}]||=( {} )).sku=this.value.trim();_sfcImportDlg()" aria-label="SKU ของ ${esc(x.code)}">
+        <div class="sub">${x.row?esc(x.row.name||''):x.sku?'ไม่อยู่ในตาราง (เพิ่มให้เมื่อบันทึก)':''}</div></td>
+      <td class="r"><input class="sfc-in sm" inputmode="decimal" value="${x.factor}" style="width:72px;text-align:right" onchange="(_sfcState().imp.edit[${esc(JSON.stringify(x.code))}]||=( {} )).factor=this.value;_sfcImportDlg()" aria-label="ตัวคูณ ${esc(x.code)}"></td>
+      <td class="r"><b>${x.sku?_sfcN(x.final):'–'}</b></td><td class="r">${_sfcN(x.cur)}</td></tr>`).join('')||'<tr><td colspan="7" class="sfc-empty sm">ไม่พบตัวเลขในคอลัมน์จำนวน · ลองเปลี่ยนแถวหัวตารางหรือคอลัมน์</td></tr>'}</tbody></table></div>
+    <div class="sfc-imp-ft"><span>${ok.length} รหัสพร้อมใส่${miss?` · <span class="warn">${miss} รหัสยังไม่ได้จับคู่ (จะข้าม)</span>`:''}</span>
+      <span class="sfc-grow"></span><button class="btn btn-sm" onclick="closeM()">ยกเลิก</button>
+      <button class="btn btn-sm btn-p" ${ok.length?'':'disabled'} onclick="_sfcImportApply()">ใส่ยอดลงตาราง (${ok.length})</button></div></div>`);
+}
+async function _sfcImportApply(){
+  const S=_sfcState(),I=S.imp,d=S.ud,items=_sfcImportAgg().filter(x=>x.sku);
+  // จำคู่ที่ใหม่/เปลี่ยน (รหัสเดียวกับ SKU และตัวคูณ 1 ไม่ต้องจำ)
+  const mapRows=items.filter(x=>(x.code!==x.sku||x.factor!==1)&&(!I.map[x.code]||I.map[x.code].sku!==x.sku||Number(I.map[x.code].factor)!==x.factor))
+    .map(x=>({ext_code:x.code,sku:x.sku,factor:x.factor,ext_name:x.name||null}));
+  try{
+    if(mapRows.length) await _sfcApi('/item-map','PUT',{key:d.unit.plan_key,rows:mapRows});
+    const bySku=new Map();
+    for(const x of items) bySku.set(x.sku,Math.round(((bySku.get(x.sku)||0)+x.final)*100)/100);
+    const rows=[...bySku].map(([sku,qty])=>{const r=d.rows.find(y=>y.kind==='base'&&y.sku===sku);
+      return {plan_key:d.unit.plan_key,sku,qty,base_avg3:r?.baseline?.avg3??null,base_suggest:r?.baseline?.suggest??null,expect_updated_at:r?.line?.updated_at??null};});
+    const res=await _sfcApi('/lines','PUT',{ym:S.ym,rows});
+    closeM();
+    const errs=res.results.filter(x=>!x.ok);
+    await _sfcLoadUnit();
+    _sfcFlash(`นำเข้าแล้ว ${res.saved} สินค้า${mapRows.length?` · จำการจับคู่ ${mapRows.length} รหัส`:''}${errs.length?` · ไม่สำเร็จ ${errs.length}: ${errs.slice(0,3).map(x=>x.sku+' '+x.error).join(' · ')}`:''}`,!!errs.length);
+  }catch(e){_sfcFlash('นำเข้าไม่สำเร็จ: '+e.message,true);}
+}
+
+// ── ความแม่นยำ: forecast เทียบขายจริง ─────────────────────────────────────────────────────────
+async function _sfcAccuracy(){
+  const S=_sfcState(),body=document.getElementById('sfc-body');
+  if(!S.accYm){const n=new Date();S.accYm=`${n.getMonth()===0?n.getFullYear()-1:n.getFullYear()}-${String(n.getMonth()===0?12:n.getMonth()).padStart(2,'0')}`;}
+  body.innerHTML='<div class="sfc-load">กำลังเทียบกับยอดขายจริง...</div>';
+  try{S.acc=await _sfcApi('/accuracy?ym='+S.accYm);}catch(e){body.innerHTML=_sfcErr(e);return;}
+  _sfcRenderAccuracy();
+}
+function _sfcRenderAccuracy(){
+  const S=_sfcState(),d=S.acc,body=document.getElementById('sfc-body'),pick=S.accBy||'';
+  const pct=v=>v==null?'–':`${v>0?'+':''}${_sfcN(v)}%`;
+  const tone=v=>v==null?'':v>50?'bad':v>25?'warn':'ok';
+  const rows=d.rows.filter(r=>!pick||`${r.by}|${r.role_src}`===pick);
+  body.innerHTML=`<div class="sfc-grid full"><header class="sfc-gh"><div><h2>ความแม่นยำของ Forecast</h2>
+      <div class="sub">เทียบยอดสุดท้ายที่กรอกกับยอดขายจริง (หน่วยของสินค้า) · WAPE = ผลรวมความคลาดเคลื่อน ÷ ยอดจริง ยิ่งต่ำยิ่งแม่น · Bias + = forecast สูงกว่าจริง${d.buckets&&d.buckets<d.of_buckets?` · เดือนนี้ยังไม่จบ: ใช้ ${d.buckets}/${d.of_buckets} ครึ่งสัปดาห์ที่ผ่านไปแล้ว`:''}</div></div>
+      <label class="sfc-month">เดือน <input type="month" value="${S.accYm}" onchange="if(this.value){_sfcState().accYm=this.value;_sfcState().accBy='';_sfcAccuracy()}"></label></header>
+    ${d.note?`<div class="sfc-empty sm">${esc(d.note)}</div>`:!d.rows.length?'<div class="sfc-empty sm">เดือนนี้ไม่มี forecast ที่กรอกไว้</div>':`
+    <div class="tw sfc-tw"><table class="sfc-t"><thead><tr><th>ผู้กรอก</th><th>ฝั่ง</th><th class="r">แถว</th><th class="r">Forecast</th><th class="r">ขายจริง</th>
+      <th class="r" title="รายเดือน">WAPE เดือน</th><th class="r" title="รายครึ่งสัปดาห์ — วัดการแบ่งยอดลงช่วงเวลาด้วย">WAPE ครึ่งสัปดาห์</th><th class="r">Bias</th></tr></thead>
+    <tbody>${d.people.map(p=>{const k=`${p.uid}|${p.role_src}`;return `<tr class="${pick===k?'has':''}" style="cursor:pointer" onclick="_sfcState().accBy=_sfcState().accBy==='${esc(k)}'?'':'${esc(k)}';_sfcRenderAccuracy()">
+      <td>${esc(p.name||p.uid||'–')}</td><td>${p.role_src==='planner'?'Planner':'Sales'}</td><td class="r">${p.lines}</td><td class="r">${_sfcN(p.forecast)}</td><td class="r">${_sfcN(p.actual)}</td>
+      <td class="r"><span class="dv ${tone(p.wape)==='bad'?'bad':''}">${p.wape==null?'–':_sfcN(p.wape)+'%'}</span></td><td class="r">${p.wape_half==null?'–':_sfcN(p.wape_half)+'%'}</td><td class="r">${pct(p.bias)}</td></tr>`;}).join('')}</tbody></table></div>
+    <h3 class="sfc-h3">รายสินค้า${pick?' · '+esc(d.people.find(p=>`${p.uid}|${p.role_src}`===pick)?.name||''):''} <span class="sub">เรียงจากคลาดเคลื่อนมากสุด · กดชื่อผู้กรอกด้านบนเพื่อกรอง</span></h3>
+    <div class="tw sfc-tw"><table class="sfc-t"><thead><tr><th>สินค้า</th><th>ลูกค้า / เครือ</th><th>ผู้กรอก</th><th class="r">Forecast</th><th class="r">ขายจริง</th><th class="r">ต่าง</th><th class="r">%</th></tr></thead>
+    <tbody>${rows.slice(0,300).map(r=>`<tr><td class="p"><div class="nm">${esc(r.name||r.sku)}</div><div class="cd">${esc(r.sku)} · ${esc(r.unit||'')}</div></td><td>${esc(r.unit_name)}</td><td>${esc(r.by_name||'')}</td>
+      <td class="r">${_sfcN(r.forecast)}</td><td class="r">${_sfcN(r.actual)}</td><td class="r">${r.err>0?'+':''}${_sfcN(r.err)}</td>
+      <td class="r"><span class="dv ${r.actual>0&&Math.abs(r.err)/r.actual>0.3?'bad':''}">${r.actual>0?pct(Math.round(r.err/r.actual*100)):'–'}</span></td></tr>`).join('')}</tbody></table></div>
+    ${rows.length>300?`<p class="sfc-hint">แสดง 300 จาก ${rows.length} แถว</p>`:''}`}</div>`;
 }
 
 // ── ประเภทสินค้า ─────────────────────────────────────────────────────────────────────────────

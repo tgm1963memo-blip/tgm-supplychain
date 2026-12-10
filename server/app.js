@@ -391,12 +391,12 @@ function buildApp(db, opts = {}) {
   // Sales Forecast ใหม่ (2026-12-10) — รายเดือน → ครึ่งสัปดาห์, corporate → สาขา, สิทธิ์ตามลูกค้าที่เห็น (routes/salesForecast.js)
   // ไม่ใช้ service_readonly (WMSAPI) — เขียนได้เฉพาะฝ่ายขาย/วางแผนตามกติกาใน route
   app.use('/api/fc', authed, require('./routes/salesForecast')(db));
+  // ตาราง forecasts เดิม: อ่านอย่างเดียว (หน้าเว็บเลิกใช้ 2026-12-10, production มี 0 แถว) — ข้อมูลจริงอยู่ที่ /api/fc
   app.use('/api/forecasts', authed, makeCrudRouter(db, 'forecasts', {
     pk: 'id',
-    idPrefix: 'FC',
     fields: ['id', 'created_by', 'slm_id', 'sku', 'cust_code', 'qty', 'deliv_date', 'note',
       'is_approved', 'approved_by', 'approved_at', 'edited_by'],
-    writeRoles: MASTER_DATA_ROLES,
+    readOnly: true,
   }));
 
   app.use('/api/po_plans', authed, makeCrudRouter(db, 'po_plans', {

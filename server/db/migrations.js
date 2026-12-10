@@ -1286,6 +1286,9 @@ function runForecastMigrations(db) {
     CREATE TABLE IF NOT EXISTS fc_holidays (d TEXT PRIMARY KEY, label TEXT, updated_by TEXT);
     CREATE TABLE IF NOT EXISTS fc_settings (key TEXT PRIMARY KEY, value TEXT, updated_by TEXT,
       updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')));
+    -- จับคู่รหัสสินค้าในไฟล์ forecast ที่ลูกค้า/ห้างส่งมา → SKU ของเรา (ต่อเครือหรือต่อลูกค้า) · factor = คูณจำนวนในไฟล์ให้เป็นหน่วยของเรา
+    CREATE TABLE IF NOT EXISTS fc_item_map (map_key TEXT NOT NULL, ext_code TEXT NOT NULL, sku TEXT NOT NULL, factor REAL NOT NULL DEFAULT 1 CHECK (factor > 0),
+      ext_name TEXT, set_by TEXT, updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')), PRIMARY KEY (map_key, ext_code));
     DROP VIEW IF EXISTS v_fc_final;
     CREATE VIEW v_fc_final AS
       SELECT l.id AS line_id, l.ym, a.bucket, a.date_from, a.date_to, l.sku, l.plan_key, l.corporate,
