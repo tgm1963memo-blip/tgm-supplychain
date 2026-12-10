@@ -388,6 +388,9 @@ function buildApp(db, opts = {}) {
   // (read) is untouched by this — this does NOT affect anyone viewing stock/forecasts/etc., only
   // who can create/edit/delete them. Restricted writes to MASTER_DATA_ROLES, same convention already
   // used by customer_profiles/salesmen_profiles/consi_bom_master/sku_settings above.
+  // Sales Forecast ใหม่ (2026-12-10) — รายเดือน → ครึ่งสัปดาห์, corporate → สาขา, สิทธิ์ตามลูกค้าที่เห็น (routes/salesForecast.js)
+  // ไม่ใช้ service_readonly (WMSAPI) — เขียนได้เฉพาะฝ่ายขาย/วางแผนตามกติกาใน route
+  app.use('/api/fc', authed, require('./routes/salesForecast')(db));
   app.use('/api/forecasts', authed, makeCrudRouter(db, 'forecasts', {
     pk: 'id',
     idPrefix: 'FC',

@@ -1230,6 +1230,75 @@ function runMigrations(db) {
   // ผู้รับผิดชอบรายขั้น — ตั้งต้นว่าง แอดมินกำหนดในแท็บตั้งค่า (ยังไม่ทราบ uid ของพี่หลิน/คุณโอ/RD/บัญชี ณ 2026-11-25)
   const insNpd = db.prepare("INSERT OR IGNORE INTO npd_settings (key, value) VALUES (?, '[]')");
   for (const k of ['lin', 'o', 'rd', 'cost_acct', 'factory_acct']) insNpd.run(k);
+  runForecastMigrations(db);
+}
+
+// Sales Forecast ใหม่ (2026-12-10, แผนที่ผู้ใช้อนุมัติ) — แทนตาราง forecasts เดิม (production มี 0 แถว)
+//   หน่วยวางแผน (plan_key): 'C:<ชื่อเครือ>' = corporate แล้วกระจายลงสาขา · 'K:<รหัสลูกค้า>' = รายลูกค้า · 'T:' = ยอดรวม (planner)
+//   role_src: 'sales' | 'planner' · สินค้าร่วม (fc_sku_class.class='shared' หรือยังไม่จัด) ใช้ยอด planner เป็นยอดสุดท้าย
+//   ยอดที่ sales กรอกให้สินค้าร่วมเก็บไว้ให้ planner ดูรายละเอียดเท่านั้น · แถวโปร (kind='promo') นับเพิ่มเสมอ
+//   qty = หน่วยของสินค้า (products.unit = หน่วยสต็อก = qty_base ในประวัติขาย)
+function runForecastMigrations(db) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS fc_periods (
+      ym TEXT PRIMARY KEY, status TEXT NOT NULL DEFAULT 'open', submit_deadline TEXT,
+      locked_by TEXT, locked_at TEXT, updated_by TEXT, updated_at TEXT
+    );
+    CREATE TABLE IF NOT EXISTS fc_sku_class (
+      sku TEXT PRIMARY KEY, class TEXT NOT NULL CHECK (class IN ('mt_specific','cust_specific','shared')),
+      plan_key TEXT, top_share REAL, source TEXT NOT NULL DEFAULT 'auto', set_by TEXT,
+      updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+    );
+    CREATE TABLE IF NOT EXISTS fc_lines (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      ym TEXT NOT NULL, plan_key TEXT NOT NULL, level TEXT NOT NULL CHECK (level IN ('corporate','customer','total')),
+      corporate TEXT, cust_code TEXT, sku TEXT NOT NULL, unit TEXT,
+      qty REAL NOT NULL CHECK (qty >= 0), kind TEXT NOT NULL DEFAULT 'base' CHECK (kind IN ('base','promo')),
+      promo_ref TEXT NOT NULL DEFAULT '', promo_from TEXT, promo_to TEXT,
+      role_src TEXT NOT NULL CHECK (role_src IN ('sales','planner')), slm_code TEXT,
+      status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','submitted','approved')),
+      reason TEXT, note TEXT, changed_after_lock INTEGER NOT NULL DEFAULT 0,
+      base_avg3 REAL, base_suggest REAL,
+      created_by TEXT, updated_by TEXT, approved_by TEXT, approved_at TEXT,
+      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+      updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+      UNIQUE (ym, plan_key, sku, kind, promo_ref, role_src)
+    );
+    CREATE INDEX IF NOT EXISTS idx_fc_lines_ym_sku ON fc_lines(ym, sku);
+    CREATE INDEX IF NOT EXISTS idx_fc_lines_ym_key ON fc_lines(ym, plan_key);
+    CREATE TABLE IF NOT EXISTS fc_alloc (
+      line_id INTEGER NOT NULL REFERENCES fc_lines(id) ON DELETE CASCADE,
+      bucket TEXT NOT NULL, date_from TEXT NOT NULL, date_to TEXT NOT NULL,
+      qty REAL NOT NULL DEFAULT 0, is_manual INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (line_id, bucket)
+    );
+    CREATE TABLE IF NOT EXISTS fc_branch_split (
+      line_id INTEGER NOT NULL REFERENCES fc_lines(id) ON DELETE CASCADE,
+      cust_code TEXT NOT NULL, share REAL NOT NULL, is_manual INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (line_id, cust_code)
+    );
+    CREATE TABLE IF NOT EXISTS fc_line_history (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, line_id INTEGER NOT NULL, ym TEXT, plan_key TEXT, sku TEXT,
+      action TEXT NOT NULL, from_qty REAL, to_qty REAL, detail TEXT, by_uid TEXT,
+      at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_fc_hist_line ON fc_line_history(line_id, id);
+    CREATE TABLE IF NOT EXISTS fc_holidays (d TEXT PRIMARY KEY, label TEXT, updated_by TEXT);
+    CREATE TABLE IF NOT EXISTS fc_settings (key TEXT PRIMARY KEY, value TEXT, updated_by TEXT,
+      updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')));
+    DROP VIEW IF EXISTS v_fc_final;
+    CREATE VIEW v_fc_final AS
+      SELECT l.id AS line_id, l.ym, a.bucket, a.date_from, a.date_to, l.sku, l.plan_key, l.corporate,
+             COALESCE(b.cust_code, l.cust_code) AS cust_code, l.kind, l.role_src, l.status,
+             a.qty * COALESCE(b.share, 1) AS qty
+      FROM fc_lines l
+      JOIN fc_alloc a ON a.line_id = l.id
+      LEFT JOIN fc_branch_split b ON b.line_id = l.id
+      LEFT JOIN fc_sku_class c ON c.sku = l.sku
+      WHERE l.kind = 'promo'
+         OR (l.role_src = 'planner' AND COALESCE(c.class, 'shared') = 'shared')
+         OR (l.role_src = 'sales' AND COALESCE(c.class, 'shared') <> 'shared');
+  `);
 }
 
 module.exports = { runMigrations, columnExists, addColumnIfMissing };
