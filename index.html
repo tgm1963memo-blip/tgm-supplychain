@@ -1645,40 +1645,6 @@ const SB = {
     return result;
   },
 
-  // ──────────────────────────────
-  // FORECASTS
-  // ──────────────────────────────
-  // เติม pagination (2026-09-11 perf fix — เหตุผลเดียวกับ getStock/getPOPlans ด้านบน)
-  async getForecasts(slmId = null, opts = {}) {
-    const pageSize = 20000;
-    let from = 0, data = [];
-    while (true) {
-      let q = getSupabaseClient()
-        .from('forecasts')
-        .select('id,created_by,slm_id,sku,cust_code,qty,deliv_date,note,is_approved,approved_by,edited_by,created_at')
-        .order('created_at', { ascending: false })
-        .range(from, from + pageSize - 1);
-      if (slmId) q = q.eq('slm_id', slmId);
-      const { data: page } = await q;
-      data = data.concat(page || []);
-      if (!page || page.length < pageSize) break;
-      from += pageSize;
-    }
-    const rows = data.map(f => ({
-      id:        f.id,
-      by:        f.slm_id || f.created_by,
-      sku:       f.sku,
-      custCode:  f.cust_code,
-      qty:       f.qty,
-      delivDate: f.deliv_date,
-      note:      f.note,
-      approved:  f.is_approved,
-      edited_by: f.edited_by,
-      ts:        new Date(f.created_at).getTime(),
-    }));
-    return _filterTgmSkuRows(rows, opts);
-  },
-
   async getCustomers(opts = {}) {
     const PAGE = 20000; // server caps at 20000/request — fetch all customers in 1 round trip
     let from = 0;
@@ -2015,68 +1981,6 @@ const SB = {
       ordersWithoutLine: ordersWithoutLine.length,
       warnings,
     };
-  },
-
-  async addForecast(fc) {
-    return sbThrow(getSupabaseClient().from('forecasts').insert({
-      id:          fc.id,
-      created_by:  CURRENT_USER?.uid,
-      slm_id:      fc.by || CURRENT_USER?.slm_id,
-      sku:         fc.sku,
-      cust_code:   fc.custCode || null,
-      qty:         fc.qty,
-      deliv_date:  fc.delivDate || null,
-      note:        fc.note || null,
-      edited_by:   CURRENT_USER?.uid,
-    }), 'addForecast');
-  },
-
-  async addForecasts(fcList) {
-    const rows = fcList.map(fc => ({
-      id:         fc.id,
-      created_by: CURRENT_USER?.uid,
-      slm_id:     fc.by || CURRENT_USER?.slm_id,
-      sku:        fc.sku,
-      cust_code:  fc.custCode || null,
-      qty:        fc.qty,
-      deliv_date: fc.delivDate || null,
-      note:       fc.note || null,
-      edited_by:  CURRENT_USER?.uid,
-    }));
-    try {
-      await sbThrow(getSupabaseClient().from('forecasts').insert(rows), 'addForecasts');
-      return true;
-    } catch (e) {
-      console.warn('addForecasts Supabase:', e.message || e);
-      return false;
-    }
-  },
-
-  async deleteForecastsByMonth(ym, custCode) {
-    // ym = 'YYYY-MM', custCode = null หมายถึงทุกลูกค้า
-    let q = getSupabaseClient().from('forecasts')
-      .delete()
-      .gte('deliv_date', `${ym}-01`)
-      .lte('deliv_date', `${ym}-31`);
-    if (custCode) q = q.eq('cust_code', custCode);
-    return sbThrow(q, 'deleteForecastsByMonth');
-  },
-
-  async deleteForecastsByDay(date, custCode) {
-    // date = 'YYYY-MM-DD', custCode = null หมายถึงทุกลูกค้า
-    let q = getSupabaseClient().from('forecasts')
-      .delete()
-      .eq('deliv_date', date);
-    if (custCode) q = q.eq('cust_code', custCode);
-    return sbThrow(q, 'deleteForecastsByDay');
-  },
-
-  async approveForecast(id) {
-    return sbThrow(getSupabaseClient().from('forecasts').update({
-      is_approved: true,
-      approved_by: CURRENT_USER?.uid,
-      approved_at: new Date().toISOString(),
-    }).eq('id', id), 'approveForecast');
   },
 
   // ──────────────────────────────
@@ -2806,22 +2710,6 @@ const SB = {
     return { unsubscribe() { clearInterval(timer); } };
   },
 
-  subscribeForecasts(cb) {
-    let lastSeenTs = new Date().toISOString();
-    const timer = setInterval(async () => {
-      try {
-        const { data, error } = await getSupabaseClient().from('forecasts').select('*').gt('created_at', lastSeenTs).order('created_at');
-        if (error) throw error;
-        const rows = data || [];
-        if (rows.length) {
-          lastSeenTs = rows[rows.length - 1].created_at;
-          rows.forEach(r => cb({ eventType: 'INSERT', new: r, old: null }));
-        }
-      } catch (e) { console.warn('subscribeForecasts poll:', e.message || e); }
-    }, 20000);
-    return { unsubscribe() { clearInterval(timer); } };
-  },
-
   subscribeBookings(cb) {
     return getSupabaseClient().channel('bookings-rt')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings' }, cb)
@@ -3059,12 +2947,10 @@ function mergeById(remote=[], local=[], idKey='id') {
   const ids = new Set((remote||[]).map(item => item?.[idKey]));
   return [...(remote||[]), ...(local||[]).filter(item => item && !ids.has(item[idKey]))];
 }
-function mergeForecasts(remote, local, opts = {}) { return _filterTgmSkuRows(mergeById(remote, local, 'id'), opts); }
 function mergePOPlans(remote, local, opts = {}) { return _filterTgmSkuRows(mergeById(remote, local, 'id'), opts); }
 function mergeProdOrders(remote, local, opts = {}) { return _filterTgmSkuRows(mergeById(remote, local, 'id'), opts); }
 function mergeBookings(remote, local, opts = {}) { return _filterTgmSkuRows(mergeById(remote, local, 'id'), opts); }
 
-function useForecastRows() { return mergeForecasts(window._sbForecasts||[], DB.get('forecasts')||[]); }
 function usePORows() { return mergePOPlans(window._poMerged||[], DB.get('po_log')||[]); }
 function useProdOrders() { return mergeProdOrders(window._prodOrders||[], DB.get('prod_orders')||[]); }
 function useBookings() { return mergeBookings(window._sbBookings||[], DB.get('bookings')||[]).map(normalizeBookingRow); }
@@ -3106,17 +2992,6 @@ async function migrateFromLocalStorage() {
 
   console.log('[Migration] ตรวจสอบ localStorage...');
 
-  // ย้าย forecasts
-  const fcRaw = localStorage.getItem('tgm3_forecasts');
-  if (fcRaw) {
-    try {
-      const fc = JSON.parse(fcRaw);
-      if (fc.length > 0) {
-        await SB.addForecasts(fc);
-        console.log(`[Migration] ✓ ย้าย ${fc.length} forecasts`);
-      }
-    } catch (e) { console.error('[Migration] forecast error:', e); }
-  }
 
   // ย้าย po_log
   const poRaw = localStorage.getItem('tgm3_po_log');
@@ -3250,27 +3125,6 @@ async function doLogin() {
           toast(`📦 จองสินค้าใหม่: ${r.sku} ${r.qty_requested} กก.`);
         }
       });
-      // แจ้งเตือน planner เมื่อมี forecast ใหม่
-      const PLANNING_ROLES=['planning','planning_manager','planning_officer','planning_worker','manager','admin','superadmin'];
-      if (PLANNING_ROLES.includes(CURRENT_USER?.role)) {
-        SB.subscribeForecasts(payload => {
-          if (payload.eventType === 'INSERT') {
-            const f = payload.new;
-            toast(`📝 Forecast ใหม่: ${f.sku} ${Math.round(f.qty||0)} กก. (by ${f.by||f.sales_id||'?'})`);
-            // เพิ่ม dot แจ้งเตือนที่เมนู forecast
-            setTimeout(() => {
-              const ni = document.getElementById('ni-forecast');
-              if (ni && !ni.querySelector('.notif-dot')) {
-                const dot = document.createElement('span');
-                dot.className = 'notif-dot';
-                dot.style.cssText = 'position:absolute;top:3px;right:3px;width:7px;height:7px;background:var(--R);border-radius:50%';
-                ni.style.position = 'relative';
-                ni.appendChild(dot);
-              }
-            }, 100);
-          }
-        });
-      }
       // Express sync tables — debounce 45s: a full import cycle (products+customers+stock+
       // sales+refreshSalesRollups) takes 20-30s+ end to end, so a shorter window lets one
       // cycle's burst of change events re-arm the timer and force 2-3 full dashboard reloads
@@ -3401,9 +3255,6 @@ function audit(action, target, detail) {
   SB.audit(action, target, detail).catch(console.error);
 }
 
-// ════════════════════════════════════════════════
-// pgForecast() — ตารางแผนรายสัปดาห์ + รายการ + เอกสาร
-// ════════════════════════════════════════════════
 // ════════ Sales Forecast ใหม่ (2026-12-10, แผนที่ผู้ใช้อนุมัติ) — server: server/routes/salesForecast.js ════════
 // กรอกรายเดือน → ระบบแบ่งครึ่งสัปดาห์ จ.–พ. / พฤ.–อา. ตามวันที่ลูกค้ารับของจริง → แก้เองรายช่องได้
 // sales ห้าง = สินค้าเฉพาะห้าง + โปร · sales ร้านค้า = สินค้าเฉพาะลูกค้า · planner = สินค้าร่วม (ยอดสุดท้าย)
@@ -4004,891 +3855,40 @@ async function _sfcPeriodSave(){
   closeM();pgSalesFc();
 }
 
-async function pgForecast() {
-  const isAll = !isSales();
-  const ct = document.getElementById('ct');
-  const tab = window._fcTab || 'grid';
-  const now = new Date();
-  const curYm = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
-  if(!window._fcMonth) window._fcMonth = curYm;
-  const selMonth = window._fcMonth;
-  const selCust  = window._fcCust || '';
-  ct.innerHTML = '<div style="padding:40px;text-align:center;color:var(--TX3)">กำลังโหลด...</div>';
-  const slmFilter = isAll ? null : (CURRENT_USER?.slm_id || UID);
-  let fcAll=[], products=[], poRows=[], bookingRows=[], prodRows=[];
-  const fcLoads=await Promise.allSettled([
-    SB.getForecasts(slmFilter),
-    CACHE.get('products',()=>SB.getProducts()),
-    CACHE.get('sales_hist_2y_v2',()=>loadDashboardSalesHist()),
-    // po_plans/bookings (renamed 2026-09 from fc_po_links/fc_booking_links) — same fetcher functions
-    // CACHE.warmCommon() already prefetches at login under these exact key names, so this now reuses
-    // that warm cache for free on the common path instead of re-fetching under a different key.
-    CACHE.get('po_plans',()=>SB.getPOPlans()),
-    CACHE.get('bookings',()=>SB.getBookings()),
-    CACHE.get('fc_prod_links',()=>SB.getProdOrders())
-  ]);
-  const localFc = DB.get('forecasts')||[];
-  const localPo = DB.get('po_log')||[];
-  const localBk = DB.get('bookings')||[];
-  const localProd = DB.get('prod_orders')||[];
-  fcAll=fcLoads[0].status==='fulfilled' ? mergeForecasts(fcLoads[0].value||[], localFc) : localFc;
-  products=fcLoads[1].status==='fulfilled' ? (fcLoads[1].value||[]) : [];
-  poRows=fcLoads[3]?.status==='fulfilled' ? mergePOPlans(fcLoads[3].value||[], localPo) : (window._poMerged||localPo);
-  bookingRows=fcLoads[4]?.status==='fulfilled' ? mergeBookings(fcLoads[4].value||[], localBk) : localBk;
-  prodRows=fcLoads[5]?.status==='fulfilled' ? mergeProdOrders(fcLoads[5].value||[], localProd) : (window._prodOrders||localProd);
-  if(fcLoads[2].status==='rejected') console.warn('forecast sales history:',fcLoads[2].reason?.message||fcLoads[2].reason);
-  const SKUS = typeof getSkusMerged==='function'?getSkusMerged():SKUS_MASTER;
-  const skuMap = Object.fromEntries([...SKUS.map(s=>[s.code,{name:s.name,lead_time:s.lt||7}]),...products.map(p=>[p.code,p])]);
-  const extraCodes = await ensureExtraCustCodes();
-  const custRows = allCustomerRows(extraCodes);
-  const custMap  = Object.fromEntries(custRows.map(c=>[c.c,c.n]));
-  fcAll.forEach(f=>{f.skuName=skuMap[f.sku]?.name||f.sku;f.leadTime=skuMap[f.sku]?.lead_time||7;f.custName=custMap[f.custCode]||f.custCode||'';});
-  window._fcListCache = fcAll;
-  window._sbForecasts = fcAll;
-  window._sbPOPlans = poRows;
-  window._prodOrders = prodRows;
-  window._poMerged = poRows;
-  window._fcLinkCache = { po: poRows, bookings: bookingRows, prod: prodRows };
-  const custSet=custRows.map(c=>({code:c.c,name:c.n||c.c})).sort((a,b)=>a.code.localeCompare(b.code,'th'));
-  const tBtn=(id,lbl)=>`<button class="btn btn-sm" onclick="window._fcTab='${id}';pgForecast()" style="${tab===id?'background:var(--N);color:#fff;border-color:var(--N);font-weight:600':''}">${lbl}</button>`;
-  ct.innerHTML=`
-  <div class="frow" style="gap:6px;flex-wrap:wrap;margin-bottom:10px;align-items:center">
-    ${tBtn('grid','ตารางแผน')}${tBtn('summary','สรุปรับของ')}${tBtn('entry','นำเข้าตาราง')}${tBtn('list','รายการ')}${tBtn('doc','เอกสารลูกค้า')}
-    <div style="width:1px;background:var(--BD);align-self:stretch;margin:0 2px"></div>
-    <select onchange="window._fcTpl=this.value;pgForecast()" style="padding:5px 10px;border:1px solid var(--BD);border-radius:7px;font-size:13px;height:34px">
-      <option value="day" ${(window._fcTpl||'week')==='day'?'selected':''}>Template: วัน</option>
-      <option value="week" ${(window._fcTpl||'week')==='week'?'selected':''}>Template: สัปดาห์</option>
-      <option value="month" ${(window._fcTpl||'week')==='month'?'selected':''}>Template: เดือน</option>
-      <option value="cust" ${(window._fcTpl||'week')==='cust'?'selected':''}>Template: ลูกค้า</option>
-    </select>
-    <input type="month" value="${selMonth}" onchange="window._fcMonth=this.value;pgForecast()" style="padding:5px 10px;border:1px solid var(--BD);border-radius:7px;font-size:13px;height:34px">
-    ${(window._fcTpl||'week')==='cust'?`<input type="date" value="${window._fcDay||(selMonth+'-01')}" onchange="window._fcDay=this.value;pgForecast()" style="padding:5px 10px;border:1px solid var(--BD);border-radius:7px;font-size:13px;height:34px">`:``}
-    <select onchange="window._fcCust=this.value;pgForecast()" style="padding:5px 10px;border:1px solid var(--BD);border-radius:7px;font-size:13px;min-width:180px;height:34px;${(window._fcTpl||'week')==='cust'?'display:none':''}">
-      <option value="">— ลูกค้า (ทั้งหมด) —</option>
-      ${custSet.map(c=>`<option value="${esc(c.code)}" ${selCust===c.code?'selected':''}>${esc(c.name||c.code)}</option>`).join('')}
-    </select>
-    <div style="margin-left:auto;display:flex;gap:6px">
-      <button class="btn btn-sm" onclick="fcCopyLastMonth()" title="คัดลอก Forecast จากเดือนที่แล้วมาเป็นค่าตั้งต้น">📋 Copy เดือนที่แล้ว</button>
-      <button class="btn btn-sm btn-p" onclick="showFcModal()">+ เพิ่ม</button>
-      <button class="btn btn-sm btn-g" onclick="expFC()">Export Excel</button>
-    </div>
-  </div>
-  <div id="fc-tab-body"></div>`;
-  if(tab==='grid')      _renderFcGrid(fcAll,SKUS,skuMap,selMonth,selCust,custMap);
-  else if(tab==='summary') _renderFcSummary(fcAll,selMonth,selCust);
-  else if(tab==='entry') _renderFcEntry(SKUS,skuMap,selMonth,selCust,custMap);
-  else if(tab==='list') _renderFcList(fcAll,isAll,selMonth,selCust);
-  else                  _renderFcDoc(fcAll,SKUS,skuMap,selMonth,selCust,custMap);
+// ── ยอดสุดท้าย (v_fc_final) ให้หน้าอื่นใช้ ─────────────────────────────────────────────────────
+const _fcYm=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+async function _fcFinalLoad(){
+  const n=new Date();
+  const r=await _sfcApi(`/final?from=${_fcYm(n)}&to=${_fcYm(new Date(n.getFullYear(),n.getMonth()+3,1))}`);
+  return (r.rows||[]).map(x=>({...x,_today:r.today}));
 }
-
-// ── Copy Forecast จากเดือนที่แล้ว ─────────────────────────────────────────
-async function fcCopyLastMonth(){
-  const curYm = window._fcMonth || new Date().toISOString().slice(0,7);
-  const [y,m] = curYm.split('-').map(Number);
-  const prevY = m===1?y-1:y;
-  const prevM = m===1?12:m-1;
-  const prevYm = `${prevY}-${String(prevM).padStart(2,'0')}`;
-
-  if(!confirm(`คัดลอก Forecast จากเดือน ${prevYm} มายัง ${curYm}?\n(จะข้ามรายการที่มีอยู่แล้วในเดือนนี้)`)) return;
-
-  const allFc = window._fcListCache || DB.get('forecasts') || [];
-  const prevFc = allFc.filter(f => (f.ym||f.delivDate||'').startsWith(prevYm));
-  const thisFc = allFc.filter(f => (f.ym||f.delivDate||'').startsWith(curYm));
-  const existKeys = new Set(thisFc.map(f => `${f.sku}|${f.custCode||''}`));
-
-  if(!prevFc.length){ toast('ไม่มีข้อมูล Forecast ในเดือน ' + prevYm); return; }
-
-  const copies = prevFc
-    .filter(f => !existKeys.has(`${f.sku}|${f.custCode||''}`))
-    .map(f => ({
-      ...f,
-      id: undefined, // ให้ระบบสร้าง ID ใหม่
-      ym: curYm,
-      delivDate: f.delivDate ? f.delivDate.replace(prevYm, curYm) : null,
-      approved: false,
-      by: UID,
-      ts: Date.now(),
-      note: `[Copy จาก ${prevYm}] ${f.note||''}`.trim(),
-    }));
-
-  if(!copies.length){ toast(`ทุก SKU มีข้อมูลเดือน ${curYm} แล้ว — ไม่มีอะไรต้อง copy`); return; }
-
-  // บันทึก local ก่อน แล้วลอง sync Supabase
-  const saved = [...(DB.get('forecasts')||[]), ...copies];
-  DB.set('forecasts', saved);
-  CACHE.clear('forecasts');
-
-  let synced = 0;
-  try {
-    for(const fc of copies){
-      await SB.saveForecast(fc);
-      synced++;
-    }
-  } catch(e){ console.warn('Copy forecast sync error:', e.message); }
-
-  toast(`📋 Copy สำเร็จ ${copies.length} รายการ${synced<copies.length?' (บางรายการบันทึก offline)':''}`);
-  pgForecast();
+// ผลรวมราย SKU ตั้งแต่วันนี้ถึงสิ้นเดือน ym · ครึ่งสัปดาห์ที่คร่อมวันนี้คิดเฉพาะวันที่เหลือ
+function _fcFinalBySku(rows,ym){
+  const today=rows[0]?._today||new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Bangkok'});
+  const [y,m]=String(ym).split('-').map(Number);
+  const end=`${ym}-${String(new Date(y,m,0).getDate()).padStart(2,'0')}`;
+  const days=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5)+1;
+  const out={};
+  for(const r of rows){
+    if(r.date_to<today||r.date_from>end) continue;
+    const a=r.date_from<today?today:r.date_from,b=r.date_to>end?end:r.date_to;
+    out[r.sku]=(out[r.sku]||0)+r.qty*days(a,b)/days(r.date_from,r.date_to);
+  }
+  for(const k in out) out[k]=Math.round(out[k]*100)/100;
+  return out;
 }
-
-function _renderFcAI(){
-  const el = document.getElementById('fc-tab-body');
-  if(!el) return;
-  el.innerHTML = _aiCard('ai-fc-box','AI Forecast Assistant','วิเคราะห์ยอดขายย้อนหลังและแนะนำ Forecast','aiForecast') + `
-  <div class="card" style="margin-top:0">
-    <div class="ch"><div class="ct2" style="font-size:13px;color:var(--TX2)">📊 วิธีใช้งาน AI Forecast</div></div>
-    <ul style="font-size:13px;color:var(--TX2);line-height:2;margin:0;padding-left:18px">
-      <li>กด <strong>🤖 วิเคราะห์ด้วย AI</strong> — AI จะอ่านยอดขายจริง 6 เดือนล่าสุด + Forecast ที่มีอยู่</li>
-      <li>AI จะแนะนำ <strong>5 สินค้าที่ต้องวาง Forecast เร่งด่วน</strong> พร้อมปริมาณแนะนำ</li>
-      <li>แสดงแนวโน้มสินค้า (เพิ่ม/ลด) เพื่อช่วยตัดสินใจปรับ Forecast</li>
-      <li>ตั้งค่า Claude API Key ได้ที่ปุ่ม <strong>⚙️</strong></li>
-    </ul>
-  </div>`;
-}
-
-function _fcNormBooking(b={}){
-  const type=String(b.type||b.doc_type||'SO').toUpperCase();
-  const ref=b.refNo||b.ref_no||b.poNo||b.po_no||b.soNo||b.so_no||'';
-  return {id:b.id,type,refNo:ref,sku:b.sku||'',skuName:b.skuName||b.sku_name||'',qty:Number(b.qty||b.qty_requested||0)||0,custName:b.custName||b.cust_name||b.customer||'',custCode:b.custCode||b.cust_code||'',receiveDate:b.receiveDate||b.receive_date||b.need_date||b.delivery_date||'',status:b.status||'pending',stockStatus:b.stockStatus||b.stock_status||'stock'};
-}
-function _fcTextMatch(a,b){
-  const aa=String(a||'').toLowerCase().trim(),bb=String(b||'').toLowerCase().trim();
-  if(!aa||!bb)return false;
-  return aa.includes(bb)||bb.includes(aa);
-}
-function _fcFulfillmentForForecast(f){
-  const links=window._fcLinkCache||{};
-  const po=(links.po||window._poMerged||DB.get('po_log')||[]).filter(p=>p.sku===f.sku&&p.status!=='replaced');
-  const bks=(links.bookings||DB.get('bookings')||[]).map(_fcNormBooking).filter(b=>b.sku===f.sku&&b.status!=='cancelled');
-  const prod=(links.prod||window._prodOrders||DB.get('prod_orders')||[]).filter(o=>o.sku===f.sku);
-  const custKey=f.custCode||f.custName||'';
-  const custPo=po.filter(p=>!custKey||_fcTextMatch(p.customer,custKey)||_fcTextMatch(p.branch,custKey)||_fcTextMatch(p.so,custKey));
-  const custBk=bks.filter(b=>!custKey||_fcTextMatch(b.custCode,custKey)||_fcTextMatch(b.custName,custKey)||_fcTextMatch(b.refNo,custKey));
-  const poolPo=custPo.length?custPo:po;
-  const poolBk=custBk.length?custBk:bks;
-  const target=f.delivDate||'';
-  const near=(arr,dateField)=>arr.filter(x=>x[dateField]).sort((a,b)=>Math.abs(new Date(a[dateField])-new Date(target||a[dateField]))-Math.abs(new Date(b[dateField])-new Date(target||b[dateField])))[0];
-  const bk=near(poolBk,'receiveDate');
-  const p=near(poolPo,'delivDate');
-  const pr=near(prod,'receiveDate')||near(prod,'planDate');
-  const candidates=[];
-  if(bk)candidates.push({src:bk.type||'SO',ref:bk.refNo||bk.id,qty:bk.qty,date:bk.receiveDate,status:bk.status,level:bk.status==='received'?3:2,note:bk.stockStatus==='produce'?'ต้องผลิต':'จองแล้ว'});
-  if(p)candidates.push({src:'PO',ref:p.so||p.id,qty:p.qty,date:p.delivDate,status:p.status,level:p.status==='matched'?3:2,note:p.customer||p.branch||''});
-  if(pr)candidates.push({src:'ผลิต',ref:pr.id,qty:pr.qty,date:pr.receiveDate||pr.planDate,status:pr.status,level:pr.status==='done'?3:pr.status==='inprog'?2:1,note:pr.line||pr.note||''});
-  if(!candidates.length)return {status:'รอ Planner',badge:'bba',receiveDate:'',source:'-',qty:0,detail:'ยังไม่พบ PO/SO/สั่งผลิตที่ link กับ Forecast นี้'};
-  candidates.sort((a,b)=>(b.level-a.level)||String(a.date||'9999').localeCompare(String(b.date||'9999')));
-  const best=candidates[0];
-  const status=best.level>=3?'พร้อม/ได้รับแล้ว':best.level===2?'มีแผนรับของ':'รอผลิต';
-  const badge=best.level>=3?'bbg':best.level===2?'bbl':'bba';
-  return {status,badge,receiveDate:best.date||'',source:best.src,ref:best.ref||'',qty:best.qty||0,detail:[best.src,best.ref,best.note].filter(Boolean).join(' · '),items:candidates};
-}
-function _renderFcSummary(fcAll,selMonth,selCust){
-  const el=document.getElementById('fc-tab-body');if(!el)return;
-  const rows=fcAll.filter(f=>(!selMonth||(f.delivDate||'').slice(0,7)===selMonth)&&(!selCust||f.custCode===selCust)).map(f=>({...f,_ful:_fcFulfillmentForForecast(f)}));
-  const total=rows.reduce((s,f)=>s+(Number(f.qty)||0),0), linked=rows.filter(f=>f._ful.receiveDate).length, ready=rows.filter(f=>f._ful.badge==='bbg').length;
-  el.innerHTML=`<div class="krow" style="margin-bottom:12px"><div class="kpi b"><div class="kl">Forecast</div><div class="kv">${rows.length}</div><div class="kh">${fmt(total)} กก.</div></div><div class="kpi g"><div class="kl">มีแผนรับของ</div><div class="kv">${linked}</div><div class="kh">รายการ</div></div><div class="kpi t"><div class="kl">พร้อม/ได้รับแล้ว</div><div class="kv">${ready}</div><div class="kh">รายการ</div></div></div>
-  <div class="card"><div class="ch"><div class="ct2">สรุป Forecast → วันที่รับสินค้า</div><button class="btn btn-sm btn-g" onclick="expFcSummary()">Export Excel</button></div>
-  ${!rows.length?'<div style="padding:20px;color:var(--TX3);text-align:center">ยังไม่มี Forecast ในช่วงนี้</div>':`<div class="tw"><table><thead><tr><th>ลูกค้า</th><th>สินค้า</th><th class="r">Forecast</th><th>วันต้องการ</th><th>สถานะรับของ</th><th>วันที่รับ/พร้อมส่ง</th><th>อ้างอิง</th><th>รายละเอียด</th></tr></thead><tbody>${rows.map(f=>`<tr><td><div style="font-weight:600">${esc(f.custName||f.custCode||f.by||'')}</div><div class="mono" style="font-size:11px;color:var(--TX3)">${esc(f.custCode||'')}</div></td><td><div class="mono">${esc(f.sku)}</div><div style="font-size:12px">${esc((f.skuName||'').substring(0,34))}</div></td><td class="r" style="font-weight:700">${fmt(f.qty||0)}</td><td>${fmtD(f.delivDate)}</td><td><span class="badge ${f._ful.badge}">${f._ful.status}</span></td><td style="font-weight:700;color:${f._ful.receiveDate?'var(--G)':'var(--TX3)'}">${fmtD(f._ful.receiveDate)}</td><td>${esc([f._ful.source,f._ful.ref].filter(Boolean).join(' '))}</td><td style="font-size:12px;color:var(--TX2)">${esc(f._ful.detail||'')}</td></tr>`).join('')}</tbody></table></div>`}</div>`;
-  window._fcSummaryRows=rows;
-}
-function expFcSummary(){
-  const rows=window._fcSummaryRows||[];
-  toXLSX([['ForecastSummary',['ลูกค้า','รหัสลูกค้า','รหัสสินค้า','ชื่อสินค้า','Forecast','วันต้องการ','สถานะ','วันที่รับ/พร้อมส่ง','แหล่ง','อ้างอิง','รายละเอียด'],rows.map(f=>[f.custName||'',f.custCode||'',f.sku,f.skuName||'',f.qty||0,f.delivDate||'',f._ful?.status||'',f._ful?.receiveDate||'',f._ful?.source||'',f._ful?.ref||'',f._ful?.detail||''])]],`Forecast_Summary_${todayStr()}.xlsx`);
-}
-function _renderFcGrid(fcAll,SKUS,skuMap,selMonth,selCust,custMap){
-  const el=document.getElementById('fc-tab-body');if(!el)return;
-  const tpl=window._fcTpl||'week';
-  if(tpl==='cust') return _renderFcGridCust(fcAll,SKUS,skuMap,selMonth,selCust,custMap);
-  const hist=window._salesHistCache||ALL_HIST||{};
-  const[yr,mo]=selMonth?selMonth.split('-').map(Number):[new Date().getFullYear(),new Date().getMonth()+1];
-  const prevYm=`${mo===1?yr-1:yr}-${String(mo===1?12:mo-1).padStart(2,'0')}`;
-  const prevYrYm=`${yr-1}-${String(mo).padStart(2,'0')}`;
-  const cols=_fcTemplateCols(selMonth,tpl);
-  const fcData={};
-  fcAll.filter(f=>(!selMonth||(f.delivDate||'').slice(0,7)===selMonth)&&(!selCust||f.custCode===selCust)).forEach(f=>{
-    const idx=_fcColIndexForDate(f.delivDate||'',cols);
-    if(idx<0)return;
-    if(!fcData[f.sku])fcData[f.sku]={};
-    fcData[f.sku][idx]=(fcData[f.sku][idx]||0)+(f.qty||0);
-  });
-  const activeSku=new Set(Object.keys(fcData));
-  const topSku=SKUS.filter(s=>hist[s.code]?.avg3>0).sort((a,b)=>(hist[b.code]?.avg3||0)-(hist[a.code]?.avg3||0)).slice(0,25).map(s=>s.code);
-  const stateKey=_fcGridKey(selMonth,selCust,tpl);
-  window._fcGridSkus=window._fcGridSkus||{};
-  if(!window._fcGridSkus[stateKey]) window._fcGridSkus[stateKey]=[...new Set([...activeSku,...topSku])].slice(0,30);
-  const showSkus=(window._fcGridSkus[stateKey]||[]).map(c=>SKUS.find(s=>s.code===c)).filter(Boolean);
-  const custName=selCust?(custMap[selCust]||selCust):'ทุกลูกค้า';
-  el.innerHTML=`
-  <div class="card" style="padding:0;overflow:hidden">
-    <div style="background:var(--N);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;gap:10px;align-items:center">
-      <div>
-        <div style="font-size:15px;font-weight:700">${esc(custName)}</div>
-        <div style="font-size:12px;opacity:.8;margin-top:2px">Forecast ${_fcTplLabel(tpl)} · ${mL?mL(selMonth):selMonth}</div>
-      </div>
-      <div style="display:flex;gap:6px">
-        <button class="btn btn-sm" style="background:rgba(255,255,255,.18);color:#fff;border-color:rgba(255,255,255,.35)" onclick="fcShowLoadPrev()">📋 โหลดจากใบเก่า</button>
-        <button class="btn btn-sm" style="background:rgba(255,255,255,.18);color:#fff;border-color:rgba(255,255,255,.35)" onclick="fcShowAddSku()">+ เพิ่มรายการสินค้า</button>
-      </div>
-    </div>
-    <div style="overflow-x:auto">
-      <table style="border-collapse:collapse;width:100%;min-width:680px">
-        <thead><tr style="background:var(--bg2);font-size:11px">
-          <th style="padding:8px 10px;text-align:left;position:sticky;left:0;background:var(--bg2);min-width:95px;z-index:2">รหัสสินค้า</th>
-          <th style="padding:8px 10px;text-align:left;min-width:165px">ชื่อสินค้า</th>
-          <th style="padding:8px 10px;text-align:right;color:var(--TX2)">เดือนก่อน</th>
-          <th style="padding:8px 10px;text-align:right;color:var(--TX2)">avg 3 เดือน</th>
-          <th style="padding:8px 10px;text-align:right;color:var(--TX2)">ปีก่อน</th>
-          <th style="padding:6px 8px;text-align:center;white-space:nowrap;background:var(--LBL);color:var(--BL);min-width:90px">🤖 AI แนะนำ<br><span style="font-size:9.5px;font-weight:400;color:var(--TX3)">กก./เดือน</span><br><button class="btn btn-xs btn-ai" onclick="aiForecastGridSuggest()" id="fc-ai-load-btn" style="margin-top:2px;padding:2px 6px;font-size:10px">โหลด</button></th>
-          ${cols.map((c,i)=>`<th style="padding:7px 6px;text-align:center;color:var(--BL);min-width:${tpl==='day'?52:tpl==='month'?100:72}px;${i===0?'border-left:2px solid var(--BD)':''}">${esc(c.lbl)}<br><span style="font-weight:400;color:var(--TX3);font-size:10px">${esc(c.sub||'')}</span></th>`).join('')}
-          <th style="padding:8px 10px;text-align:right;color:var(--N);font-weight:700;min-width:70px;border-left:2px solid var(--BD)">รวม</th>
-          <th style="padding:8px 8px;text-align:center;min-width:46px"></th>
-        </tr></thead>
-        <tbody>${showSkus.map(s=>{
-          const h=hist[s.code]?.monthly||{};
-          const vals=Object.values(h).map(Number).filter(v=>v>0);
-          const avg3=vals.length?Math.round(vals.slice(-3).reduce((a,b)=>a+b,0)/Math.min(3,vals.length)):0;
-          const d=fcData[s.code]||{};
-          const tot=cols.reduce((a,_,i)=>a+(d[i]||0),0);
-          const hl=tot>0?'background:#f0f9ff':'';
-          return`<tr style="border-bottom:1px solid var(--bg2);${hl}">
-            <td style="padding:5px 10px;font-family:monospace;font-size:11px;color:var(--TX2);position:sticky;left:0;background:${tot>0?'#f0f9ff':'#fff'};z-index:1">${esc(s.code)}</td>
-            <td style="padding:5px 10px;font-size:12px">${esc(s.name.substring(0,30))}</td>
-            <td style="padding:5px 10px;text-align:right;font-size:11px;color:var(--TX3)">${(h[prevYm]||0)>0?fmt(h[prevYm]):'—'}</td>
-            <td style="padding:5px 10px;text-align:right;font-size:11px;color:var(--TX3)">${avg3>0?avg3.toLocaleString():'—'}</td>
-            <td style="padding:5px 10px;text-align:right;font-size:11px;color:var(--TX3)">${(h[prevYrYm]||0)>0?fmt(h[prevYrYm]):'—'}</td>
-            <td class="fc-ai-cell" data-sku="${esc(s.code)}" data-avg="${avg3}" style="padding:4px 8px;text-align:center;background:var(--LBL);white-space:nowrap"><span style="color:var(--TX3);font-size:11px">—</span></td>
-            ${cols.map((c,i)=>`<td style="padding:3px 4px;${i===0?'border-left:2px solid var(--BD)':''}">
-              <input class="fcg-inp" data-sku="${esc(s.code)}" data-col="${i}" type="number" min="0" step="100" value="${d[i]||''}" id="fcg-${esc(s.code)}-${i}"
-                oninput="fcgRow('${esc(s.code)}')"
-                style="width:100%;text-align:right;font-size:12px;padding:4px 6px;border:1px solid var(--BD);border-radius:5px;background:${(d[i]||0)>0?'#eff6ff':''}">
-            </td>`).join('')}
-            <td style="padding:5px 10px;text-align:right;font-weight:700;font-size:13px;color:var(--N);border-left:2px solid var(--BD)" id="fcg-tot-${esc(s.code)}">${tot>0?tot.toLocaleString():''}</td>
-            <td style="padding:4px 6px;text-align:center"><button class="btn btn-xs btn-r" onclick="fcRemoveSku('${esc(s.code)}')">ลบ</button></td>
-          </tr>`;
-        }).join('')}</tbody>
-        <tfoot><tr style="background:var(--bg2);font-weight:700;font-size:12px">
-          <td colspan="6" style="padding:8px 10px">รวมทั้งหมด</td>
-          ${cols.map((c,i)=>`<td style="padding:8px 6px;text-align:center;color:var(--BL);${i===0?'border-left:2px solid var(--BD)':''}" id="fcg-ftot-${i}"></td>`).join('')}
-          <td style="padding:8px 10px;text-align:right;color:var(--N);border-left:2px solid var(--BD)" id="fcg-ftot-all"></td>
-          <td></td>
-        </tr></tfoot>
-      </table>
-    </div>
-    <div style="padding:10px 16px;display:flex;gap:8px;justify-content:flex-end;border-top:1px solid var(--bg2)">
-      <button class="btn btn-sm btn-ai" id="fc-ai-fill-btn" onclick="fcFillAllAISuggest()" style="margin-right:auto">✅ กรอก AI ทั้งหมด</button>
-      <button class="btn btn-p" onclick="saveFcGrid()">บันทึกแผน</button>
-      <button class="btn btn-g" onclick="expFcGrid()">Export Excel</button>
-    </div>
-  </div>`;
-  fcgFooter();
-}
-function _fcGridKey(month,cust,tpl){return `${month||''}|${cust||'ALL'}|${tpl||'week'}`;}
-function _fcTplLabel(tpl){return tpl==='day'?'รายวัน':tpl==='month'?'รายเดือน':tpl==='cust'?'รายลูกค้า':'รายสัปดาห์';}
-function _fcTemplateCols(selMonth,tpl){
-  const [yr,mo]=selMonth?selMonth.split('-').map(Number):[new Date().getFullYear(),new Date().getMonth()+1];
-  const mm=String(mo).padStart(2,'0');
-  const lastDay=new Date(yr,mo,0).getDate();
-  if(tpl==='day') return Array.from({length:lastDay},(_,i)=>{
-    const d=String(i+1).padStart(2,'0');
-    return {lbl:d,sub:'',date:`${yr}-${mm}-${d}`,start:`${yr}-${mm}-${d}`,end:`${yr}-${mm}-${d}`};
-  });
-  if(tpl==='month') return [{lbl:'เดือนนี้',sub:`01-${String(lastDay).padStart(2,'0')}`,date:`${yr}-${mm}-01`,start:`${yr}-${mm}-01`,end:`${yr}-${mm}-${String(lastDay).padStart(2,'0')}`}];
-  return [1,8,15,22].map((d,i)=>{
-    const e=[7,14,21,lastDay][i];
-    const dd=String(d).padStart(2,'0'),ee=String(Math.min(e,lastDay)).padStart(2,'0');
-    return {lbl:`สัปดาห์ ${i+1}`,sub:`${dd}-${ee}`,date:`${yr}-${mm}-${dd}`,start:`${yr}-${mm}-${dd}`,end:`${yr}-${mm}-${ee}`};
-  });
-}
-function _fcColIndexForDate(date,cols){
-  const d=String(date||'').slice(0,10);
-  return cols.findIndex(c=>d>=c.start&&d<=c.end);
-}
-function fcgRow(sku){
-  let tot=0;document.querySelectorAll('.fcg-inp').forEach(el=>{if(el.dataset.sku===sku)tot+=parseFloat(el.value||0);});
-  const el=document.getElementById(`fcg-tot-${sku}`);if(el)el.textContent=tot>0?Math.round(tot).toLocaleString():'';fcgFooter();
-}
-function fcgFooter(){
-  let all=0;const maxCol=Math.max(-1,...[...document.querySelectorAll('.fcg-inp')].map(el=>Number(el.dataset.col)||0));
-  for(let i=0;i<=maxCol;i++){let s=0;document.querySelectorAll(`.fcg-inp[data-col="${i}"]`).forEach(el=>s+=parseFloat(el.value||0));const el=document.getElementById(`fcg-ftot-${i}`);if(el)el.textContent=s>0?Math.round(s).toLocaleString():'';all+=s;}
-  const el=document.getElementById('fcg-ftot-all');if(el)el.textContent=all>0?Math.round(all).toLocaleString():'';
-}
-function fcShowAddSku(){
-  const SKUS=typeof getSkusMerged==='function'?getSkusMerged():SKUS_MASTER;
-  const key=_fcGridKey(window._fcMonth||today().slice(0,7),window._fcCust||'',window._fcTpl||'week');
-  const used=new Set(window._fcGridSkus?.[key]||[]);
-  openMod(`<div class="mh"><div class="mt2">เพิ่มรายการสินค้าใน Forecast</div><span class="mx" onclick="closeM()">✕</span></div>
-    <div class="field"><label>สินค้า</label><select id="fc-add-sku">${SKUS.filter(s=>!used.has(s.code)).map(s=>`<option value="${esc(s.code)}">${esc(s.code)} — ${esc((s.name||'').substring(0,42))}</option>`).join('')}</select></div>
-    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="closeM()">ยกเลิก</button><button class="btn btn-p" onclick="fcAddSku()">เพิ่ม</button></div>`);
-}
-function fcAddSku(){
-  const sku=document.getElementById('fc-add-sku')?.value;if(!sku)return;
-  const key=_fcGridKey(window._fcMonth||today().slice(0,7),window._fcCust||'',window._fcTpl||'week');
-  window._fcGridSkus=window._fcGridSkus||{};window._fcGridSkus[key]=window._fcGridSkus[key]||[];
-  if(!window._fcGridSkus[key].includes(sku))window._fcGridSkus[key].push(sku);
-  closeM();pgForecast();
-}
-function fcRemoveSku(sku){
-  const key=_fcGridKey(window._fcMonth||today().slice(0,7),window._fcCust||'',window._fcTpl||'week');
-  window._fcGridSkus=window._fcGridSkus||{};window._fcGridSkus[key]=(window._fcGridSkus[key]||[]).filter(c=>c!==sku);
-  pgForecast();
-}
-// AI Forecast Grid Suggest
-async function aiForecastGridSuggest(){
-  if(!_aiKey()){ showAISettings(); return; }
-  const loadBtn = document.getElementById('fc-ai-load-btn');
-  if(loadBtn){ loadBtn.textContent='...'; loadBtn.disabled=true; }
-  document.querySelectorAll('.fc-ai-cell').forEach(el=>{
-    el.innerHTML='<span style="color:var(--TX3);font-size:11px">...</span>';
-  });
+async function expFcFinal(){
+  const n=new Date(),ym=_fcYm(new Date(n.getFullYear(),n.getMonth()+1,1));
   try{
-    const hist = window._salesHistCache || {};
-    const now = new Date();
-    const curYm = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
-    const selMonth = window._fcMonth || curYm;
-    const fcAll = window._fcListCache || [];
-    const stateKey = _fcGridKey(selMonth, window._fcCust||'', window._fcTpl||'week');
-    const showSkuCodes = window._fcGridSkus?.[stateKey] || [];
-    const lines = showSkuCodes.slice(0,25).map(code=>{
-      const h = hist[code]?.monthly||{};
-      const vals = Object.entries(h).filter(([ym])=>ym<=curYm).sort(([a],[b])=>b.localeCompare(a)).slice(0,6);
-      const monthly = vals.map(([ym,qty])=>`${ym.slice(5)}:${Math.round(qty)}`).reverse().join(' ');
-      const fc = fcAll.filter(f=>f.sku===code).slice(0,2).map(f=>(f.delivDate||f.month||'').slice(0,7)+':'+f.qty).join(',');
-      return `${code}[${monthly}]${fc?'FC('+fc+')':''}`; 
-    }).join('\n');
-    const reply = await callClaude(
-      'คุณเป็น AI Forecast ตอบ JSON เท่านั้น ห้ามมีข้อความอื่น รูปแบบ: {"SKU": ตัวเลขกก.ต่อเดือน} ปัดเป็นร้อย',
-      'ยอดขาย 6 เดือน (กก./เดือน):\n'+lines+'\n\nเดือน '+selMonth+': แนะนำ Forecast กก./เดือน แต่ละ SKU ตอบ JSON เท่านั้น'
-    );
-    const match = reply.match(/\{[\s\S]*\}/);
-    if(!match) throw new Error('ไม่ได้รับ JSON จาก AI');
-    const suggest = JSON.parse(match[0]);
-    window._fcAISuggest = suggest;
-    document.querySelectorAll('.fc-ai-cell').forEach(el=>{
-      const sku = el.dataset.sku;
-      const qty = suggest[sku] || 0;
-      if(qty > 0){
-        el.innerHTML = '<span style="color:var(--BL);font-weight:700;font-size:12px">'+Math.round(qty).toLocaleString()+'</span><br><button class="btn btn-xs btn-ai" onclick="fcFillAISuggest(\''+sku+'\')" style="padding:1px 6px;font-size:10px;margin-top:2px">กรอก</button>';
-      } else {
-        el.innerHTML = '<span style="color:var(--TX3);font-size:11px">—</span>';
-      }
-    });
-    toast('AI Suggest โหลดเสร็จ');
-  }catch(e){
-    document.querySelectorAll('.fc-ai-cell').forEach(el=>{
-      el.innerHTML='<span style="color:var(--R);font-size:10px">x</span>';
-    });
-    toast('AI: ' + e.message);
-  }finally{
-    if(loadBtn){ loadBtn.textContent='โหลด'; loadBtn.disabled=false; }
-  }
+    const r=await _sfcApi(`/consolidated?ym=${ym}&grain=half`);
+    toXLSX([['Forecast',['รหัสสินค้า','ชื่อสินค้า','หน่วย','ครึ่งสัปดาห์','ยอดสุดท้าย','โปร','Planner','Sales ห้าง','Sales ร้านค้า'],
+      r.rows.map(x=>[x.sku,x.name||'',x.unit||'',x.period,x.qty,x.promo,x.planner,x.sales_mt,x.sales_store])]],`Forecast_${ym}.xlsx`);
+  }catch(e){toast('Export ไม่สำเร็จ: '+e.message);}
 }
-function fcFillAISuggest(sku){
-  const qty = Math.round((window._fcAISuggest||{})[sku] || 0);
-  if(!qty) return;
-  const cols = [...document.querySelectorAll('.fcg-inp[data-sku="'+sku+'"]')];
-  const n = cols.length;
-  if(!n) return;
-  const perCol = Math.round(qty / n / 100) * 100;
-  cols.forEach(function(el, i){
-    const v = i < n-1 ? perCol : Math.max(0, qty - perCol*(n-1));
-    el.value = v || '';
-    el.style.background = v > 0 ? '#eff6ff' : '';
-  });
-  fcgRow(sku);
-}
-function fcFillAllAISuggest(){
-  const suggest = window._fcAISuggest || {};
-  if(!Object.keys(suggest).length){ toast('กด "โหลด" ที่หัวคอลัมน์ AI ก่อน'); return; }
-  Object.keys(suggest).forEach(function(sku){ fcFillAISuggest(sku); });
-  toast('กรอก AI Suggest ทั้งหมดแล้ว');
-}
-async function saveFcGrid(){
-  const selMonth=window._fcMonth||today().slice(0,7);const selCust=window._fcCust||'';
-  const tpl=window._fcTpl||'week';
-  const cols=_fcTemplateCols(selMonth,tpl);
-  const newFc=[];
-  document.querySelectorAll('.fcg-inp').forEach(el=>{
-    const qty=parseFloat(el.value||0)||0;if(qty<=0)return;
-    const col=cols[Number(el.dataset.col)||0];if(!col)return;
-    newFc.push({id:genId('FC'),by:UID,custCode:selCust||null,sku:el.dataset.sku,qty,delivDate:col.date,week:(Number(el.dataset.col)||0)+1,note:`template:${tpl}`,approved:false,ts:Date.now(),edited_by:UID,edited_at:new Date().toISOString()});
-  });
-  if(!newFc.length){toast('กรุณากรอกจำนวนอย่างน้อย 1 รายการ');return;}
-  let ok=false;
-  if(SB?.deleteForecastsByMonth&&SB?.addForecasts){
-    try{
-      await SB.deleteForecastsByMonth(selMonth,selCust||null);
-      await SB.addForecasts(newFc);
-      ok=true;
-    }catch(e){console.warn('saveFcGrid Supabase:',e);}
-  }
-  if(!ok){const arr=DB.get('forecasts')||[];const filtered=arr.filter(f=>{const fm=(f.delivDate||'').slice(0,7);return!(fm===selMonth&&(!selCust||f.custCode===selCust));});DB.set('forecasts',[...filtered,...newFc]);}
-  toast(`บันทึก ${newFc.length} รายการแล้ว`);
-  setTimeout(()=>nav('planstock'),350);
-}
-function expFcGrid(){
-  const selMonth=window._fcMonth||today().slice(0,7);const selCust=window._fcCust||'';
-  const tpl=window._fcTpl||'week';const cols=_fcTemplateCols(selMonth,tpl);
-  const SKUS=Object.fromEntries((typeof getSkusMerged==='function'?getSkusMerged():SKUS_MASTER).map(s=>[s.code,s]));
-  const bySku={};document.querySelectorAll('.fcg-inp').forEach(el=>{const sku=el.dataset.sku;bySku[sku]=bySku[sku]||Array(cols.length).fill('');const v=parseFloat(el.value||0)||0;bySku[sku][Number(el.dataset.col)||0]=v||'';});
-  const rows=Object.entries(bySku).map(([sku,vals])=>[sku,SKUS[sku]?.name||sku,...vals,vals.reduce((a,b)=>a+(Number(b)||0),0)||'']).filter(r=>r.slice(2,-1).some(Boolean));
-  toXLSX([['Forecast_Grid',['รหัสสินค้า','ชื่อสินค้า',...cols.map(c=>c.lbl), 'รวม'],rows]],`FcGrid_${selMonth}_${selCust||'ALL'}_${tpl}.xlsx`);
-}
-function _renderFcGridCust(fcAll,SKUS,skuMap,selMonth,selCust,custMap){
-  const el=document.getElementById('fc-tab-body');if(!el)return;
-  const selDay=window._fcDay||(selMonth+'-01');
-  const custRows=allCustomerRows();
-  const custSet=custRows.map(c=>({code:c.c,name:c.n||c.c})).sort((a,b)=>a.code.localeCompare(b.code,'th'));
-  // build fcData[sku][custCode] from forecasts matching selDay
-  const dayFc=fcAll.filter(f=>(f.delivDate||'').slice(0,10)===selDay);
-  const fcData={};
-  dayFc.forEach(f=>{const cc=f.custCode||'';if(!cc)return;if(!fcData[f.sku])fcData[f.sku]={};fcData[f.sku][cc]=(fcData[f.sku][cc]||0)+(f.qty||0);});
-  // determine customer columns to show
-  const activeCusts=new Set(dayFc.map(f=>f.custCode).filter(Boolean));
-  const stateKeyC=`cust-cols|${selMonth}`;
-  window._fcGridCustColState=window._fcGridCustColState||{};
-  if(!window._fcGridCustColState[stateKeyC]){
-    const top=custSet.slice(0,15).map(c=>c.code);
-    window._fcGridCustColState[stateKeyC]=[...new Set([...activeCusts,...top])];
-  }
-  const showCusts=custSet.filter(c=>window._fcGridCustColState[stateKeyC].includes(c.code));
-  // determine skus to show
-  const hist=window._salesHistCache||ALL_HIST||{};
-  const activeSku=new Set(Object.keys(fcData));
-  const topSku=SKUS.filter(s=>hist[s.code]?.avg3>0).sort((a,b)=>(hist[b.code]?.avg3||0)-(hist[a.code]?.avg3||0)).slice(0,20).map(s=>s.code);
-  const stateKey=`cust|${selDay}`;
-  window._fcGridSkusCust=window._fcGridSkusCust||{};
-  if(!window._fcGridSkusCust[stateKey])window._fcGridSkusCust[stateKey]=[...new Set([...activeSku,...topSku])].slice(0,30);
-  const showSkus=(window._fcGridSkusCust[stateKey]||[]).map(c=>SKUS.find(s=>s.code===c)).filter(Boolean);
-  const fmtD2=d=>{try{const[y,m,dd]=String(d).split('-');return `${Number(dd)}/${Number(m)}/${y}`;}catch{return d;}};
-  el.innerHTML=`
-  <div class="card" style="padding:0;overflow:hidden">
-    <div style="background:var(--N);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;gap:10px;align-items:center">
-      <div>
-        <div style="font-size:15px;font-weight:700">Forecast รายลูกค้า — ${fmtD2(selDay)}</div>
-        <div style="font-size:12px;opacity:.8;margin-top:2px">วันที่ ${selDay} · แต่ละคอลัมน์คือลูกค้า 1 ราย</div>
-      </div>
-      <div style="display:flex;gap:6px">
-        <button class="btn btn-sm" style="background:rgba(255,255,255,.18);color:#fff;border-color:rgba(255,255,255,.35)" onclick="fcShowLoadPrev()">📋 โหลดจากใบเก่า</button>
-        <button class="btn btn-sm" style="background:rgba(255,255,255,.18);color:#fff;border-color:rgba(255,255,255,.35)" onclick="fcShowAddSkuCust()">+ เพิ่มสินค้า</button>
-        <button class="btn btn-sm" style="background:rgba(255,255,255,.18);color:#fff;border-color:rgba(255,255,255,.35)" onclick="fcShowAddCustCol()">+ เพิ่มลูกค้า</button>
-      </div>
-    </div>
-    <div style="overflow-x:auto">
-      <table style="border-collapse:collapse;width:100%;min-width:600px">
-        <thead><tr style="background:var(--bg2);font-size:11px">
-          <th style="padding:8px 10px;text-align:left;position:sticky;left:0;background:var(--bg2);min-width:95px;z-index:2">รหัสสินค้า</th>
-          <th style="padding:8px 10px;text-align:left;min-width:150px">ชื่อสินค้า</th>
-          ${showCusts.map((c,i)=>`<th style="padding:7px 6px;text-align:center;color:var(--BL);min-width:92px;${i===0?'border-left:2px solid var(--BD)':''}"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:88px" title="${esc(c.name||c.code)}">${esc((c.name||c.code).substring(0,13))}</div><span style="font-weight:400;color:var(--TX3);font-size:10px">${esc(c.code)}</span><br><button class="btn btn-xs btn-r" style="font-size:9px;padding:1px 4px;margin-top:2px" onclick="fcRemoveCustCol('${esc(c.code)}')">ลบ</button></th>`).join('')}
-          <th style="padding:8px 10px;text-align:right;color:var(--N);font-weight:700;min-width:70px;border-left:2px solid var(--BD)">รวม</th>
-          <th style="padding:8px 8px;min-width:46px"></th>
-        </tr></thead>
-        <tbody>${showSkus.map(s=>{
-          const d=fcData[s.code]||{};
-          const tot=showCusts.reduce((a,c)=>a+(d[c.code]||0),0);
-          const hl=tot>0?'background:#f0f9ff':'';
-          return`<tr style="border-bottom:1px solid var(--bg2);${hl}">
-            <td style="padding:5px 10px;font-family:monospace;font-size:11px;color:var(--TX2);position:sticky;left:0;background:${tot>0?'#f0f9ff':'#fff'};z-index:1">${esc(s.code)}</td>
-            <td style="padding:5px 10px;font-size:12px">${esc(s.name.substring(0,28))}</td>
-            ${showCusts.map((c,i)=>`<td style="padding:3px 4px;${i===0?'border-left:2px solid var(--BD)':''}">
-              <input class="fcgc-inp" data-sku="${esc(s.code)}" data-cust="${esc(c.code)}" type="number" min="0" step="100" value="${d[c.code]||''}"
-                oninput="fcgcRow('${esc(s.code)}')"
-                style="width:100%;text-align:right;font-size:12px;padding:4px 6px;border:1px solid var(--BD);border-radius:5px;background:${(d[c.code]||0)>0?'#eff6ff':''}">
-            </td>`).join('')}
-            <td style="padding:5px 10px;text-align:right;font-weight:700;font-size:13px;color:var(--N);border-left:2px solid var(--BD)" id="fcgc-tot-${esc(s.code)}">${tot>0?tot.toLocaleString():''}</td>
-            <td style="padding:4px 6px;text-align:center"><button class="btn btn-xs btn-r" onclick="fcRemoveSkuCust('${esc(s.code)}')">ลบ</button></td>
-          </tr>`;
-        }).join('')}</tbody>
-        <tfoot><tr style="background:var(--bg2);font-weight:700;font-size:12px">
-          <td colspan="2" style="padding:8px 10px">รวมทั้งหมด</td>
-          ${showCusts.map((c,i)=>`<td style="padding:8px 6px;text-align:center;color:var(--BL);${i===0?'border-left:2px solid var(--BD)':''}" id="fcgc-ftot-${esc(c.code)}"></td>`).join('')}
-          <td style="padding:8px 10px;text-align:right;color:var(--N);border-left:2px solid var(--BD)" id="fcgc-ftot-all"></td>
-          <td></td>
-        </tr></tfoot>
-      </table>
-    </div>
-    <div style="padding:10px 16px;display:flex;gap:8px;justify-content:flex-end;border-top:1px solid var(--bg2)">
-      <button class="btn btn-p" onclick="saveFcGridCust()">บันทึกแผน</button>
-      <button class="btn btn-g" onclick="expFcGridCust()">Export Excel</button>
-    </div>
-  </div>`;
-  window._fcGridCustColsActive=showCusts;
-  fcgcFooter();
-}
-function fcgcRow(sku){
-  let tot=0;document.querySelectorAll('.fcgc-inp').forEach(el=>{if(el.dataset.sku===sku)tot+=parseFloat(el.value||0);});
-  const el=document.getElementById(`fcgc-tot-${sku}`);if(el)el.textContent=tot>0?Math.round(tot).toLocaleString():'';fcgcFooter();
-}
-function fcgcFooter(){
-  let all=0;const custs=window._fcGridCustColsActive||[];
-  custs.forEach(c=>{let s=0;document.querySelectorAll(`.fcgc-inp[data-cust="${c.code}"]`).forEach(el=>s+=parseFloat(el.value||0));const el=document.getElementById(`fcgc-ftot-${c.code}`);if(el)el.textContent=s>0?Math.round(s).toLocaleString():'';all+=s;});
-  const el=document.getElementById('fcgc-ftot-all');if(el)el.textContent=all>0?Math.round(all).toLocaleString():'';
-}
-function fcShowAddSkuCust(){
-  const SKUS=typeof getSkusMerged==='function'?getSkusMerged():SKUS_MASTER;
-  const selDay=window._fcDay||(window._fcMonth||today().slice(0,7))+'-01';
-  const key=`cust|${selDay}`;const used=new Set((window._fcGridSkusCust||{})[key]||[]);
-  openMod(`<div class="mh"><div class="mt2">เพิ่มสินค้าใน Forecast ลูกค้า</div><span class="mx" onclick="closeM()">✕</span></div>
-    <div class="field"><label>สินค้า</label><select id="fcc-add-sku">${SKUS.filter(s=>!used.has(s.code)).map(s=>`<option value="${esc(s.code)}">${esc(s.code)} — ${esc((s.name||'').substring(0,42))}</option>`).join('')}</select></div>
-    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="closeM()">ยกเลิก</button><button class="btn btn-p" onclick="fcAddSkuCust()">เพิ่ม</button></div>`);
-}
-function fcAddSkuCust(){
-  const sku=document.getElementById('fcc-add-sku')?.value;if(!sku)return;
-  const selDay=window._fcDay||(window._fcMonth||today().slice(0,7))+'-01';
-  const key=`cust|${selDay}`;
-  window._fcGridSkusCust=window._fcGridSkusCust||{};window._fcGridSkusCust[key]=window._fcGridSkusCust[key]||[];
-  if(!window._fcGridSkusCust[key].includes(sku))window._fcGridSkusCust[key].push(sku);
-  closeM();pgForecast();
-}
-function fcRemoveSkuCust(sku){
-  const selDay=window._fcDay||(window._fcMonth||today().slice(0,7))+'-01';
-  const key=`cust|${selDay}`;
-  window._fcGridSkusCust=window._fcGridSkusCust||{};window._fcGridSkusCust[key]=(window._fcGridSkusCust[key]||[]).filter(c=>c!==sku);
-  pgForecast();
-}
-function fcShowAddCustCol(){
-  const custRows=allCustomerRows();
-  const custSet=custRows.map(c=>({code:c.c,name:c.n||c.c})).sort((a,b)=>a.code.localeCompare(b.code,'th'));
-  const selMonth=window._fcMonth||today().slice(0,7);
-  const stateKeyC=`cust-cols|${selMonth}`;
-  const used=new Set((window._fcGridCustColState||{})[stateKeyC]||[]);
-  openMod(`<div class="mh"><div class="mt2">เพิ่มลูกค้าในตาราง</div><span class="mx" onclick="closeM()">✕</span></div>
-    <div class="field"><label>ลูกค้า</label><select id="fcc-add-cust">${custSet.filter(c=>!used.has(c.code)).map(c=>`<option value="${esc(c.code)}">${esc(c.code)} — ${esc((c.name||'').substring(0,42))}</option>`).join('')}</select></div>
-    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="closeM()">ยกเลิก</button><button class="btn btn-p" onclick="fcAddCustCol()">เพิ่ม</button></div>`);
-}
-function fcAddCustCol(){
-  const code=document.getElementById('fcc-add-cust')?.value;if(!code)return;
-  const selMonth=window._fcMonth||today().slice(0,7);
-  const stateKeyC=`cust-cols|${selMonth}`;
-  window._fcGridCustColState=window._fcGridCustColState||{};window._fcGridCustColState[stateKeyC]=window._fcGridCustColState[stateKeyC]||[];
-  if(!window._fcGridCustColState[stateKeyC].includes(code))window._fcGridCustColState[stateKeyC].push(code);
-  closeM();pgForecast();
-}
-function fcRemoveCustCol(code){
-  const selMonth=window._fcMonth||today().slice(0,7);
-  const stateKeyC=`cust-cols|${selMonth}`;
-  window._fcGridCustColState=window._fcGridCustColState||{};window._fcGridCustColState[stateKeyC]=(window._fcGridCustColState[stateKeyC]||[]).filter(c=>c!==code);
-  pgForecast();
-}
-function fcShowLoadPrev(){
-  const tpl=window._fcTpl||'week';
-  const isCust=tpl==='cust';
-  const fcAll=window._fcListCache||DB.get('forecasts')||[];
-  let options='';
-  if(isCust){
-    const selDay=window._fcDay||((window._fcMonth||today().slice(0,7))+'-01');
-    const days=[...new Set(fcAll.map(f=>(f.delivDate||'').slice(0,10)).filter(d=>d&&d!==selDay))].sort().reverse().slice(0,30);
-    if(!days.length){toast('ไม่พบ Forecast วันอื่นที่บันทึกไว้');return;}
-    options=days.map(d=>`<option value="${esc(d)}">${fmtD(d)} (${d})</option>`).join('');
-  } else {
-    const selMonth=window._fcMonth||today().slice(0,7);
-    const selCust=window._fcCust||'';
-    const months=[...new Set(fcAll.filter(f=>!selCust||f.custCode===selCust).map(f=>(f.delivDate||'').slice(0,7)).filter(m=>m&&m!==selMonth))].sort().reverse().slice(0,18);
-    if(!months.length){toast('ไม่พบ Forecast เดือนอื่นที่บันทึกไว้');return;}
-    options=months.map(m=>`<option value="${esc(m)}">${m}</option>`).join('');
-  }
-  openMod(`<div class="mh"><div class="mt2">📋 โหลดข้อมูลจาก Forecast เก่า</div><span class="mx" onclick="closeM()">✕</span></div>
-    <div style="padding:4px 0 10px;font-size:13px;color:var(--TX2)">ค่าที่มีอยู่ในตารางจะถูกแทนที่ด้วยข้อมูลที่เลือก (ยังไม่บันทึกจนกว่าจะกด "บันทึกแผน")</div>
-    <div class="field"><label>${isCust?'เลือกวันที่':'เลือกเดือน'}</label><select id="fc-load-prev-sel">${options}</select></div>
-    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px">
-      <button class="btn" onclick="closeM()">ยกเลิก</button>
-      <button class="btn btn-n" onclick="fcLoadPrevData()">โหลดข้อมูล</button>
-    </div>`);
-}
-function fcLoadPrevData(){
-  const sel=document.getElementById('fc-load-prev-sel')?.value;if(!sel)return;
-  const tpl=window._fcTpl||'week';
-  const isCust=tpl==='cust';
-  const fcAll=window._fcListCache||DB.get('forecasts')||[];
-  if(isCust){
-    // กรองข้อมูลจากวันที่เลือก → srcData[sku][custCode] = qty
-    const srcData={};
-    fcAll.filter(f=>(f.delivDate||'').slice(0,10)===sel).forEach(f=>{
-      const cc=f.custCode||'';if(!cc)return;
-      if(!srcData[f.sku])srcData[f.sku]={};
-      srcData[f.sku][cc]=(srcData[f.sku][cc]||0)+(f.qty||0);
-    });
-    document.querySelectorAll('.fcgc-inp').forEach(el=>{
-      const v=srcData[el.dataset.sku]?.[el.dataset.cust]||0;
-      el.value=v||'';el.style.background=v>0?'#eff6ff':'';
-    });
-    [...new Set([...document.querySelectorAll('.fcgc-inp')].map(el=>el.dataset.sku))].forEach(sku=>fcgcRow(sku));
-  } else {
-    // กรองข้อมูลจากเดือนที่เลือก → map ตาม column index
-    const selCust=window._fcCust||'';
-    const srcCols=_fcTemplateCols(sel,tpl);
-    const srcData={};
-    fcAll.filter(f=>(f.delivDate||'').slice(0,7)===sel&&(!selCust||f.custCode===selCust)).forEach(f=>{
-      const idx=_fcColIndexForDate(f.delivDate||'',srcCols);if(idx<0)return;
-      if(!srcData[f.sku])srcData[f.sku]={};
-      srcData[f.sku][idx]=(srcData[f.sku][idx]||0)+(f.qty||0);
-    });
-    document.querySelectorAll('.fcg-inp').forEach(el=>{
-      const v=srcData[el.dataset.sku]?.[Number(el.dataset.col)||0]||0;
-      el.value=v||'';el.style.background=v>0?'#eff6ff':'';
-    });
-    [...new Set([...document.querySelectorAll('.fcg-inp')].map(el=>el.dataset.sku))].forEach(sku=>fcgRow(sku));
-  }
-  closeM();
-  toast('โหลดข้อมูลแล้ว — กรุณาตรวจสอบและกด "บันทึกแผน"');
-}
-async function saveFcGridCust(){
-  const selDay=window._fcDay||(window._fcMonth||today().slice(0,7))+'-01';
-  const newFc=[];
-  document.querySelectorAll('.fcgc-inp').forEach(el=>{
-    const qty=parseFloat(el.value||0)||0;if(qty<=0)return;
-    newFc.push({id:genId('FC'),by:UID,custCode:el.dataset.cust||null,sku:el.dataset.sku,qty,delivDate:selDay,week:1,note:'template:cust',approved:false,ts:Date.now(),edited_by:UID,edited_at:new Date().toISOString()});
-  });
-  if(!newFc.length){toast('กรุณากรอกจำนวนอย่างน้อย 1 รายการ');return;}
-  let ok=false;
-  if(SB?.deleteForecastsByDay&&SB?.addForecasts){
-    try{
-      await SB.deleteForecastsByDay(selDay,null);
-      await SB.addForecasts(newFc);
-      ok=true;
-    }catch(e){console.warn('saveFcGridCust Supabase:',e);}
-  }
-  if(!ok){const arr=DB.get('forecasts')||[];const filtered=arr.filter(f=>(f.delivDate||'').slice(0,10)!==selDay);DB.set('forecasts',[...filtered,...newFc]);}
-  toast(`บันทึก ${newFc.length} รายการแล้ว`);
-  setTimeout(()=>pgForecast(),350);
-}
-function expFcGridCust(){
-  const selDay=window._fcDay||(window._fcMonth||today().slice(0,7))+'-01';
-  const custs=window._fcGridCustColsActive||[];
-  const SKUS_MAP=Object.fromEntries((typeof getSkusMerged==='function'?getSkusMerged():SKUS_MASTER).map(s=>[s.code,s]));
-  const bySku={};
-  document.querySelectorAll('.fcgc-inp').forEach(el=>{const sku=el.dataset.sku;const cc=el.dataset.cust;bySku[sku]=bySku[sku]||{};bySku[sku][cc]=parseFloat(el.value||0)||'';});
-  const rows=Object.entries(bySku).map(([sku,vals])=>[sku,SKUS_MAP[sku]?.name||sku,...custs.map(c=>vals[c.code]||''),custs.reduce((a,c)=>a+(Number(vals[c.code])||0),0)||'']).filter(r=>r.slice(2,-1).some(Boolean));
-  toXLSX([['Forecast_Cust',['รหัสสินค้า','ชื่อสินค้า',...custs.map(c=>`${c.name||c.code} (${c.code})`),'รวม'],rows]],`FcCust_${selDay}.xlsx`);
-}
-function _renderFcEntry(SKUS,skuMap,selMonth,selCust,custMap){
-  const el=document.getElementById('fc-tab-body');if(!el)return;
-  const custName=selCust?(custMap[selCust]||selCust):'ทุกลูกค้า';
-  const tpl=window._fcTpl||'week';
-  const cols=_fcTemplateCols(selMonth,tpl);
-  el.innerHTML=`<div class="card" style="padding:0;overflow:hidden">
-    <div style="background:var(--N);color:#fff;padding:12px 16px">
-      <div style="font-size:15px;font-weight:700">นำเข้า Forecast แบบตาราง — ${esc(custName)}</div>
-      <div style="font-size:12px;opacity:.8;margin-top:2px">${mL?mL(selMonth):selMonth} · Template ${_fcTplLabel(tpl)} · คอลัมน์: รหัสสินค้า, ชื่อสินค้า, ${cols.map(c=>c.lbl).join(', ')}</div>
-    </div>
-    <div style="padding:14px 16px">
-      <textarea id="fc-entry-paste" style="width:100%;height:260px;padding:10px;border:1px solid var(--BD);border-radius:8px;font-family:Consolas,monospace;font-size:12px" placeholder="SKU001\t100\t200\t0\t300"></textarea>
-      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px">
-        <button class="btn btn-sm" onclick="fcEntryTemplate()">⬇ Template Excel</button>
-        <label class="btn btn-sm btn-t" style="cursor:pointer">📂 นำเข้า Excel<input type="file" accept=".xlsx,.xls" style="display:none" onchange="fcImportExcel(this)"></label>
-        <button class="btn btn-sm btn-p" onclick="saveFcEntryTable()">💾 บันทึกจากตาราง</button>
-      </div>
-    </div>
-  </div>`;
-}
-function fcEntryTemplate(){
-  const selMonth=window._fcMonth||today().slice(0,7);
-  const tpl=window._fcTpl||'week';
-  const cols=_fcTemplateCols(selMonth,tpl);
-  toXLSX([['Forecast_Template',['รหัสสินค้า','ชื่อสินค้า',...cols.map(c=>c.lbl)],(typeof getSkusMerged==='function'?getSkusMerged():SKUS_MASTER).slice(0,30).map(s=>[s.code,s.name,...cols.map(()=> '')])]],`Forecast_Template_${tpl}_${selMonth}.xlsx`);
-}
-function fcImportExcel(input){
-  const file=input.files[0];if(!file)return;
-  const rd=new FileReader();
-  rd.onload=async e=>{
-    try{
-      await ensureXLSX();
-      const wb=XLSX.read(e.target.result,{type:'binary'});
-      const ws=wb.Sheets[wb.SheetNames[0]];
-      const data=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
-      const rows=data.slice(1).filter(r=>r.some(v=>String(v||'').trim()!==''));
-      const txt=rows.map(r=>r.join('\t')).join('\n');
-      const ta=document.getElementById('fc-entry-paste');
-      if(ta)ta.value=txt;
-      toast(`โหลด ${rows.length} แถวจาก Excel — กด "💾 บันทึกจากตาราง" เพื่อบันทึก`);
-    }catch(ex){toast('อ่านไฟล์ไม่ได้: '+ex.message,'warn');}
-    input.value='';
-  };
-  rd.readAsBinaryString(file);
-}
-async function saveFcEntryTable(){
-  const txt=document.getElementById('fc-entry-paste')?.value||'';
-  const selMonth=window._fcMonth||today().slice(0,7);const selCust=window._fcCust||'';
-  const tpl=window._fcTpl||'week';
-  const cols=_fcTemplateCols(selMonth,tpl);
-  const valid=new Set((typeof getSkusMerged==='function'?getSkusMerged():SKUS_MASTER).map(s=>s.code));
-  const rows=[];
-  txt.split(/\r?\n/).forEach(line=>{
-    const p=line.split(/\t|,/).map(x=>String(x||'').trim());
-    const sku=p[0]; if(!valid.has(sku))return;
-    const offset=Number.isFinite(parseFloat(p[1]))?1:2;
-    cols.forEach((c,i)=>{const qty=parseFloat(p[offset+i]||0)||0;if(qty>0)rows.push({id:genId('FC'),by:UID,custCode:selCust||null,sku,qty,delivDate:c.date,week:i+1,note:`import table:${tpl}`,approved:false,ts:Date.now(),edited_by:UID,edited_at:new Date().toISOString()});});
-  });
-  if(!rows.length){toast('ไม่พบข้อมูลที่นำเข้าได้');return;}
-  let ok=false;
-  if(SB?.addForecasts){try{await SB.addForecasts(rows);ok=true;}catch(e){console.warn('saveFcEntryTable:',e);}}
-  if(!ok){const arr=DB.get('forecasts')||[];DB.set('forecasts',[...arr,...rows]);}
-  toast(`บันทึก Forecast ${rows.length} รายการแล้ว`);
-  setTimeout(()=>nav('planstock'),350);
-}
-function _renderFcList(fcAll,isAll,selMonth,selCust){
-  const el=document.getElementById('fc-tab-body');if(!el)return;
-  const todayD=new Date();
-  const filtered=fcAll.filter(f=>(!selMonth||(f.delivDate||'').slice(0,7)===selMonth)&&(!selCust||f.custCode===selCust));
-  el.innerHTML=`<div class="card">
-    <div class="ch"><div class="ct2">รายการ Forecast (${filtered.length} รายการ)</div></div>
-    ${!filtered.length?'<p style="padding:16px;color:var(--TX3)">ยังไม่มีข้อมูล</p>':`
-    <div class="tw tw-scroll"><table><thead><tr>
-      <th>Sales</th><th>รหัสลูกค้า</th><th>ประเภท</th><th>รหัสสินค้า</th><th>ชื่อสินค้า</th>
-      <th class="r">จำนวน</th><th>วันต้องการ</th><th>วันต้องสั่ง</th>
-      <th>สถานะ</th><th>หมายเหตุ</th>${isAll?'<th>อนุมัติ</th>':''}<th>แก้ไข</th>
-    </tr></thead>
-    <tbody>${filtered.map(f=>{
-      const od=f.delivDate?new Date(new Date(f.delivDate)-(f.leadTime||7)*864e5):null;
-      const late=od&&od<todayD;
-      const canEdit=isAll||(f.by===UID&&!f.approved);
-      const typeBadge=f.fcType==='production'?'<span class="badge bbp" style="font-size:10px">ผลิต</span>':'<span class="badge bbl" style="font-size:10px">PO</span>';
-      return`<tr style="${late?'background:#FEF3F2':''}">
-        <td class="mono" style="font-size:11px">${f.by}</td><td class="mono" style="font-size:11px">${f.custCode||'—'}</td>
-        <td>${typeBadge}</td>
-        <td class="mono">${f.sku}</td><td style="font-size:12px">${(f.skuName||'').substring(0,26)}</td>
-        <td class="r" style="font-weight:700">${Math.round(f.qty||0).toLocaleString()}</td>
-        <td>${f.delivDate?new Date(f.delivDate).toLocaleDateString('th-TH',{day:'2-digit',month:'short'}):'—'}</td>
-        <td style="${late?'color:var(--R);font-weight:700':''}">${od?od.toLocaleDateString('th-TH',{day:'2-digit',month:'short'}):'—'}</td>
-        <td>${late?'<span class="badge bbr">สั่งด่วน</span>':od&&od<=new Date(Date.now()+3*864e5)?'<span class="badge bba">ใกล้กำหนด</span>':'<span class="badge bbg">ปกติ</span>'}</td>
-        <td style="font-size:11px;color:var(--TX2)">${f.note||''}</td>
-        ${isAll?`<td>${f.approved?'<span class="badge bbg">✓</span>':`<button class="btn btn-xs btn-g" onclick="apvFC_SB('${f.id}')">อนุมัติ</button>`}</td>`:''}
-        <td>${canEdit?`<button class="btn btn-xs" onclick="showEditFcModal('${f.id}')">✏️ แก้ไข</button>`:'—'}</td></tr>`;
-    }).join('')}</tbody></table></div>`}
-  </div>`;
-}
-function _renderFcDoc(fcAll,SKUS,skuMap,selMonth,selCust,custMap){
-  const el=document.getElementById('fc-tab-body');if(!el)return;
-  const hist=window._salesHistCache||ALL_HIST||{};
-  const[yr,mo]=selMonth?selMonth.split('-').map(Number):[new Date().getFullYear(),new Date().getMonth()+1];
-  const prevYm=`${mo===1?yr-1:yr}-${String(mo===1?12:mo-1).padStart(2,'0')}`;
-  const prevYrYm=`${yr-1}-${String(mo).padStart(2,'0')}`;
-  const byCust={};
-  fcAll.filter(f=>(!selMonth||(f.delivDate||'').slice(0,7)===selMonth)&&(!selCust||f.custCode===selCust)).forEach(f=>{
-    const key=f.custCode||f.by||'UNKNOWN';
-    if(!byCust[key])byCust[key]={code:key,name:custMap[key]||f.custName||key,items:[]};
-    byCust[key].items.push(f);
-  });
-  const custList=Object.values(byCust).sort((a,b)=>a.code.localeCompare(b.code,'th'));
-  if(!custList.length){el.innerHTML='<div class="al alw">ยังไม่มีข้อมูล Forecast สำหรับเดือนที่เลือก</div>';return;}
-  el.innerHTML=custList.map(c=>{
-    const total=c.items.reduce((s,f)=>s+(f.qty||0),0);
-    return`<div class="card" style="margin-bottom:12px;padding:0;overflow:hidden">
-      <div style="background:var(--N);color:#fff;padding:10px 16px;display:flex;justify-content:space-between;align-items:center">
-        <div><div style="font-weight:700">${esc(c.name)}</div>
-          <div style="font-size:11px;opacity:.8">${c.items.length} รายการ · รวม ${fmt(total)} กก.</div></div>
-        <button class="btn btn-sm" style="background:rgba(255,255,255,.2);color:#fff;border-color:rgba(255,255,255,.4)" onclick="expFcDocCust('${esc(c.code)}','${selMonth}')">Export</button>
-      </div>
-      <div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%;min-width:560px">
-        <thead><tr style="background:var(--bg2);font-size:11px">
-          <th style="padding:7px 10px;text-align:left">รหัส</th><th style="padding:7px 10px;text-align:left">ชื่อสินค้า</th>
-          <th style="padding:7px 10px;text-align:right;color:var(--TX2)">เดือนก่อน</th>
-          <th style="padding:7px 10px;text-align:right;color:var(--TX2)">avg 3 เดือน</th>
-          <th style="padding:7px 10px;text-align:right;color:var(--TX2)">ปีก่อน</th>
-          <th style="padding:7px 10px;text-align:right;color:var(--BL);font-weight:700;border-left:2px solid var(--BD)">Forecast</th>
-          <th style="padding:7px 10px;text-align:left">วันต้องการ</th>
-        </tr></thead>
-        <tbody>${c.items.map(f=>{
-          const h=hist[f.sku]?.monthly||{};
-          const vals=Object.values(h).map(Number).filter(v=>v>0);
-          const avg3=vals.length?Math.round(vals.slice(-3).reduce((a,b)=>a+b,0)/Math.min(3,vals.length)):0;
-          return`<tr style="border-bottom:1px solid var(--bg2)">
-            <td style="padding:5px 10px;font-family:monospace;font-size:11px">${esc(f.sku)}</td>
-            <td style="padding:5px 10px;font-size:12px">${esc((f.skuName||f.sku).substring(0,28))}</td>
-            <td style="padding:5px 10px;text-align:right;font-size:11px;color:var(--TX3)">${(h[prevYm]||0)>0?fmt(h[prevYm]):'—'}</td>
-            <td style="padding:5px 10px;text-align:right;font-size:11px;color:var(--TX3)">${avg3>0?avg3.toLocaleString():'—'}</td>
-            <td style="padding:5px 10px;text-align:right;font-size:11px;color:var(--TX3)">${(h[prevYrYm]||0)>0?fmt(h[prevYrYm]):'—'}</td>
-            <td style="padding:5px 10px;text-align:right;font-weight:700;color:var(--BL);border-left:2px solid var(--BD)">${fmt(f.qty)}</td>
-            <td style="padding:5px 10px;font-size:11px">${f.delivDate?new Date(f.delivDate).toLocaleDateString('th-TH',{day:'2-digit',month:'short'}):'—'}</td>
-          </tr>`;
-        }).join('')}</tbody>
-        <tfoot><tr style="background:var(--bg2);font-weight:700">
-          <td colspan="5" style="padding:7px 10px;font-size:12px">รวม</td>
-          <td style="padding:7px 10px;text-align:right;color:var(--BL);border-left:2px solid var(--BD)">${fmt(total)}</td><td></td>
-        </tr></tfoot>
-      </table></div>
-    </div>`;
-  }).join('');
-}
-function expFcDocCust(custCode,month){
-  const fcAll=window._fcListCache||[];const hist=ALL_HIST||{};
-  const[yr,mo]=month?month.split('-').map(Number):[new Date().getFullYear(),new Date().getMonth()+1];
-  const prevYm=`${mo===1?yr-1:yr}-${String(mo===1?12:mo-1).padStart(2,'0')}`;
-  const prevYrYm=`${yr-1}-${String(mo).padStart(2,'0')}`;
-  const items=fcAll.filter(f=>(f.custCode||f.by)===custCode&&(!month||(f.delivDate||'').slice(0,7)===month));
-  const rows=items.map(f=>{const h=hist[f.sku]?.monthly||{};const vals=Object.values(h).map(Number).filter(v=>v>0);const avg3=vals.length?Math.round(vals.slice(-3).reduce((a,b)=>a+b,0)/Math.min(3,vals.length)):0;return[f.sku,f.skuName||'',h[prevYm]||0,avg3,h[prevYrYm]||0,f.qty,f.delivDate||''];});
-  toXLSX([['FcDoc',['รหัสสินค้า','ชื่อสินค้า','เดือนก่อน','avg 3 เดือน','ปีก่อน','Forecast','วันต้องการ'],rows]],`Forecast_${custCode}_${month}.xlsx`);
-}
-
-async function apvFC_SB(id) {
-  try {
-    await SB.approveForecast(id);
-    await SB.audit('APPROVE_FC', id, {});
-    toast('✓ อนุมัติ Forecast แล้ว');
-    pgForecast();
-  } catch (e) {
-    console.error('approveForecast:', e);
-    toast('อนุมัติไม่สำเร็จ: ' + (e.message || e), 'warn');
-  }
-}
-
-function showEditFcModal(id){
-  const fc=(window._fcListCache||DB.get('forecasts')||[]).find(f=>f.id===id);
-  if(!fc){toast('ไม่พบ Forecast','warn');return;}
-  openMod(`<div class="mh"><div class="mt2">✏️ แก้ไข Forecast</div><span class="mx" onclick="closeM()">✕</span></div>
-  <div style="padding:16px;display:flex;flex-direction:column;gap:12px">
-    <div class="al ali" style="margin:0">รหัสสินค้า: <strong>${esc(fc.sku)}</strong> &nbsp;|&nbsp; Sales: <strong>${esc(fc.by)}</strong></div>
-    <div class="field"><label>ประเภท Forecast</label>
-      <select id="ef-type" class="inp">
-        <option value="PO" ${(fc.fcType||'PO')==='PO'?'selected':''}>PO (สั่งซื้อ)</option>
-        <option value="production" ${fc.fcType==='production'?'selected':''}>Production (สั่งผลิต)</option>
-      </select>
-    </div>
-    <div class="field"><label>จำนวน (กก.)</label><input id="ef-qty" type="number" class="inp" value="${fc.qty||0}" min="1"></div>
-    <div class="field"><label>วันต้องการ (เลื่อนวันส่ง)</label><input id="ef-date" type="date" class="inp" value="${fc.delivDate||''}"></div>
-    <div class="field"><label>หมายเหตุ</label><input id="ef-note" class="inp" value="${esc(fc.note||'')}"></div>
-    <button class="btn btn-p" onclick="saveEditFc('${id}')">💾 บันทึกการแก้ไข</button>
-  </div>`);
-}
-async function saveEditFc(id){
-  const qty=parseFloat(document.getElementById('ef-qty')?.value)||0;
-  const delivDate=document.getElementById('ef-date')?.value||'';
-  const note=document.getElementById('ef-note')?.value||'';
-  const fcType=document.getElementById('ef-type')?.value||'PO';
-  if(!qty||!delivDate){toast('กรุณากรอกข้อมูลให้ครบ','warn');return;}
-  const patch={qty,delivDate,fcType,note,edited_by:UID,edited_at:new Date().toISOString()};
-  try{await SB.updateForecast(id,patch);toast('แก้ไข Forecast แล้ว');}
-  catch(e){
-    const arr=(DB.get('forecasts')||[]).map(f=>f.id===id?{...f,...patch}:f);
-    DB.set('forecasts',arr);
-    toast('บันทึกแล้ว (offline)');
-  }
-  closeM();CACHE.clear('fc_forecasts');setTimeout(pgForecast,350);
-}
-
+// ── Copy Forecast จากเดือนที่แล้ว ─────────────────────────────────────────
+// AI Forecast Grid Suggest
 // override cfmFCPaste ให้ใช้ Supabase
-async function cfmFCPaste() {
-  const arr = window._fcp || [];
-  if (!arr.length) return;
-  const ok = await SB.addForecasts(arr);
-  if (ok) {
-    await SB.audit('PASTE_FC', 'forecast', { count: arr.length });
-    document.getElementById('fc-pv').innerHTML =
-      `<div class="al als">✓ นำเข้าสำเร็จ ${arr.length} รายการ</div>`;
-    setTimeout(pgForecast, 800);
-  } else {
-    document.getElementById('fc-pv').innerHTML =
-      '<div class="al ald">❌ เกิดข้อผิดพลาด กรุณาลองใหม่</div>';
-  }
-}
-
 // override expFC ให้ใช้ cache
-function expFC() {
-  const fc = window._fcListCache || [];
-  toXLSX([['Forecast',
-    ['Sales','รหัสสินค้า','ชื่อสินค้า','จำนวน','วันต้องการ','หมายเหตุ','อนุมัติ'],
-    fc.map(f => [f.by, f.sku, f.skuName || '', f.qty, f.delivDate || '', f.note || '', f.approved ? 'Y' : 'N']),
-  ]], 'Forecast_' + todayStr() + '.xlsx');
-}
-
 // ════════════════════════════════════════════════
 // pgPlanStock() — อ่าน Stock จาก Supabase
 // ════════════════════════════════════════════════
@@ -4971,13 +3971,13 @@ async function pgPlanStock() {
   const [, rows, fcSB, poSB, prodSB] = await Promise.all([
     CACHE.get('sales_hist_2y_v2',()=>loadDashboardSalesHist()).catch(e=>console.warn('sales_hist_2y:',e)),
     CACHE.get('stock_planning', () => SB.getStockPlanning()),
-    CACHE.get('fc_forecasts', () => SB.getForecasts()),
+    CACHE.get('fc_final', () => _fcFinalLoad()).catch(e=>{console.warn('fc_final:',e);return [];}),
     // po_plans (renamed 2026-09 from fc_po_links) — reuses CACHE.warmCommon()'s login-time prefetch
     CACHE.get('po_plans', () => SB.getPOPlans()),
     CACHE.get('fc_prod_links', () => SB.getProdOrders()).catch(()=>[])
   ]);
   window._planRows = rows;
-  window._sbForecasts = fcSB || [];
+  window._fcFinal = fcSB || [];
   window._sbPOPlans = poSB || [];
   window._prodOrders = prodSB || window._prodOrders || [];
   // init multi-select filter
@@ -5249,12 +4249,10 @@ function planStkT() {
   if (skuActive.length > 0) filtered = filtered.filter(r => skuActive.includes(r.code));
 
   // โหลดข้อมูล forecast + PO + bookings
-  const fcLS = DB.get('forecasts') || [];
   const poLS = DB.get('po_log')    || [];
-  const fcSB = window._sbForecasts || [];
   const poSB = window._sbPOPlans   || [];
   const bkAll = DB.get('bookings') || [];
-  const fc   = [...fcLS, ...fcSB.map(f => ({sku: f.sku, qty: f.qty, fcType: f.fcType||f.fc_type||'PO'}))];
+  const fcBySku = _fcFinalBySku(window._fcFinal || [], selYm || curYm);
   const po   = [...poLS, ...poSB.map(p => ({sku: p.sku, qty: p.qty, status: p.status}))];
 
   filtered = filtered.map(r => {
@@ -5278,9 +4276,7 @@ function planStkT() {
     });
     const bench = benchMap[crits[0]] || a3; // primary benchmark for sort
 
-    const fcTotal = fc.filter(f => f.sku === r.code).reduce((s,f) => s + (f.qty||0), 0);
-    const fcPO   = fc.filter(f => f.sku === r.code && (f.fcType||'PO')==='PO').reduce((s,f)=>s+(f.qty||0),0);
-    const fcProd = fc.filter(f => f.sku === r.code && (f.fcType||'PO')==='production').reduce((s,f)=>s+(f.qty||0),0);
+    const fcTotal = fcBySku[r.code] || 0;
     const poTotal = po.filter(p => p.sku === r.code && p.status !== 'completed').reduce((s,p) => s + (p.qty||0), 0);
     const bkProduce = bkAll.filter(b => b.sku === r.code && b.stockStatus === 'produce' && b.status !== 'cancelled').reduce((s,b) => s + (b.qty||0), 0);
 
@@ -5304,7 +4300,7 @@ function planStkT() {
 
     const prodOrd=(window._prodOrders||[]).filter(o=>o.sku===r.code&&o.status!=='done').reduce((s,o)=>s+(Number(o.qty)||0),0);
     const recQty=Math.max(0,Math.ceil(Math.max((r.min_stock||0)-effStock,0)+bench));
-    return {...r, _bench: bench, _days: daysComp, _effStock: effStock, _fcTotal: fcTotal, _fcPO: fcPO, _fcProd: fcProd, _poTotal: poTotal, _benchMap: benchMap, _daysMap: daysMap, _bkProduce: bkProduce, _reserved: reservedQty, _prodOrdered: prodOrd, _recQty: recQty};
+    return {...r, _bench: bench, _days: daysComp, _effStock: effStock, _fcTotal: fcTotal, _poTotal: poTotal, _benchMap: benchMap, _daysMap: daysMap, _bkProduce: bkProduce, _reserved: reservedQty, _prodOrdered: prodOrd, _recQty: recQty};
   });
 
   const sc = _psSort.col, sd = _psSort.dir;
@@ -5335,8 +4331,7 @@ function planStkT() {
     <th style="text-align:right;color:var(--P)">จอง (SC)</th>
     <th ${thS('min')}>ขั้นต่ำ ${sA('min')}</th>
     ${critCols}
-    <th style="text-align:right;color:var(--P)">FC-PO</th>
-    <th style="text-align:right;color:var(--P)">FC-ผลิต</th>
+    <th style="text-align:right;color:var(--P)" title="ยอดสุดท้ายจาก Sales Forecast ตั้งแต่วันนี้ถึงสิ้นเดือนที่เลือก (สินค้าเฉพาะ = ยอด sales, สินค้าร่วม = ยอด planner, รวมโปร)">Forecast</th>
     <th style="text-align:right;color:var(--G)">PO รวม</th>
     <th style="text-align:right;color:var(--O)">สั่งผลิตแล้ว</th>
     <th style="text-align:right;color:var(--A)">ต้องผลิต</th>
@@ -5372,8 +4367,7 @@ function planStkT() {
       ${reservedTd}
       <td style="text-align:right">${r.min_stock}</td>
       ${critTds}
-      <td style="text-align:right;color:var(--P)">${r._fcPO>0?fmt(r._fcPO):'—'}</td>
-      <td style="text-align:right;color:var(--P)">${r._fcProd>0?fmt(r._fcProd):'—'}</td>
+      <td style="text-align:right;color:var(--P)">${r._fcTotal>0?fmt(r._fcTotal):'—'}</td>
       <td style="text-align:right;color:var(--G)">${r._poTotal>0?fmt(r._poTotal):'—'}</td>
       <td style="text-align:right;color:var(--O)">${r._prodOrdered>0?`<span class="badge bba">${fmt(r._prodOrdered)}</span>`:'—'}</td>
       <td style="text-align:right;color:var(--A)">${r._bkProduce>0?`<span class="badge bba">${fmt(r._bkProduce)}</span>`:'—'}</td>
@@ -5506,7 +4500,6 @@ function ppRenderGantt(orders, cols, pt) {
 
   // ── ดึงข้อมูลเปรียบเทียบ ─────────────────────────
   const planRows = window._planRows || [];
-  const fcAll    = useForecastRows();
   const poAll    = usePORows();
   const actualAll = DB.get('stock_in_actual') || [];
 
@@ -5546,7 +4539,6 @@ function ppRenderGantt(orders, cols, pt) {
     const stock    = pr.stock_qty ?? pr._effStock ?? 0;
     const minStk   = pr.min_stock || 0;
     const prodTot  = info.orders.reduce((s,o) => s+(o.qty||0), 0);
-    const fcTotal  = fcAll.filter(f => f.sku===sku).reduce((s,f) => s+(f.qty||0), 0);
     const poTotal  = poAll.filter(p => p.sku===sku && p.status!=='completed' && p.status!=='replaced').reduce((s,p) => s+(p.qty||0), 0);
     const salesAvg = ALL_HIST[sku]?.avg3 || 0;
 
@@ -6214,7 +5206,6 @@ function initDB(){
     }
     DB.set('users',us);
   }
-  if(!DB.get('forecasts')) DB.set('forecasts',[]);
   if(!DB.get('po_log')) DB.set('po_log',[]);
   if(!DB.get('stock')) DB.set('stock',{});
   if(!DB.get('stock_log')) DB.set('stock_log',[]);
@@ -6828,7 +5819,7 @@ function nav(page){
       case 'booksummary': pgBookingSummary(); break;
       case 'prodplan': pgProdPlan(); break;
       case 'prodsummary': pgProdSummary(); break;
-      case 'forecastdoc': pgForecastDoc(); break;
+      case 'forecastdoc': _sfcState().tab='overview'; pgSalesFc(); break; // หน้าเอกสาร forecast เดิมเลิกใช้ 2026-12-10
       case 'custreg': pgCustRegEntry(); break;
       case 'sample': pgSampleEntry(); break;
       case 'npd': pgNpd(); break;
@@ -13028,114 +12019,6 @@ function expConsi(){
 
 // ── FORECAST ─────────────────────────────────────────────────────
 
-function fcT(){
-  const fc=_filterTgmSkuRows(window._fcListCache||DB.get('forecasts')||[]);
-  const isAll=!isSales();
-  const slmF=document.getElementById('fc-sf')?.value||'';
-  let rows=isAll?fc:fc.filter(f=>f.by===UID);
-  if(slmF) rows=rows.filter(f=>f.by===slmF);
-  const today=new Date();
-  document.getElementById('fc-tbl').innerHTML=!rows.length?'<p style="padding:16px;color:var(--TX3)">ยังไม่มีข้อมูล</p>':`
-  <div class="tw"><table><thead><tr><th>Sales</th><th>รหัสสินค้า</th><th>ชื่อสินค้า</th><th>จำนวน</th><th>วันต้องการ</th><th>วันต้องสั่ง</th><th>สถานะ</th><th>หมายเหตุ</th><th>แก้ไขโดย</th>${isAll?'<th>อนุมัติ</th>':''}</tr></thead>
-  <tbody>${rows.map((f,i)=>{
-    const sk=skuI(f.sku);
-    const od=f.delivDate?new Date(new Date(f.delivDate).getTime()-sk.lt*864e5):null;
-    const late=od&&od<today;
-    return `<tr style="${late?'background:#FEF3F2':''}">
-      <td class="mono">${f.by}</td><td class="mono">${f.sku}</td><td>${sk.name.substring(0,28)}</td>
-      <td style="font-weight:700">${fmt(f.qty)}</td>
-      <td>${fmtD(f.delivDate)}</td>
-      <td style="${late?'color:var(--R);font-weight:700':''}">${od?fmtD(od):'—'}</td>
-      <td>${late?'<span class="badge bbr">สั่งด่วน</span>':od&&od<=new Date(Date.now()+3*864e5)?'<span class="badge bba">ใกล้กำหนด</span>':'<span class="badge bbg">ปกติ</span>'}</td>
-      <td style="font-size:12px;color:var(--TX2)">${f.note||''}</td>
-      <td><span class="edby">${f.edited_by||f.by}</span></td>
-      ${isAll?`<td>${f.approved?'<span class="badge bbg">✓ อนุมัติ</span>':`<button class="btn btn-xs btn-g" onclick="apvFC(${i})">อนุมัติ</button>`}</td>`:''}</tr>`;
-  }).join('')}</tbody></table></div>`;
-}
-function apvFC(i){const fc=DB.get('forecasts')||[];if(fc[i]){fc[i].approved=true;fc[i].edited_by=UID;fc[i].edited_at=new Date().toISOString();DB.set('forecasts',fc);audit('APPROVE_FC','fc_'+i,{});fcT();}}
-function handleFcPaste(e){
-  e.preventDefault();
-  const rows=e.clipboardData.getData('text').trim().split('\n').map(r=>r.split('\t'));
-  const imp=[];
-  rows.forEach(r=>{
-    if(r.length<3)return;
-    const[sku,cust,qty,delivDate,note]=r;
-    if(!sku||!qty)return;
-    imp.push({id:genId('FC'),by:UID,custCode:cust?.trim()||'',sku:sku.trim(),qty:parseFloat(qty)||0,delivDate:delivDate?.trim()||'',note:note?.trim()||'',approved:false,ts:Date.now(),edited_by:UID,edited_at:new Date().toISOString()});
-  });
-  const pv=document.getElementById('fc-pv');
-  if(!imp.length){pv.innerHTML='<div class="al alw">ไม่พบข้อมูล — ตรวจสอบรูปแบบ</div>';return;}
-  pv.innerHTML=`<div class="al als">พบ ${imp.length} รายการ <button class="btn btn-sm btn-p" onclick="cfmFCPaste()">นำเข้าทั้งหมด</button></div>`;
-  window._fcp=imp;
-}
-function showFcModal(){
-  const SKUS=typeof getSkusMerged==='function'?getSkusMerged():SKUS_MASTER;
-  const custOpts=allCustomerRows().map(c=>`<option value="${c.c} — ${c.n}">${c.c} — ${c.n}</option>`).join('');
-  openMod(`<div class="mh"><div class="mt2">เพิ่ม Forecast</div><span class="mx" onclick="closeM()">✕</span></div>
-    <div style="padding:16px;display:flex;flex-direction:column;gap:12px">
-      <div class="field"><label>ประเภท Forecast</label>
-        <select id="f-type" class="inp">
-          <option value="PO">PO (สั่งซื้อ)</option>
-          <option value="production">Production (สั่งผลิต)</option>
-        </select>
-      </div>
-      <div class="field"><label>รหัสสินค้า</label>
-        <select id="f-sku" class="inp">
-          <option value="">-- เลือกสินค้า --</option>
-          ${SKUS.map(s=>`<option value="${s.code}">${s.code} — ${s.name}</option>`).join('')}
-        </select>
-      </div>
-      <div class="field"><label>จำนวน (กก.)</label><input id="f-qty" type="number" class="inp" min="1" placeholder="0"></div>
-      <div class="field"><label>วันต้องการ</label><input id="f-date" type="date" class="inp"></div>
-      <div class="field"><label>ลูกค้า</label>
-        <input id="f-cust" list="f-cust-list" class="inp" placeholder="รหัสลูกค้า หรือ ชื่อ">
-        <datalist id="f-cust-list">${custOpts}</datalist>
-      </div>
-      <div class="field"><label>หมายเหตุ</label><input id="f-note" class="inp" placeholder="(ถ้ามี)"></div>
-      <button class="btn btn-p" onclick="saveFc()">บันทึก Forecast</button>
-    </div>`);
-}
-async function saveFc(){
-  const sku = document.getElementById('f-sku').value;
-  const qty = parseFloat(document.getElementById('f-qty').value) || 0;
-  const delivDate = document.getElementById('f-date').value;
-  const rawCust = (document.getElementById('f-cust').value || '').trim();
-  if(!sku || !qty || !delivDate){alert('กรุณากรอกข้อมูลให้ครบ');return;}
-  const rawCustCode = rawCust.includes('—') ? rawCust.split('—')[0].trim() : rawCust;
-  const custCode = rawCustCode && CUST_NAMES[rawCustCode] ? rawCustCode : null;
-  const fcType = document.getElementById('f-type')?.value || 'PO';
-  const fc = {id: genId('FC'), by: UID, custCode, sku, qty, delivDate, fcType, note: document.getElementById('f-note').value.trim(), approved: false, ts: Date.now(), edited_by: UID, edited_at: new Date().toISOString()};
-  let ok = false;
-  if (SB?.addForecast) {
-    try {
-      await SB.addForecast(fc);
-      ok = true;
-    } catch (e) {
-      console.warn('saveFc Supabase:', e);
-      ok = false;
-    }
-  }
-  if (!ok) {
-    const arr = DB.get('forecasts')||[];
-    arr.push(fc);
-    DB.set('forecasts',arr);
-    ok = true;
-  }
-  if (ok) {
-    await SB?.audit?.('ADD_FC', 'forecast', {sku,qty});
-    closeM();
-    toast('เพิ่ม Forecast แล้ว');
-    pgForecast();
-  } else {
-    alert('เกิดข้อผิดพลาดในการบันทึก กรุณาลองใหม่');
-  }
-}
-function expFCLocal(){
-  const fc=_filterTgmSkuRows(window._fcListCache||DB.get('forecasts')||[]);
-  toXLSX([['Forecast',['Sales','รหัสสินค้า','ชื่อสินค้า','จำนวน','วันต้องการ','หมายเหตุ','อนุมัติ','แก้ไขโดย'],
-    fc.map(f=>[f.by,f.sku,skuI(f.sku).name,f.qty,f.delivDate||'',f.note||'',f.approved?'Y':'N',f.edited_by||f.by])]],
-    'Forecast_'+todayStr()+'.xlsx');
-}
 function pgPO(){
   const canEdit=isPlanning()||isManager();
   document.getElementById('ct').innerHTML=`
@@ -13746,7 +12629,7 @@ function expExpiry(){
 function pgReports(){
   document.getElementById('ct').innerHTML=`
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:13px">
-    ${[['Sales Forecast','Forecast ที่ Sales กรอกทั้งหมด','btn-p','expFC()'],
+    ${[['Sales Forecast','ยอด Forecast สุดท้ายเดือนหน้า รายครึ่งสัปดาห์','btn-p','expFcFinal()'],
        ['PO Log','รายการ PO ล่วงหน้า + ประวัติ','btn-o','expPO()'],
        ['Stock Balance','Stock คงเหลือปัจจุบัน','btn-g','expStk()'],
        ['Expiry Report','สินค้าที่ใกล้หมดอายุ','btn-r','expExpiry()'],
@@ -24999,18 +23882,6 @@ function expPsvSummary() {
     rows.push([key, plan, done, done-plan, plan>0?Math.round(done/plan*100)+'%':'']);
   }
   toXLSX([['ProdSummary',['ช่วงเวลา','แผนผลิต(กก.)','รับเข้าจริง/ผลิตจริง(กก.)','ส่วนต่าง','%สำเร็จ'],rows]],'ProdSummary_'+todayStr()+'.xlsx');
-}
-
-// ════════════════════════════════════════════════
-// pgForecastDoc() — Forecast เป็นใบเอกสารรายลูกค้า
-// ════════════════════════════════════════════════
-async function pgForecastDoc() {
-  window._fcTab = 'doc';
-  pgForecast();
-}
-
-function expFcDoc(custCode, month) {
-  expFcDocCust(custCode, month);
 }
 
 // ════════════════════════════════════════════════════════════════

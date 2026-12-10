@@ -171,6 +171,13 @@ test('forecast API: scope, corporate split, shared SKU final = planner, submit/l
   const cons = (await call(`/consolidated?ym=${ym}&grain=month`)).data.rows;
   assert.equal(cons.find(x => x.sku === 'A').planner, 500);
   assert.equal(cons.find(x => x.sku === 'B').sales_mt, 90);
+  // ยอดสุดท้ายให้ Stock & Planning: ราย SKU × ครึ่งสัปดาห์ ผลรวมเท่ายอดเดือน · ผู้ใช้ทุก role อ่านได้ · จำกัดช่วง
+  const fin2 = (await call(`/final?from=${ym}&to=${ym}`, 'GET', undefined, 'S1')).data;
+  const sumOf = sku => Math.round(fin2.rows.filter(x => x.sku === sku).reduce((t, x) => t + x.qty, 0) * 100) / 100;
+  assert.equal(sumOf('A'), 500);
+  assert.equal(sumOf('B'), 90);
+  assert.ok(fin2.rows.every(x => x.date_from && x.date_to && x.bucket.startsWith(ym)));
+  assert.equal((await call(`/final?from=${ym}&to=${cal.addMonths(ym, 12)}`)).status, 400);
 
   // ส่ง: K1/A = 300 vs เฉลี่ย 100 → ต้องมีเหตุผล
   r = await call('/submit', 'POST', { ym }, 'S1');

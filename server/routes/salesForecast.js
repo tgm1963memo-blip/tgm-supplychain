@@ -509,6 +509,17 @@ module.exports = function salesForecastRoutes(db) {
     res.json({ ym, grain, rows: rows.map(r => ({ ...r, name: prod.get(r.sku)?.name || null, unit: prod.get(r.sku)?.unit || null })) });
   });
 
+  // ยอดสุดท้ายราย SKU × ครึ่งสัปดาห์ (v_fc_final) สำหรับ Stock & Planning / แผนผลิต — ยอดรวมทั้งบริษัท ไม่มีรายลูกค้า
+  // GET /final?from=YYYY-MM&to=YYYY-MM (ไม่เกิน 12 เดือน)
+  router.get('/final', (req, res) => {
+    const from = String(req.query.from || ''), to = String(req.query.to || from);
+    if (!ymOk(from) || !ymOk(to) || to < from) return bad(res, 'from / to (YYYY-MM) is required');
+    if (cal.addMonths(from, 12) <= to) return bad(res, 'ช่วงยาวเกิน 12 เดือน');
+    const rows = db.prepare(`SELECT sku, ym, bucket, date_from, date_to, SUM(qty) AS qty, SUM(CASE WHEN kind = 'promo' THEN qty ELSE 0 END) AS promo
+      FROM v_fc_final WHERE ym >= ? AND ym <= ? GROUP BY sku, ym, bucket, date_from, date_to ORDER BY sku, date_from`).all(from, to);
+    res.json({ from, to, today: today(), rows: rows.map(r => ({ ...r, qty: Math.round(r.qty * 100) / 100, promo: Math.round(r.promo * 100) / 100 })) });
+  });
+
   // ติดตามการส่ง: ต่อผู้กรอก นับแถวตามสถานะ
   router.get('/progress', requireRole(...PLANNER_ROLES, 'manager', 'sales_manager'), (req, res) => {
     const ym = String(req.query.ym || '');

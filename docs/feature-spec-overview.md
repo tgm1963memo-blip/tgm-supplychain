@@ -47,7 +47,7 @@ Express (Business Plus) ERP           tgm-supplychain (this repo)              t
 | 1 | Dashboard | `dash` | ✅ Full | KPI/chart รวม, อ่านอย่างเดียว |
 | 2 | Sales Overview | `mysales` | ✅ Full* | *รายสินค้า tab เป็นค่าประมาณ (ดูรายละเอียด) |
 | 3 | ฝากขาย CONSI | `consi` | ✅ Full | อ่านอย่างเดียว, drill-down ครบ |
-| 4 | Sales Forecast | `forecast` | ✅ Full | CRUD ครบ + AI suggest |
+| 4 | Sales Forecast | `forecast` | ✅ Full | ระบบใหม่ 2026-12-10 (`/api/fc`): กรอกรายเดือน → ครึ่งสัปดาห์, corporate → สาขา, ส่ง/อนุมัติ/ล็อกงวด |
 | 5 | Stock & Planning | `planstock` | ✅ Full | อ่านอย่างเดียว, label ว่า "Live จาก WMS" (คำนี้ล้าสมัยบางส่วน ดูหัวข้อ 6) |
 | 6 | Production Planning (PO) | `po` | ✅ Full | CRUD ครบ, match-to-SO เป็น manual prompt |
 | 7 | จองสินค้า PO/SO | `planbook` | ✅ Full | CRUD ครบ |
@@ -73,7 +73,7 @@ Express (Business Plus) ERP           tgm-supplychain (this repo)              t
 
 ### 1) Dashboard
 - **I/O**: อ่าน `po_plans`, `stock`, `forecasts`, `sku_settings`, `sales_history`, `v_sc_data_confidence` — ไม่มีการเขียนข้อมูล
-- **Dependency**: พึ่งพา Sales Forecast (`forecasts`), Production Planning (`po_plans`), Stock & Planning (ตัวเลข stock)
+- **Dependency**: พึ่งพา Production Planning (`po_plans`), Stock & Planning (ตัวเลข stock) · กราฟ Forecast รายเดือนได้รายการว่างมาตั้งแต่ก่อน 2026-12 (hot path ส่ง `[]`) — ยังไม่ได้ต่อกับ `v_fc_final`
 - **Pain point**: กราฟ "Top 8 กลุ่มสินค้า" ใช้ **จัดการกลุ่ม (product groups)** ซึ่งเป็น local-only mapping ที่ผสมชื่อไทยที่ผู้ใช้ตั้งเองกับรหัส STKGRP ดิบ — **ไม่ตรงกับกลุ่มสินค้าจริงที่ Sales Overview ใช้ (Express STKGRP โดยตรง)** เป็นความไม่สอดคล้องที่รู้ตัวและตั้งใจแยกไว้ (ดู `index.html:5450-5458`)
 
 ### 2) Sales Overview
@@ -85,12 +85,15 @@ Express (Business Plus) ERP           tgm-supplychain (this repo)              t
 - **I/O**: อ่าน `v_sc_consi_monthly` อย่างเดียว, drill-down ลูกค้า→กลุ่มสินค้า→สินค้า, export ได้
 - **Dependency/Pain point**: ไม่พบ — self-contained
 
-### 4) Sales Forecast
-- **I/O**: อ่าน/เขียน `forecasts`; อ่าน `po_plans`/`bookings`/`prod_orders` เพื่อคำนวณ badge "สถานะรับของ"
-- **Dependency**: เชื่อมกับ Production Planning, จองสินค้า PO/SO, สั่งยอดผลิต โดยตรง (cross-module fulfillment logic)
+### 4) Sales Forecast (ระบบใหม่ 2026-12-10)
+- **ผู้กรอก**: sales ห้าง = สินค้าเฉพาะห้าง + แถวโปรจากใบเคาะ · sales ร้านค้า = สินค้าเฉพาะลูกค้า · planner = สินค้าร่วม (ยอดรวมทั้งบริษัท ยอดที่ sales กรอกเป็นข้อมูลอ้างอิงเท่านั้น)
+- **หน่วย / เวลา**: หน่วยของสินค้า (`products.unit`) · กรอกรายเดือน ระบบแบ่งครึ่งสัปดาห์ จ.–พ. / พฤ.–อา. (ตัดขอบเดือน) ตามวันที่ลูกค้ารับของจริง 90 วัน แก้รายช่องได้ · เครือห้าง MT วางแผนระดับ corporate แล้วกระจายสาขาตามสัดส่วนขาย 3 เดือน (เครืออื่นเปิดได้ที่แท็บตั้งค่า)
+- **I/O**: `fc_lines` (ยอดเดือน) · `fc_alloc` (ครึ่งสัปดาห์) · `fc_branch_split` · `fc_sku_class` · `fc_periods` · `fc_line_history` · `fc_holidays` · `fc_settings` · view `v_fc_final` = ยอดสุดท้าย (สินค้าเฉพาะใช้ยอด sales, สินค้าร่วมใช้ยอด planner, โปรนับเพิ่ม) · อ่านประวัติจาก `sales_lines_monthly/daily` (ไม่นับ CONSI / BP-TGM-IC) และใบเคาะจาก `promo_drafts`
+- **Dependency**: Stock & Planning อ่านยอดสุดท้ายผ่าน `GET /api/fc/final` · ตาราง `forecasts` เดิมและหน้า pgForecast / Forecast เอกสาร เลิกใช้แล้ว (production มี 0 แถว)
+- **ยังไม่ทำ**: แจ้งเตือน LINE ก่อนครบกำหนด, import ไฟล์ forecast ของห้าง, rolling 3 เดือน, รายงานความแม่นยำ
 
 ### 5) Stock & Planning
-- **I/O**: อ่าน `v_stock_planning` (view) + `forecasts`/`po_plans`/`prod_orders` สำหรับ comparison; แท็บ "Daily" reconstruct ยอด stock ย้อนหลังจาก `stock_movements_daily`
+- **I/O**: อ่าน `v_stock_planning` (view) + ยอดสุดท้าย forecast (`/api/fc/final`, ตั้งแต่วันนี้ถึงสิ้นเดือนที่เลือก) / `po_plans` / `prod_orders` สำหรับ comparison; แท็บ "Daily" reconstruct ยอด stock ย้อนหลังจาก `stock_movements_daily`
 - **Pain point**: label "🔴 Live จาก WMS" — คำนี้เป็นภาษาที่ค้างมาจากสถาปัตยกรรมเก่า จริงๆ แล้วตาราง `stock` ถูกเขียนโดย **tgm-supplychain เอง** (sync จาก Express `STLOC.DBF`) ไม่ใช่ WMS เขียนตรงเข้ามาแล้ว (ดูหัวข้อ 6)
 
 ### 6) Production Planning (PO)
@@ -190,7 +193,7 @@ Schema เต็มอยู่ที่ `server/db/schema.sql` + `server/db/mig
 |---|---|---|---|
 | Master data (mirror จาก Express) | `products`, `customers`, `salesmen`, `stock`, `stock_movements_daily`, `stock_movements_wms_daily`, `outbound_orders`, `outbound_lines`, `sales_transactions`, `sales_history` | `importFromExpress.js` (sync ทุก 5 นาที) | อ่านอย่างเดียวจาก API |
 | App-owned overlay (กันสัมภาระ sync ทับ) | `customer_profiles`, `salesmen_profiles`, `sku_settings` | ผู้ใช้ผ่านหน้าเว็บ | ไม่ถูก sync job เขียนทับ |
-| Operational (เขียนจากหน้าเว็บ) | `forecasts`, `po_plans`, `reservations`, `bookings`, `prod_orders`, `stock_lots` | ผู้ใช้ผ่านหน้าเว็บ | ไม่ sync กลับ Express |
+| Operational (เขียนจากหน้าเว็บ) | `fc_lines`/`fc_alloc` (Sales Forecast), `po_plans`, `reservations`, `bookings`, `prod_orders`, `stock_lots` | ผู้ใช้ผ่านหน้าเว็บ | ไม่ sync กลับ Express |
 | Invoice/รายได้จริง | `invoice_sales_monthly`, `invoices` | `importFromExpress.js` (จาก ARTRN.DBF) | invoice_sales_monthly = reconciled กับรายงานภาษีจริง; invoices = header เท่านั้น ไม่มีรายละเอียดสินค้า (ARTRN ไม่มี field SKU) |
 | Rollup สำหรับหน้าเว็บ | `v_sc_dashboard_sales_monthly`, `v_sales_history_company`, `v_sales_overview_sales_monthly` | `refreshSalesRollups()` | rebuild เฉพาะเดือนปัจจุบัน+ก่อนหน้าทุกรอบ (เดือนเก่ากว่านั้น immutable, backfill ต้องทำ manual ถ้า logic เปลี่ยน) |
 | Auth/สิทธิ์ | `sc_users`, `sessions`, `nav_perms_deptpos`, `nav_roles`, `feature_flags`, `password_reset_tokens` (ใหม่ 2026-09-15) | server เอง | bcrypt password, session token 12 ชม., reset token อายุ 1 ชม. ใช้ครั้งเดียว |
