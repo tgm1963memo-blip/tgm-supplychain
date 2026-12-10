@@ -49,7 +49,7 @@ module.exports = function salesForecastRoutes(db) {
     if (key === TOTAL_KEY) return totalUnit;
     const pu = fb.planUnits(db);
     if (pu.units.has(key)) return pu.units.get(key);
-    if (key.startsWith('K:')) return pu.unitOf(key.slice(2));
+    if (key.startsWith('K:')) { const u = pu.unitOf(key.slice(2)); return u && u.plan_key === key ? u : null; }
     return null;
   };
   const canSeeUnit = (scope, unit) => unit.plan_key === TOTAL_KEY || scope.all || unit.cust_codes.some(c => canSeeCust(scope, c));
@@ -66,10 +66,12 @@ module.exports = function salesForecastRoutes(db) {
     return w;
   };
   const allocRows = lineId => db.prepare('SELECT bucket AS key, date_from AS "from", date_to AS "to", qty, is_manual FROM fc_alloc WHERE line_id = ? ORDER BY date_from').all(lineId);
-  function writeAlloc(line, unit, manual = {}) {
-    const onlyKeys = line.kind === 'promo' && (line.promo_from || line.promo_to) ? cal.keysInRange(line.ym, line.promo_from, line.promo_to) : null;
-    let r = cal.splitMonth(line.qty, line.ym, { dowWeights: dowFor(unit), holidays: holidaysOf(line.ym), manual, onlyKeys: onlyKeys && onlyKeys.size ? onlyKeys : null });
-    if (r.error && Object.keys(manual).length) r = cal.splitMonth(line.qty, line.ym, { dowWeights: dowFor(unit), holidays: holidaysOf(line.ym) }); // ยอดเดือนลดต่ำกว่าช่องที่แก้เอง → แบ่งใหม่ทั้งหมด
+  function writeAlloc(line, unit, manual = {}, strict = false) {
+    const keys = line.kind === 'promo' && (line.promo_from || line.promo_to) ? cal.keysInRange(line.ym, line.promo_from, line.promo_to) : null;
+    const opts = { dowWeights: dowFor(unit), holidays: holidaysOf(line.ym), onlyKeys: keys && keys.size ? keys : null };
+    let r = cal.splitMonth(line.qty, line.ym, { ...opts, manual });
+    // ยอดเดือนลดต่ำกว่าช่องที่แก้เอง (แก้จากตารางเดือน) → แบ่งใหม่ทั้งหมดในช่วงเดิม (โปร = เฉพาะช่วงโปร)
+    if (r.error && !strict && Object.keys(manual).length) r = cal.splitMonth(line.qty, line.ym, opts);
     if (r.error) throw new Error(r.error);
     db.prepare('DELETE FROM fc_alloc WHERE line_id = ?').run(line.id);
     const ins = db.prepare('INSERT INTO fc_alloc (line_id, bucket, date_from, date_to, qty, is_manual) VALUES (?, ?, ?, ?, ?, ?)');
@@ -292,6 +294,7 @@ module.exports = function salesForecastRoutes(db) {
     const scope = resolveScope(db, req.user), per = period(ym), now = new Date().toISOString();
     const skuExists = db.prepare(`SELECT 1 FROM products WHERE code = ? UNION ALL SELECT 1 FROM sales_lines_monthly WHERE sku = ? LIMIT 1`);
     const getLine = db.prepare('SELECT * FROM fc_lines WHERE ym = ? AND plan_key = ? AND sku = ? AND kind = ? AND promo_ref = ? AND role_src = ?');
+    const promoDoc = db.prepare('SELECT 1 FROM promo_draft_headers WHERE draft_no = ?');
     const myCode = codesOf(req.user)[0] || null;
     const results = [];
     for (const [i, r] of rows.entries()) {
@@ -303,10 +306,12 @@ module.exports = function salesForecastRoutes(db) {
         if (!unit) throw new Error('ไม่พบหน่วยวางแผน');
         if (!sku || !skuExists.get(sku, sku)) throw new Error(`ไม่พบรหัสสินค้า ${sku || '(ว่าง)'}`);
         if (kind === 'promo' && (!promoRef || key === TOTAL_KEY)) throw new Error('แถวโปรต้องมีเลขใบเคาะ');
+        for (const d of ['promo_from', 'promo_to']) if (r[d] != null && r[d] !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(String(r[d]))) throw new Error('วันที่โปรไม่ถูกต้อง');
         const roleSrc = key === TOTAL_KEY ? 'planner' : 'sales';
         const ex = getLine.get(ym, key, sku, kind, promoRef, roleSrc);
         const err = writeCheck(req.user, scope, unit, ex, per);
         if (err) throw new Error(err);
+        if (kind === 'promo' && !ex && !promoDoc.get(promoRef)) throw new Error(`ไม่พบใบเคาะ ${promoRef}`);
         // หน่วย MT มีเซลส์หลายคนเห็นร่วมกัน: หน้าเว็บส่ง updated_at ที่เห็นล่าสุดมา ถ้าไม่ตรง = มีคนแก้ไปก่อน → ไม่เขียนทับ
         if (r && Object.prototype.hasOwnProperty.call(r, 'expect_updated_at') && (ex?.updated_at ?? null) !== (r.expect_updated_at ?? null)) {
           out.conflict = true;
@@ -344,6 +349,7 @@ module.exports = function salesForecastRoutes(db) {
             const manual = Object.fromEntries(db.prepare('SELECT bucket, qty FROM fc_alloc WHERE line_id = ? AND is_manual = 1').all(line.id).map(a => [a.bucket, a.qty]));
             writeAlloc(line, unit, manual);
             writeBranches(line, unit);
+            if (per.status === 'locked') db.prepare('UPDATE fc_lines SET changed_after_lock = 1 WHERE id = ?').run(line.id);
             out.id = line.id;
             out.updated_at = now;
           }
@@ -372,7 +378,7 @@ module.exports = function salesForecastRoutes(db) {
     if (err) return bad(res, err, 403);
     const cur = allocRows(line.id);
     const keys = new Set(cur.map(a => a.key));
-    const manualIn = req.body?.reset ? {} : (req.body?.manual || {});
+    const manualIn = req.body?.reset ? {} : { ...(req.body?.manual && typeof req.body.manual === 'object' ? req.body.manual : {}) };
     for (const [k, v] of Object.entries(manualIn)) {
       if (!keys.has(k)) return bad(res, `ช่อง ${k} ไม่อยู่ในเดือนนี้`);
       if (!Number.isFinite(Number(v)) || Number(v) < 0) return bad(res, `ยอดช่อง ${k} ไม่ถูกต้อง`);
@@ -382,7 +388,12 @@ module.exports = function salesForecastRoutes(db) {
       if (locked && !['superadmin', 'admin'].includes(req.user.role)) {
         const t = today();
         const past = cur.filter(a => a.from <= t);
-        for (const k of Object.keys(manualIn)) if (past.some(a => a.key === k)) throw new Error(`ช่อง ${k} ผ่านไปแล้ว แก้ไม่ได้หลังล็อกงวด`);
+        for (const k of Object.keys(manualIn)) {
+          const p = past.find(a => a.key === k);
+          if (!p) continue;
+          if (Math.abs(Number(manualIn[k]) - p.qty) > 1e-9) throw new Error(`ช่อง ${k} ผ่านไปแล้ว แก้ไม่ได้หลังล็อกงวด`);
+          delete manualIn[k];
+        }
         // ช่องที่ผ่านแล้วตรึงไว้ ช่องที่ส่งมาใช้ค่าใหม่ ที่เหลือคงค่าเดิม → ยอดเดือนใหม่ = ผลรวม
         const next = Object.fromEntries(cur.map(a => [a.key, a.key in manualIn ? Number(manualIn[a.key]) : a.qty]));
         const qty = Math.round(Object.values(next).reduce((s, v) => s + v, 0) * 100) / 100;
@@ -391,7 +402,7 @@ module.exports = function salesForecastRoutes(db) {
         for (const [k, v] of Object.entries(next)) upd.run(v, k in manualIn ? 1 : 0, line.id, k);
         logHist(line, 'alloc_after_lock', line.qty, qty, manualIn, req.user.uid);
       } else {
-        writeAlloc(line, unit, Object.fromEntries(Object.entries(manualIn).map(([k, v]) => [k, Number(v)])));
+        writeAlloc(line, unit, Object.fromEntries(Object.entries(manualIn).map(([k, v]) => [k, Number(v)])), true);
         const sum = allocRows(line.id).reduce((s, a) => s + a.qty, 0);
         if (Math.abs(sum - line.qty) > 0.01) throw new Error(`ผลรวมรายครึ่งสัปดาห์ (${sum}) ไม่เท่ายอดเดือน (${line.qty})`);
         db.prepare("UPDATE fc_lines SET updated_by = ?, updated_at = ?, status = CASE WHEN status = 'approved' THEN 'approved' ELSE 'draft' END WHERE id = ?").run(req.user.uid, new Date().toISOString(), line.id);

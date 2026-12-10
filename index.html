@@ -3636,8 +3636,9 @@ async function _sfcLoadDetail(rid){
 }
 function _sfcAllocHtml(r,buckets){
   const S=_sfcState(),l=r.line,by=Object.fromEntries((l.alloc||[]).map(a=>[a.key,a]));
-  const locked=S.period.status==='locked'&&!['superadmin','admin'].includes(ROLE),today=new Date().toISOString().slice(0,10);
-  const ro=(S.tab==='shared'?false:_sfcRO(r))&&!locked;
+  const locked=S.period.status==='locked'&&!['superadmin','admin'].includes(ROLE),today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Bangkok'});
+  // งวดล็อก: ยังแก้ช่องที่ยังไม่ถึงได้ (ยกเว้นแถวที่อนุมัติแล้วสำหรับคนที่ไม่ใช่หัวหน้า)
+  const ro=S.tab==='shared'?false:locked?(r.line?.status==='approved'&&!S.me.sales_mgr):_sfcRO(r);
   const weeks=[];
   buckets.forEach(b=>{(weeks[b.week]||(weeks[b.week]=[])).push(b);});
   const actual=r.actual||{};
@@ -3663,7 +3664,7 @@ async function _sfcAlloc(lineId,inp,reset){
     if(q==null||Number.isNaN(q)){_sfcFlash('ยอดต้องเป็นตัวเลขไม่ติดลบ',true);return;}
     // ช่องที่แก้เองเดิม + ช่องนี้ = manual · ช่องอื่นให้ระบบแบ่งยอดที่เหลือ
     const manual={};
-    box.querySelectorAll('.sfc-hb.man input').forEach(i=>manual[i.dataset.k]=_sfcParse(i.value)||0);
+    box.querySelectorAll('.sfc-hb.man input:not(:disabled)').forEach(i=>manual[i.dataset.k]=_sfcParse(i.value)||0);
     manual[inp.dataset.k]=q;
     body={manual};
   }
@@ -3679,7 +3680,7 @@ function _sfcBranchHtml(r){
   const bs=l.branches||[],man=bs.some(b=>b.is_manual);
   const top=bs.slice(0,12);
   return `<div class="sfc-br"><div class="sfc-ah"><b>กระจายลงสาขา</b> <span class="sub">${man?'สัดส่วนที่แก้เอง':'ตามยอดขายสินค้านี้ 3 เดือนล่าสุด'} · ${bs.length} สาขา</span><span class="sfc-grow"></span>
-    ${ro?'':`<button class="btn btn-xs" onclick="_sfcBranchDlg('${esc(_sfcRid(r))}')">แก้สัดส่วนสาขา</button>`}
+    ${ro?'':`<button class="btn btn-xs" data-rid="${esc(_sfcRid(r))}" onclick="_sfcBranchDlg(this.dataset.rid)">แก้สัดส่วนสาขา</button>`}
     ${man&&!ro?`<button class="btn btn-xs" onclick="_sfcBranchSave(${l.id},null)">กลับไปใช้ตามยอดขาย</button>`:''}</div>
     <table class="sfc-bt"><tbody>${top.map(b=>`<tr><td>${esc(names[b.cust_code]||b.cust_code)} <span class="cd">${esc(b.cust_code)}</span></td><td class="r">${(b.share*100).toFixed(1)}%</td><td class="r">${_sfcN(Math.round(l.qty*b.share*100)/100)}</td></tr>`).join('')}
     ${bs.length>top.length?`<tr><td colspan="3" class="sub">และอีก ${bs.length-top.length} สาขา</td></tr>`:''}</tbody></table></div>`;
@@ -3735,10 +3736,10 @@ function _sfcRenderShared(){
       return `<tr data-sku="${esc(r.sku)}" class="${l?'has':''}">
         <td class="p"><div class="nm">${esc(r.name||r.sku)}</div><div class="cd">${esc(r.sku)}${r.class?'':' <span class="sfc-tag" title="ยังไม่ได้จัดประเภท ถือเป็นสินค้าร่วม">ยังไม่จัดประเภท</span>'}</div></td>
         <td class="r hm">${_sfcN(b.m1)}</td><td class="r">${_sfcN(b.avg3)}</td><td class="r hm">${_sfcN(b.ly)}</td>
-        <td class="r">${b.suggest>0&&!ro?`<button class="sfc-sug" onclick="_sfcSharedSave('${esc(r.sku)}',${b.suggest})">${_sfcN(b.suggest)}</button>`:_sfcN(b.suggest)}</td>
+        <td class="r">${b.suggest>0&&!ro?`<button class="sfc-sug" onclick="_sfcSharedSave(this.closest('tr').dataset.sku,${Number(b.suggest)})">${_sfcN(b.suggest)}</button>`:_sfcN(b.suggest)}</td>
         <td class="r">${r.sales_ref?`${_sfcN(r.sales_ref.qty)} <span class="cd">(${r.sales_ref.lines})</span>`:'–'}${r.sales_changed_after_plan?' <span class="sfc-st draft" title="sales แก้หลัง planner สรุป">แก้ใหม่</span>':''}</td>
         <td class="r hm">${r.promo_qty?_sfcN(r.promo_qty):'–'}</td>
-        <td class="r">${seed>0&&!ro?`<button class="sfc-sug" onclick="_sfcSharedSave('${esc(r.sku)}',${seed})">${_sfcN(seed)}</button>`:_sfcN(seed||null)}</td>
+        <td class="r">${seed>0&&!ro?`<button class="sfc-sug" onclick="_sfcSharedSave(this.closest('tr').dataset.sku,${Number(seed)})">${_sfcN(seed)}</button>`:_sfcN(seed||null)}</td>
         <td class="r fc"><input class="sfc-q" inputmode="decimal" autocomplete="off" value="${l?l.qty:''}" ${ro?'disabled':''} onchange="_sfcSharedSave(this.closest('tr').dataset.sku,this.value,this)" onkeydown="_sfcSharedKey(event,this)" aria-label="Forecast รวม ${esc(r.sku)}"><span class="u">${esc(r.unit||'')}</span></td>
         <td>${l?`<span class="sfc-st ${l.status}">${SFC_STATUS[l.status]}</span>`:''}</td>
         <td>${l||r.sales_ref?`<button class="sfc-x" aria-expanded="${open}" aria-label="รายละเอียด" onclick="_sfcToggle(this.closest('tr').dataset.sku)">${open?'▾':'▸'}</button>`:''}</td></tr>
@@ -3953,7 +3954,7 @@ function _sfcRenderAccuracy(){
     ${d.note?`<div class="sfc-empty sm">${esc(d.note)}</div>`:!d.rows.length?'<div class="sfc-empty sm">เดือนนี้ไม่มี forecast ที่กรอกไว้</div>':`
     <div class="tw sfc-tw"><table class="sfc-t"><thead><tr><th>ผู้กรอก</th><th>ฝั่ง</th><th class="r">แถว</th><th class="r">Forecast</th><th class="r">ขายจริง</th>
       <th class="r" title="รายเดือน">WAPE เดือน</th><th class="r" title="รายครึ่งสัปดาห์ — วัดการแบ่งยอดลงช่วงเวลาด้วย">WAPE ครึ่งสัปดาห์</th><th class="r">Bias</th></tr></thead>
-    <tbody>${d.people.map(p=>{const k=`${p.uid}|${p.role_src}`;return `<tr class="${pick===k?'has':''}" style="cursor:pointer" onclick="_sfcState().accBy=_sfcState().accBy==='${esc(k)}'?'':'${esc(k)}';_sfcRenderAccuracy()">
+    <tbody>${d.people.map(p=>{const k=`${p.uid}|${p.role_src}`;return `<tr class="${pick===k?'has':''}" style="cursor:pointer" data-k="${esc(k)}" onclick="_sfcState().accBy=_sfcState().accBy===this.dataset.k?'':this.dataset.k;_sfcRenderAccuracy()">
       <td>${esc(p.name||p.uid||'–')}</td><td>${p.role_src==='planner'?'Planner':'Sales'}</td><td class="r">${p.lines}</td><td class="r">${_sfcN(p.forecast)}</td><td class="r">${_sfcN(p.actual)}</td>
       <td class="r"><span class="dv ${tone(p.wape)==='bad'?'bad':''}">${p.wape==null?'–':_sfcN(p.wape)+'%'}</span></td><td class="r">${p.wape_half==null?'–':_sfcN(p.wape_half)+'%'}</td><td class="r">${pct(p.bias)}</td></tr>`;}).join('')}</tbody></table></div>
     <h3 class="sfc-h3">รายสินค้า${pick?' · '+esc(d.people.find(p=>`${p.uid}|${p.role_src}`===pick)?.name||''):''} <span class="sub">เรียงจากคลาดเคลื่อนมากสุด · กดชื่อผู้กรอกด้านบนเพื่อกรอง</span></h3>
@@ -4617,6 +4618,11 @@ function pgProdPlan(){
   SB.getStockInActual().then(()=>{
     if (sessionStorage.getItem('_pg') === 'prodplan') ppRender();
   }).catch(e=>console.warn('stock_in_actual load:',e));
+  // FC ต่อคอลัมน์ใน Gantt = ยอดสุดท้ายจาก Sales Forecast (v_fc_final)
+  if (typeof _fcFinalLoad === 'function') CACHE.get('fc_final', () => _fcFinalLoad()).then(rows=>{
+    window._fcFinal = rows || [];
+    if (sessionStorage.getItem('_pg') === 'prodplan') ppRender();
+  }).catch(e=>console.warn('fc_final:',e));
 }
 function ppSetPT(t){
   _pp.pt=t;
@@ -4679,6 +4685,7 @@ function ppRenderGantt(orders, cols, pt) {
   // ── ดึงข้อมูลเปรียบเทียบ ─────────────────────────
   const planRows = window._planRows || [];
   const poAll    = usePORows();
+  const fcAll    = (window._fcFinal || []).map(f => ({ sku: f.sku, qty: f.qty, delivDate: f.date_from }));
   const actualAll = DB.get('stock_in_actual') || [];
 
   const today = new Date().toISOString().slice(0,10);
