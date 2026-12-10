@@ -10459,7 +10459,7 @@ function _sdInvDetGet(cust,slm,lines){
       e.loading=false;
       if(document.getElementById('sd-ta')) sdRender();
       const m=window._sdInvModal;
-      if(m&&document.getElementById('sd-inv-modal')&&(_sdInvKey(m.cust,m.slm,false)===key||_sdInvKey(m.cust,m.slm,true)===key)) sdShowInvoices(m.cust,m.slm,m.name);
+      if(m&&document.getElementById('sd-inv-modal')&&(_sdInvKey(m.cust,m.slm,false)===key||_sdInvKey(m.cust,m.slm,true)===key)) sdShowInvoices(m.cust,m.slm,m.name,m.skus);
       if(window._sdTop10Open&&document.getElementById('sd-top10-modal')&&!document.getElementById('modal-bg').classList.contains('hidden')) sdShowTop10(window._sdTop10Open);
     });
   }
@@ -10548,20 +10548,24 @@ function _sdInvGroupHtml(c,slm,ck,pad,cols,cells){
   return h;
 }
 const _sdInvRegList=[];
-function _sdInvReg(cust,slm,name){const k=cust+'|'+(slm||'');let i=_sdInvRegList.findIndex(x=>x.k===k);if(i<0){_sdInvRegList.push({k,cust,slm:slm||'',name});i=_sdInvRegList.length-1;}return i;}
-function sdShowInvoicesAt(i){const r=_sdInvRegList[i];if(r){window._sdInvView='doc';window._sdInvOpen={};sdShowInvoices(r.cust,r.slm,r.name);}}
+// skus = เฉพาะใบที่มีสินค้าเหล่านี้ (แถว pivot ที่อยู่ใต้กลุ่มสินค้า / สินค้า, 2026-12-10)
+function _sdInvReg(cust,slm,name,skus){const k=cust+'|'+(slm||'')+'|'+(skus?skus.join(','):'');let i=_sdInvRegList.findIndex(x=>x.k===k);if(i<0){_sdInvRegList.push({k,cust,slm:slm||'',name,skus:skus||null});i=_sdInvRegList.length-1;}else _sdInvRegList[i].name=name;return i;}
+function sdShowInvoicesAt(i){const r=_sdInvRegList[i];if(r){window._sdInvView='doc';window._sdInvOpen={};sdShowInvoices(r.cust,r.slm,r.name,r.skus);}}
 const _SD_RECTYP={'0':'ใบกำกับ','1':'ขายสด','3':'ขายเชื่อ','4':'เพิ่มหนี้','5':'ลดหนี้'};
-function sdInvSetView(v){window._sdInvView=v;const m=window._sdInvModal;if(m) sdShowInvoices(m.cust,m.slm,m.name);}
+function sdInvSetView(v){window._sdInvView=v;const m=window._sdInvModal;if(m) sdShowInvoices(m.cust,m.slm,m.name,m.skus);}
 function sdInvTogProd(k){const o=window._sdInvOpen=window._sdInvOpen||{};o[k]=!o[k];const m=window._sdInvModal;if(!m)return;
   // วาดหน้าต่างใหม่ทั้งก้อน → คงตำแหน่ง scroll ของตารางไว้ ไม่ให้เด้งกลับบนสุด (2026-10-14)
-  const tw=document.querySelector('#sd-inv-modal .tw'),t=tw?tw.scrollTop:0;sdShowInvoices(m.cust,m.slm,m.name);
+  const tw=document.querySelector('#sd-inv-modal .tw'),t=tw?tw.scrollTop:0;sdShowInvoices(m.cust,m.slm,m.name,m.skus);
   const tw2=document.querySelector('#sd-inv-modal .tw');if(tw2)tw2.scrollTop=t;}
-function sdShowInvoices(cust,slm,name){
+function sdShowInvoices(cust,slm,name,skus){
   const custs=_sdInvCusts(cust),multi=custs.length>1,p=_sdInvPeriod();
   const view=window._sdInvView||'doc',open=window._sdInvOpen||{};
-  window._sdInvModal={cust:custs.join(','),slm,name};
-  const d=_sdInvDetGet(custs,slm,view==='prod');
-  const list=d.data?.invoices||[];
+  window._sdInvModal={cust:custs.join(','),slm,name,skus:skus||null};
+  // กรองสินค้า (แถว pivot ใต้กลุ่มสินค้า/สินค้า): ต้องมีบรรทัดสินค้าเพื่อรู้ว่าใบไหนมีสินค้านั้น
+  const kset=skus&&skus.length?new Set(skus):null;
+  const d=_sdInvDetGet(custs,slm,view==='prod'||!!kset);
+  let list=d.data?.invoices||[];
+  if(kset&&d.data){const docs=new Set((d.data.lines||[]).filter(l=>kset.has(l.sku)).map(l=>l.doc_num));list=list.filter(x=>docs.has(x.doc_num));}
   const wait=d.loading?'<div style="padding:20px;text-align:center;color:var(--TX3)">⏳ กำลังโหลด…</div>':d.error?`<div class="al ald">${esc(d.error)}</div>`:'';
   let body=wait;
   if(!wait&&view==='doc'){
@@ -10573,7 +10577,7 @@ function sdShowInvoices(cust,slm,name){
       <tr id="sd-invl-${i}" style="display:none"><td colspan="${multi?7:6}" style="padding:0 0 6px 24px;background:var(--bg2)"></td></tr>`).join('')}</tbody></table></div>`;
   }else if(!wait){
     // กลุ่มสินค้า → สินค้า → ใบกำกับที่มีสินค้านั้น
-    const lines=d.data?.lines||[],prods=d.data?.products||[];
+    const lines=(d.data?.lines||[]).filter(l=>!kset||kset.has(l.sku)),prods=(d.data?.products||[]).filter(x=>!kset||kset.has(x.sku));
     const byProd={};lines.forEach(l=>{(byProd[l.sku]=byProd[l.sku]||[]).push(l);});
     const grp={};prods.forEach(x=>{const g=expressGroupLabel(x.group_name)||'อื่นๆ';(grp[g]=grp[g]||{n:g,tot:0,it:[]}).it.push(x);grp[g].tot+=Number(x.amount)||0;});
     const cols=multi?5:4;
@@ -10594,7 +10598,7 @@ function sdShowInvoices(cust,slm,name){
   const tb=(v,l)=>`<button class="btn btn-sm" onclick="sdInvSetView('${v}')" style="${view===v?'background:var(--N);color:#fff;border-color:var(--N);font-weight:600':''}">${l}</button>`;
   openMod(`<div id="sd-inv-modal"><div class="mh"><div class="mt2">📄 ใบกำกับ — ${esc(name||custs[0])} ${multi?`<span class="badge bbgr" style="font-size:11px">${custs.length} สาขา</span>`:`<span class="badge bbgr" style="font-size:11px">${esc(custs[0])}</span>`}</div><span class="mx" onclick="closeM()">✕</span></div>
     <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px">${tb('doc','รายใบกำกับ')}${tb('prod','รายกลุ่มสินค้า / รายสินค้า')}
-      <span style="font-size:12px;color:var(--TX2)">${_dateToDisplayTh(p.from)} – ${_dateToDisplayTh(p.to)}${slm?' · Sales '+esc(slmKeyName(slm)):''}${list.length?` · ${list.length} ใบ · รวม ${_sdF(tot)} (ยอดตามหัวใบ)`:''}</span></div>
+      <span style="font-size:12px;color:var(--TX2)">${_dateToDisplayTh(p.from)} – ${_dateToDisplayTh(p.to)}${slm?' · Sales '+esc(slmKeyName(slm)):''}${kset?` · <span class="badge bbl" style="font-size:11px">เฉพาะใบที่มี${kset.size===1?'สินค้า '+esc(skus[0]):`สินค้า ${kset.size.toLocaleString()} รายการ`}</span>`:''}${list.length?` · ${list.length} ใบ · รวม ${_sdF(tot)} (ยอดตามหัวใบ)`:''}</span></div>
     <div style="font-size:11px;color:var(--TX3);margin-bottom:6px">${view==='doc'?'กดที่ใบเพื่อดูรายการสินค้า':'กดที่สินค้าเพื่อดูว่าอยู่ในใบกำกับใดบ้าง'}</div>${body}</div>`);
 }
 async function sdInvToggleLines(doc,i){
@@ -10890,11 +10894,13 @@ function _sdPivotHtml(tab,custs,slm){
   // ทุน/กำไร (2026-11-16): ทุกระดับของ pivot · แถวที่เป็นสินค้าเดียว (มิติ prod อยู่ในเส้นทาง) ติดป้ายทุนของ SKU นั้น
   const costOn=_sdCostOn(),costSkus=(d.cost&&d.cost.skus)||{};
   const root={a:0,qu:{},ch:new Map()};
+  // ใบกำกับของทุกแถว (2026-12-10, ผู้ใช้ขอ "ไม่ว่าจะเรียง filter แบบไหนก็ให้ดูใบกำกับได้") — แต่ละแถวจำรหัสลูกค้า / Sales / สินค้าที่อยู่ข้างใน
+  const nn=()=>({a:0,qu:{},ch:new Map(),cs:new Set(),ss:new Set(),ks:new Set()});
   rows.forEach(r=>{
     let n=root;const a=Number(r.a)||0,qq=Number(r.q)||0,u=String(r.u||'').trim();
-    const add=x=>{x.a+=a;if(qq)x.qu[u]=(x.qu[u]||0)+qq;if(costOn)_sdCostAdd(x,r);};
+    const add=x=>{x.a+=a;if(qq)x.qu[u]=(x.qu[u]||0)+qq;if(costOn)_sdCostAdd(x,r);if(x.cs){x.cs.add(r.c);if(r.s)x.ss.add(r.s);if(r.k&&r.k!=='(none)')x.ks.add(r.k);}};
     add(n);
-    dims.forEach(k=>{const v=String(SD_DIMS[k].key(r));if(!n.ch.has(v))n.ch.set(v,{a:0,qu:{},ch:new Map()});n=n.ch.get(v);if(k==='prod'&&r.k!=='(none)')n.sku=r.k;add(n);});
+    dims.forEach(k=>{const v=String(SD_DIMS[k].key(r));if(!n.ch.has(v))n.ch.set(v,nn());n=n.ch.get(v);if(k==='prod'&&r.k!=='(none)')n.sku=r.k;add(n);});
   });
   const showQ=dims.includes('prod');
   // ทุกแถวหน่วยเดียวกัน (เช่น กก. ทั้งหมด) → บอกหน่วยที่หัวตาราง · หลายหน่วย → ต่อหน่วยท้ายตัวเลขทุกช่อง
@@ -10906,19 +10912,26 @@ function _sdPivotHtml(tab,custs,slm){
   };
   let h=`<div class="tw" style="margin-top:8px"><table><thead><tr><th style="width:${costOn?40:52}%">${dims.map(k=>SD_DIMS[k].l).join(' › ')}</th><th class="r">ยอดขาย (บาท)</th>${showQ?`<th class="r">จำนวน${oneUnit?` (${esc(oneUnit)})`:''}</th>`:''}${_sdCostHead()}<th class="r" style="width:120px">สัดส่วน</th></tr></thead><tbody>`;
   h+=`<tr style="background:var(--LN);font-weight:700"><td>รวมทั้งหมด</td><td class="r">${_sdFmtTotal(root.a)}</td>${showQ?'<td></td>':''}${_sdCostCells(root)}<td class="r">100%</td></tr>`;
-  const walk=(node,depth,path)=>{
+  // ปุ่มใบกำกับ: ลูกค้าทุกรายในแถว · Sales = รหัสในแถวถ้ามีมิติพนักงานขายในเส้นทาง ไม่งั้นตามตัวกรองหน้า · ใต้มิติสินค้า = เฉพาะใบที่มีสินค้านั้น
+  const invBtn=(c,depth,label)=>{
+    if(!c.cs.size||c.cs.size>2000)return '';
+    const up=dims.slice(0,depth+1),sl=up.includes('slm')?[...c.ss].join(','):(slm||''),ks=up.some(k=>_SD_PROD_DIMS.has(k))?[...c.ks]:null;
+    if(ks&&!ks.length)return '';
+    return ` <button type="button" class="btn btn-xs" style="margin-left:4px;padding:0 6px;font-size:10.5px;font-weight:400" title="ดูใบกำกับ (${c.cs.size.toLocaleString()} ลูกค้า)" onclick="event.stopPropagation();sdShowInvoicesAt(${_sdInvReg([...c.cs].join(','),sl,label,ks)})">📄 ใบกำกับ</button>`;
+  };
+  const walk=(node,depth,path,lbl)=>{
     [...node.ch.entries()].sort((a,b)=>b[1].a-a[1].a).forEach(([v,c])=>{
       const key='pv:'+tab+':'+path+'/'+v,leaf=depth===dims.length-1,open=!leaf&&_sd.op[key];
       const hasProd=dims.slice(0,depth+1).includes('prod');
       const isProdRow=dims[depth]==='prod'&&c.sku;
       h+=`<tr ${leaf?'':`onclick="sdTogOp('${_promoJsKey(key)}')" style="cursor:pointer${depth===0?';background:var(--bg2)':''}"`}${costOn&&c.cc>0&&c.cc-c.cg<0?' class="sd-loss"':''}>
-        <td style="padding-left:${12+depth*20}px${depth===0?';font-weight:700':''}">${leaf?'':_xa(open)}${esc(v)}${isProdRow?_sdCostTag(c,costSkus[c.sku]):''}${!leaf?` <span style="font-size:11px;color:var(--TX3)">${c.ch.size.toLocaleString()} ${SD_DIMS[dims[depth+1]].l}</span>`:''}</td>
+        <td style="padding-left:${12+depth*20}px${depth===0?';font-weight:700':''}">${leaf?'':_xa(open)}${esc(v)}${isProdRow?_sdCostTag(c,costSkus[c.sku]):''}${!leaf?` <span style="font-size:11px;color:var(--TX3)">${c.ch.size.toLocaleString()} ${SD_DIMS[dims[depth+1]].l}</span>`:''}${invBtn(c,depth,lbl?lbl+' › '+v:v)}</td>
         <td class="r"${depth===0?' style="font-weight:700"':''}>${_sdFmtTotal(c.a)}</td>${showQ?`<td class="r" style="font-size:12px;color:var(--TX2)">${hasProd?qtyCell(c.qu):''}</td>`:''}
         ${_sdCostCells(c,{leaf:isProdRow,fs:depth>0})}<td class="r">${_sdBar(c.a,node.a||1)}</td></tr>`;
-      if(open)walk(c,depth+1,path+'/'+v);
+      if(open)walk(c,depth+1,path+'/'+v,lbl?lbl+' › '+v:v);
     });
   };
-  walk(root,0,'');
+  walk(root,0,'','');
   return h+`</tbody></table></div><div style="font-size:11px;color:var(--TX3);margin-top:6px">ยอดขายจากบรรทัดใบกำกับ TSS + โรงงาน TGM · แสดงเฉพาะสินค้าหมวด 001–006 (ไม่รวมค่าเช่า / ของใช้ / ใบขายที่ไม่มีรายการสินค้า) · ยอดลดหนี้ (ใบ CN ไม่มีบรรทัดสินค้า) หักเข้าแต่ละสินค้าของลูกค้ารายนั้นตามสัดส่วนยอดขาย · ยอดรวมจึงอาจไม่เท่ายอด NET ด้านบน · สัดส่วน = เทียบชั้นแม่${costOn?` · ${_SD_COST_NOTE}`:''}</div>`;
 }
 // ระดับการแสดงผลแท็บรายลูกค้า (2026-10-12, ผู้ใช้ขอเลือกการจัดกลุ่มได้)
