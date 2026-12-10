@@ -10565,16 +10565,19 @@ function sdShowInvoices(cust,slm,name,skus){
   const kset=skus&&skus.length?new Set(skus):null;
   const d=_sdInvDetGet(custs,slm,view==='prod'||!!kset);
   let list=d.data?.invoices||[];
-  if(kset&&d.data){const docs=new Set((d.data.lines||[]).filter(l=>kset.has(l.sku)).map(l=>l.doc_num));list=list.filter(x=>docs.has(x.doc_num));}
+  // ยอดเฉพาะสินค้าที่เลือกในแต่ละใบ (2026-12-10) — ยอดเงินหัวใบเป็นยอดทั้งใบ
+  const kAmt=new Map();
+  if(kset&&d.data){(d.data.lines||[]).forEach(l=>{if(kset.has(l.sku))kAmt.set(l.doc_num,(kAmt.get(l.doc_num)||0)+(Number(l.line_value)||0));});list=list.filter(x=>kAmt.has(x.doc_num));}
+  const kc=kset?1:0;
   const wait=d.loading?'<div style="padding:20px;text-align:center;color:var(--TX3)">⏳ กำลังโหลด…</div>':d.error?`<div class="al ald">${esc(d.error)}</div>`:'';
   let body=wait;
   if(!wait&&view==='doc'){
     body=!list.length?'<div style="padding:20px;text-align:center;color:var(--TX3)">ไม่มีใบกำกับในช่วงนี้</div>'
-    :`<div class="tw tw-scroll" style="max-height:60vh"><table><thead><tr><th>วันที่</th><th>เลขที่</th>${multi?'<th>สาขา</th>':''}<th>ประเภท</th><th>Sales</th><th class="r">รายการ</th><th class="r">ยอดเงิน</th></tr></thead><tbody>${list.map((x,i)=>`
+    :`<div class="tw tw-scroll" style="max-height:60vh"><table><thead><tr><th>วันที่</th><th>เลขที่</th>${multi?'<th>สาขา</th>':''}<th>ประเภท</th><th>Sales</th><th class="r">รายการ</th>${kc?'<th class="r">ยอดสินค้าที่เลือก</th>':''}<th class="r">ยอดเงิน${kc?' (ทั้งใบ)':''}</th></tr></thead><tbody>${list.map((x,i)=>`
       <tr onclick="sdInvToggleLines('${esc(x.doc_num)}',${i})" style="cursor:pointer${x.rectyp==='5'?';color:var(--R)':''}">
         <td>${_dateToDisplayTh(x.doc_date)}</td><td class="mono">${_xa(false)}${esc(x.doc_ref||x.doc_num)}${x.company&&x.company!=='TSS'?` <span class="badge bbgr" style="font-size:9.5px" title="${x.company==='TGM'?'ใบกำกับโรงงาน (Bplus)':'ใบของห้องสาขาห้าง (ห้อง SKU) — ใบกำกับจริงออกที่รหัส DC'}">${esc(x.company)}</span>`:''}</td>${multi?`<td class="mono" style="font-size:11px">${esc(x.cust_code)}</td>`:''}<td>${esc(_SD_RECTYP[x.rectyp]||x.rectyp||'')}</td>
-        <td class="mono">${esc(x.slm_code||'—')}</td><td class="r">${x.line_count||0}</td><td class="r">${_sdF(x.total)}</td></tr>
-      <tr id="sd-invl-${i}" style="display:none"><td colspan="${multi?7:6}" style="padding:0 0 6px 24px;background:var(--bg2)"></td></tr>`).join('')}</tbody></table></div>`;
+        <td class="mono">${esc(x.slm_code||'—')}</td><td class="r">${x.line_count||0}</td>${kc?`<td class="r" style="font-weight:600">${_sdF(kAmt.get(x.doc_num)||0)}</td>`:''}<td class="r"${kc?' style="color:var(--TX3)"':''}>${_sdF(x.total)}</td></tr>
+      <tr id="sd-invl-${i}" style="display:none"><td colspan="${(multi?7:6)+kc}" style="padding:0 0 6px 24px;background:var(--bg2)"></td></tr>`).join('')}</tbody></table></div>`;
   }else if(!wait){
     // กลุ่มสินค้า → สินค้า → ใบกำกับที่มีสินค้านั้น
     const lines=(d.data?.lines||[]).filter(l=>!kset||kset.has(l.sku)),prods=(d.data?.products||[]).filter(x=>!kset||kset.has(x.sku));
@@ -10598,7 +10601,7 @@ function sdShowInvoices(cust,slm,name,skus){
   const tb=(v,l)=>`<button class="btn btn-sm" onclick="sdInvSetView('${v}')" style="${view===v?'background:var(--N);color:#fff;border-color:var(--N);font-weight:600':''}">${l}</button>`;
   openMod(`<div id="sd-inv-modal"><div class="mh"><div class="mt2">📄 ใบกำกับ — ${esc(name||custs[0])} ${multi?`<span class="badge bbgr" style="font-size:11px">${custs.length} สาขา</span>`:`<span class="badge bbgr" style="font-size:11px">${esc(custs[0])}</span>`}</div><span class="mx" onclick="closeM()">✕</span></div>
     <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px">${tb('doc','รายใบกำกับ')}${tb('prod','รายกลุ่มสินค้า / รายสินค้า')}
-      <span style="font-size:12px;color:var(--TX2)">${_dateToDisplayTh(p.from)} – ${_dateToDisplayTh(p.to)}${slm?' · Sales '+esc(slmKeyName(slm)):''}${kset?` · <span class="badge bbl" style="font-size:11px">เฉพาะใบที่มี${kset.size===1?'สินค้า '+esc(skus[0]):`สินค้า ${kset.size.toLocaleString()} รายการ`}</span>`:''}${list.length?` · ${list.length} ใบ · รวม ${_sdF(tot)} (ยอดตามหัวใบ)`:''}</span></div>
+      <span style="font-size:12px;color:var(--TX2)">${_dateToDisplayTh(p.from)} – ${_dateToDisplayTh(p.to)}${slm?' · Sales '+esc(slmKeyName(slm)):''}${kset?` · <span class="badge bbl" style="font-size:11px">เฉพาะใบที่มี${kset.size===1?'สินค้า '+esc(skus[0]):`สินค้า ${kset.size.toLocaleString()} รายการ`}</span>`:''}${list.length?` · ${list.length} ใบ${kc?` · ยอดสินค้าที่เลือก ${_sdF([...kAmt.values()].reduce((a,v)=>a+v,0))}`:''} · รวม ${_sdF(tot)} (ยอดตามหัวใบ${kc?'ทั้งใบ':''})`:''}</span></div>
     <div style="font-size:11px;color:var(--TX3);margin-bottom:6px">${view==='doc'?'กดที่ใบเพื่อดูรายการสินค้า':'กดที่สินค้าเพื่อดูว่าอยู่ในใบกำกับใดบ้าง'}</div>${body}</div>`);
 }
 async function sdInvToggleLines(doc,i){
