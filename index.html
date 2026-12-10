@@ -10550,6 +10550,12 @@ function _sdInvGroupHtml(c,slm,ck,pad,cols,cells){
 const _sdInvRegList=[];
 // skus = เฉพาะใบที่มีสินค้าเหล่านี้ (แถว pivot ที่อยู่ใต้กลุ่มสินค้า / สินค้า, 2026-12-10)
 function _sdInvReg(cust,slm,name,skus){const k=cust+'|'+(slm||'')+'|'+(skus?skus.join(','):'');let i=_sdInvRegList.findIndex(x=>x.k===k);if(i<0){_sdInvRegList.push({k,cust,slm:slm||'',name,skus:skus||null});i=_sdInvRegList.length-1;}else _sdInvRegList[i].name=name;return i;}
+// ปุ่มใบกำกับเล็กท้ายชื่อแถว (แท็บรายเซลส์ทุกระดับ, 2026-12-10) — custs = รหัสลูกค้า · slm = รหัส Sales คั่น ,
+function _sdInvRowBtn(custs,slm,name){
+  const cs=[...new Set((custs||[]).filter(Boolean))];
+  if(!_sdApi.invoiceBased||!cs.length||cs.length>2000)return '';
+  return ` <button type="button" class="btn btn-xs" style="margin-left:4px;padding:0 6px;font-size:10.5px;font-weight:400" title="ดูใบกำกับ (${cs.length.toLocaleString()} ลูกค้า)" onclick="event.stopPropagation();sdShowInvoicesAt(${_sdInvReg(cs.join(','),slm,name)})">📄 ใบกำกับ</button>`;
+}
 function sdShowInvoicesAt(i){const r=_sdInvRegList[i];if(r){window._sdInvView='doc';window._sdInvOpen={};sdShowInvoices(r.cust,r.slm,r.name,r.skus);}}
 const _SD_RECTYP={'0':'ใบกำกับ','1':'ขายสด','3':'ขายเชื่อ','4':'เพิ่มหนี้','5':'ลดหนี้'};
 function sdInvSetView(v){window._sdInvView=v;const m=window._sdInvModal;if(m) sdShowInvoices(m.cust,m.slm,m.name,m.skus);}
@@ -11363,14 +11369,14 @@ function sdSlm(){
     slms.forEach(s=>{
       const sk='s'+s.code;const os=_sd.op[sk];
       h+=`<tr onclick="sdTogOp('${sk}')" style="cursor:pointer">
-        <td>${_xa(os)}<strong>${s.name}</strong> <span class="badge bbgr" style="font-size:10px">${s.cos?[...new Set(s.cos.flatMap(C=>C.codes.split(',')))].join(' · '):s.code}</span></td>
+        <td>${_xa(os)}<strong>${s.name}</strong> <span class="badge bbgr" style="font-size:10px">${s.cos?[...new Set(s.cos.flatMap(C=>C.codes.split(',')))].join(' · '):s.code}</span>${_sdInvRowBtn((s.cos||[]).flatMap(C=>(C.custs||[]).flatMap(c=>(c.branches||[]).map(b=>b.c))),s.cos?[...new Set(s.cos.flatMap(C=>C.codes.split(',')))].join(','):s.code,s.name)}</td>
         ${_sdVT(s._tot,s._x,null,{b:1})}${CS(s.cos||[])}
         ${(()=>{const tg=_sdTargetFor(s.code);if(tg==null)return `<td class="r" style="color:var(--TX3)">—</td><td class="r">${_sdBar(s._tot,T)}</td>`;const p=tg?Math.round(_sdV(s._tot)/tg*100):0;const col=p>=100?'var(--G)':p>=80?'var(--A)':'var(--R)';return `<td class="r">${_sdF(tg)}</td><td class="r" style="color:${col};font-weight:700">${p}%</td>`;})()}${_sdYoYCell(yoyM.slm[s.code]||0)}<td class="r">${_vc(s._tot,yoyM.slm[s.code]||0)}</td></tr>`;
       // ระดับบริษัท TSS / TGM (2026-10-14, ผู้ใช้ขอ) — คนเดียวกันรวมรหัส Express + Bplus เป็นแถวเดียว แยกยอดด้านใน
       if(os) (s.cos||[]).forEach(C=>{
         const kk=sk+'_'+C.co;const ok=_sd.op[kk];
         h+=`<tr onclick="sdTogOp('${kk}')" style="cursor:pointer;background:var(--LBL)">
-          <td style="padding-left:22px;font-size:12px;color:var(--BL);font-weight:600">${_xa(ok)}${C.co==='TGM'?'🏭 TGM (โรงงาน)':'🏢 TSS'} <span class="badge bbgr" style="font-size:10px">${C.codes.split(',').join(' · ')}</span></td>
+          <td style="padding-left:22px;font-size:12px;color:var(--BL);font-weight:600">${_xa(ok)}${C.co==='TGM'?'🏭 TGM (โรงงาน)':'🏢 TSS'} <span class="badge bbgr" style="font-size:10px">${C.codes.split(',').join(' · ')}</span>${_sdInvRowBtn((C.custs||[]).flatMap(c=>(c.branches||[]).map(b=>b.c)),C.codes,s.name+' · '+C.co)}</td>
           ${_sdVT(C._tot,C._x,null,{fs:1})}${CS([C],{fs:1})}
           <td class="r"></td><td class="r">${_sdBar(C._tot,s._tot)}</td>${_ly(C._tot,s.code,C.co)}</tr>`;
         if(ok) _sdByValue(C.custs).forEach(c=>{
@@ -11378,14 +11384,14 @@ function sdSlm(){
           const ck='sc'+s.code+'_'+C.co+'_'+c.grp;const oc=_sd.op[ck];
           const unassigned=c.grp===UNASSIGNED_CORP_LABEL;
           h+=`<tr onclick="sdTogOp('${ck}')" style="cursor:pointer;background:var(--bg2)">
-            <td style="padding-left:42px;font-size:12px">${_xa(oc)}${unassigned?`<span style="color:var(--R)">⚠️ ${c.n}</span>`:c.n} ${c.ty?`<span class="badge bbl" style="font-size:10px">${c.ty}</span>`:''}</td>
+            <td style="padding-left:42px;font-size:12px">${_xa(oc)}${unassigned?`<span style="color:var(--R)">⚠️ ${c.n}</span>`:c.n} ${c.ty?`<span class="badge bbl" style="font-size:10px">${c.ty}</span>`:''}${_sdInvRowBtn((c.branches||[]).map(b=>b.c),C.codes,c.n)}</td>
             ${_sdVT(c._tot,c._x,null,{fs:1})}${CB(C.codes,(c.branches||[]).map(b=>b.c),{fs:1})}
             <td class="r"></td><td class="r">${_sdBar(c._tot,C._tot)}</td>${_ly(c._tot,s.code,C.co,c.grp)}</tr>`;
           if(oc&&_sdApi.invoiceBased) h+=_sdInvGroupHtml(c,C.codes,ck,62,(_sd.showYoY?6:5)+_sdValCols()-1+CX,(v,par,x,...a)=>`${_sdVT(v,x,_sdVatR(c._x),{fs:1})}${CM(C.codes,a[1])}<td class="r"></td><td class="r">${_sdBar(v,par)}</td>${_sdLyCells(v,a[1])}`);
           if(oc) (c.branches||[]).forEach((b,bi)=>{
             const bk=ck+'_b'+bi;const ob=_sd.op[bk];
             h+=`<tr onclick="sdTogOp('${bk}')" style="cursor:pointer;background:var(--bg)">
-              <td style="padding-left:62px;font-size:12px">${_xa(ob)}${_sdBranchCell(b)}</td>
+              <td style="padding-left:62px;font-size:12px">${_xa(ob)}${_sdBranchCell(b)}${_sdInvRowBtn(_sdInvCusts(b.c),C.codes,b.n)}</td>
               ${_sdVT(b._tot,b._x,null,{fs:1})}${CB(C.codes,b.c,{fs:1})}
               <td class="r"></td><td class="r">${_sdBar(b._tot,c._tot)}</td>${_ly(b._tot,s.code,C.co,c.grp,b.c)}</tr>`;
             if(ob&&!(b.g&&b.g.length)) h+=_sdApi.invoiceBased
