@@ -892,7 +892,10 @@ function buildStockMovements(rows, company) {
     // the same physical units): exclude WMS_CONSI_WAREHOUSES here too, matching the destination the
     // "consi" bucket below already claims — dispatched_qty should only cover VL/LT/TP shipments to
     // destinations "net" does NOT already exclude (real branches, warehouse 09, 10, 11, 19, ...).
-    if (rules.dispatched.has(prefix) && warehouse !== '01' && warehouse !== '19' && !WMS_CONSI_WAREHOUSES.has(warehouse) && !WMS_NET_NO10_EXTRA_EXCLUDE_WAREHOUSES.has(warehouse)) {
+    // FIXED (2026-12-10, LT6908347 โอน 09 → 05): "ขาปลายทาง" ดูจาก POSOPR (ขาเข้า, signed > 0) ไม่ใช่ "คลัง != 01" —
+    // เดิมขาออกจากคลัง 09 ถูกนับเป็น dispatched/reserved ด้วย หน้าสรุปสต็อก+ตรวจนับจึงหักยอดซ้ำ
+    const isInLeg = signed > 0;
+    if (rules.dispatched.has(prefix) && isInLeg && warehouse !== '01' && warehouse !== '19' && !WMS_CONSI_WAREHOUSES.has(warehouse) && !WMS_NET_NO10_EXTRA_EXCLUDE_WAREHOUSES.has(warehouse)) {
       // only the destination-side row is recorded, same reasoning as the transfer/consi bucket below —
       // independent top-level `if` (not part of the if/else chain) so this doesn't change what consi/
       // transfer/reserved already get credited — this is purely an ADDITIONAL field for tgm-wms's
@@ -903,10 +906,14 @@ function buildStockMovements(rows, company) {
       ensureWms().general_sale -= qty;
     } else if (prefix === 'FF') {
       ensureWms().converted += qty; // already signed in TRNQTY, same as stock_movements_daily
-    } else if (rules.transfer.has(prefix) && warehouse !== '01') {
-      // only the destination-side row is recorded — see schema.sql comment for why
-      const bucket = WMS_CONSI_WAREHOUSES.has(warehouse) ? 'consi' : (warehouse === '09' ? 'reserved' : 'transfer');
-      ensureWms()[bucket] += qty;
+    } else if (rules.transfer.has(prefix) && WMS_CONSI_WAREHOUSES.has(warehouse)) {
+      // consi = ยอดสุทธิที่ย้ายเข้าคลังฝากขาย (ขาเข้า +, ขาออก −) ทุกต้นทาง — สูตร "net" ของ tgm-wms หัก consi_qty
+      // เพื่อย้อนยอดคลังที่นับ จึงต้องมีเครื่องหมายจริง: คืนจาก 05 → 01 = ติดลบ, 03 → 05 = สุทธิ 0
+      // (เดิมนับทุกแถวที่คลัง != 01 เป็นบวก ขาออกจากคลังฝากขายจึงถูกนับเป็นการโอนเข้าฝากขาย)
+      ensureWms().consi += signed;
+    } else if (rules.transfer.has(prefix) && warehouse !== '01' && isInLeg) {
+      // reserved/transfer: เฉพาะขาเข้าปลายทาง — ดูคอมเมนต์ schema.sql
+      ensureWms()[warehouse === '09' ? 'reserved' : 'transfer'] += signed;
     } else if (rules.returns.has(prefix)) {
       ensureWms().return += qty;
     } else if (rules.writeoff.has(prefix)) {
