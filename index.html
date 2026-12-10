@@ -7200,6 +7200,21 @@ function _dxLabel(r,dy=0){const yy=String((r.y+dy+543)%100).padStart(2,'0');
   if(r.range){const dm=x=>`${Number(x.slice(8,10))} ${DX_MONTHS[Number(x.slice(5,7))-1]}`;return r.from===r.to?`${dm(r.from)} ${yy}`:`${dm(r.from)} – ${dm(r.to)} ${yy}`;}
   return r.a===r.b?`${DX_MONTHS[r.a-1]} ${yy}`:`${DX_MONTHS[r.a-1]}–${DX_MONTHS[r.b-1]} ${yy}`;}
 function _dxSlm(){const k=window._dashSlmF||myScopeKey();return k?[...slmKeySet(k)].join(','):'';}
+// ปุ่มดูใบกำกับของแถวลูกค้าใน Dashboard (2026-12-10, ผู้ใช้ขอ) — ใช้หน้าต่างเดียวกับ Sales Overview · ช่วงวันที่ + ตัวกรอง Sales ของ Dashboard
+function _dxInvBtn(codes,name){
+  // แอป Planning ไม่มีหน้าต่างใบกำกับ (deploy-shared/app-manifest.js) — typeof กันไว้
+  if(typeof dxShowInvoices==='function'&&typeof _sdInvReg==='function'&&codes&&codes.length&&codes.length<=2000)
+    return `<button type="button" class="btn btn-xs" style="margin-left:6px;padding:0 6px;font-size:10.5px;font-weight:400;vertical-align:middle" title="ดูใบกำกับ (${codes.length.toLocaleString()} รหัสลูกค้า)" onclick="event.stopPropagation();dxShowInvoices(${_sdInvReg(codes.join(','),_dxSlm(),name)})">📄 ใบกำกับ</button>`;
+  return '';
+}
+function dxShowInvoices(i){
+  const r=_sdInvRegList[i];if(!r)return;
+  const g=_dxRange(),today=new Date().toLocaleDateString('sv-SE');
+  let from=g.range?g.from:`${g.from}-01`,to=g.range?g.to:_ymLastDate(g.to);if(to>today)to=today;
+  window._sdInvPerOv=window._sdInvPerOvOpening={from,to};
+  window._sdInvView='doc';window._sdInvOpen={};
+  try{sdShowInvoices(r.cust,r.slm,r.name);}finally{window._sdInvPerOvOpening=null;}
+}
 function _dxQuery(){
   const r=_dxRange(),s=_dxState();
   const qs=new URLSearchParams({from:r.from,to:r.to,consi:s.consi?'1':'0',makro_in_mall:s.makro?'1':'0',co:s.co||'all',no_nv:s.noNv?'1':'0',no_bakery:s.noBakery?'1':'0'});
@@ -7690,8 +7705,8 @@ function _dxMargin(d){
   const prodHead='<tr><th style="width:36px"></th><th>สินค้า</th><th class="dx-n">ยอดขาย (บาท)</th><th class="dx-n">ราคาขายเฉลี่ย</th><th class="dx-n">ทุน/หน่วย</th><th class="dx-n">กำไร (บาท)</th><th class="dx-n">อัตรากำไร</th><th>หมายเหตุ</th></tr>';
   let table;
   if(tab==='cust'){
-    const rows=(d.top.all||[]).map(x=>({name:x.name,..._dxGp(m.groups[x.name],b)}));
-    table=rows.length?`<table class="dx-t"><thead><tr><th style="width:36px"></th><th>ลูกค้า</th><th class="dx-n">ยอดรายสินค้า (บาท)</th><th class="dx-n">ต้นทุนขาย</th><th class="dx-n">กำไร (บาท)</th><th class="dx-n">อัตรากำไร</th><th class="dx-n" title="สัดส่วนยอดรายสินค้าที่มีทุนให้คิด">คิดทุนได้</th></tr></thead><tbody>${rows.map((x,i)=>`<tr><td><span class="dx-rk">${i+1}</span></td><td><b>${esc(x.name)}</b></td><td class="dx-n">${x.lines?_dxB(x.lines):'<span class="mut" title="ลูกค้านี้ไม่มีรายการขายรายสินค้า (เช่น ยอดห้อง/DC)">ไม่มีรายสินค้า</span>'}</td><td class="dx-n mut">${x.pc==null?'—':_dxB(x.cogs)}</td><td class="dx-n"${x.gp<0?' style="color:var(--R);font-weight:600"':''}>${x.pc==null?'—':(x.gp<0?'−':'')+_dxB(Math.abs(x.gp))}</td><td class="dx-n">${_dxGpCell(x.pc)}</td><td class="dx-n${x.cov!=null&&x.cov<0.8?'" style="color:#9A5200':''}">${x.cov==null?'—':Math.round(x.cov*100)+'%'}</td></tr>`).join('')}</tbody></table>`:'';
+    const rows=(d.top.all||[]).map(x=>({name:x.name,codes:x.codes,..._dxGp(m.groups[x.name],b)}));
+    table=rows.length?`<table class="dx-t"><thead><tr><th style="width:36px"></th><th>ลูกค้า</th><th class="dx-n">ยอดรายสินค้า (บาท)</th><th class="dx-n">ต้นทุนขาย</th><th class="dx-n">กำไร (บาท)</th><th class="dx-n">อัตรากำไร</th><th class="dx-n" title="สัดส่วนยอดรายสินค้าที่มีทุนให้คิด">คิดทุนได้</th></tr></thead><tbody>${rows.map((x,i)=>`<tr><td><span class="dx-rk">${i+1}</span></td><td><b>${esc(x.name)}</b>${_dxInvBtn(x.codes,x.name)}</td><td class="dx-n">${x.lines?_dxB(x.lines):'<span class="mut" title="ลูกค้านี้ไม่มีรายการขายรายสินค้า (เช่น ยอดห้อง/DC)">ไม่มีรายสินค้า</span>'}</td><td class="dx-n mut">${x.pc==null?'—':_dxB(x.cogs)}</td><td class="dx-n"${x.gp<0?' style="color:var(--R);font-weight:600"':''}>${x.pc==null?'—':(x.gp<0?'−':'')+_dxB(Math.abs(x.gp))}</td><td class="dx-n">${_dxGpCell(x.pc)}</td><td class="dx-n${x.cov!=null&&x.cov<0.8?'" style="color:#9A5200':''}">${x.cov==null?'—':Math.round(x.cov*100)+'%'}</td></tr>`).join('')}</tbody></table>`:'';
   }else if(tab==='prod'){
     const rows=(d.top_products?.by_amount||[]).map(x=>m.products[x.sku]?{...m.products[x.sku],..._dxGp(m.products[x.sku],b)}:{sku:x.sku,name:x.name,lines:x.amount,pc:null,gp:0,qc:0});
     table=rows.length?`<table class="dx-t"><thead>${prodHead}</thead><tbody>${rows.map(prodRow).join('')}</tbody></table>`:'';
@@ -7933,7 +7948,7 @@ function _dxCust(x,i,showCh=true){
   // (2026-10-05) เครือที่ขายผ่านทั้ง TSS และโรงงาน TGM (เช่น Makro) — บอกยอดแยกบริษัทใต้ชื่อ
   const tgm=Number(x.ty_tgm)||0,tss=(Number(x.ty_net)||0)+(Number(x.ty_consi)||0)-tgm;
   const split=tgm>0.5&&tss>0.5?` · TSS ${_dxMil(tss)} ล. · TGM ${_dxMil(tgm)} ล.`:'';
-  return `<td><span class="dx-rk${i<3?' g':''}">${i+1}</span></td><td><div class="dx-cust"><b title="${esc(x.name)}">${esc(x.name)}</b><span>${showCh?`<i style="background:${DX_CH_COLORS[x.channel]||'#999'}"></i>${esc(l)}`:''}${x.branches>1?`${showCh?' · ':''}${x.branches} สาขา`:''}${split}</span></div></td>`;
+  return `<td><span class="dx-rk${i<3?' g':''}">${i+1}</span></td><td><div class="dx-cust"><b title="${esc(x.name)}">${esc(x.name)}${_dxInvBtn(x.codes,x.name)}</b><span>${showCh?`<i style="background:${DX_CH_COLORS[x.channel]||'#999'}"></i>${esc(l)}`:''}${x.branches>1?`${showCh?' · ':''}${x.branches} สาขา`:''}${split}</span></div></td>`;
 }
 // เทียบปีก่อน + มูลค่าส่วนต่าง (2026-10-12, ผู้ใช้ขอ) — % ด้านบน · ส่วนต่าง (ปีนี้ − ปีก่อน) ด้านล่าง หน่วยบาท (หรือ กก.)
 function _dxPillDiff(cur,prev,unit=''){
@@ -10419,12 +10434,15 @@ const _sdInvDet={};
 function _sdInvPeriod(){
   // ตัดถึงวันนี้ (2026-10-14, ผู้ใช้ขอ) — ใบลงวันที่ล่วงหน้าไม่นับในยอดรวมแล้ว (jobs/importFrom*.js) รายละเอียด/จำนวน/รายการใบจึงตัดเท่ากัน
   const today=new Date().toLocaleDateString('sv-SE'),cap=p=>p.to>today&&p.from<=today?{from:p.from,to:today}:p;
+  const ov=window._sdInvPerOv&&(_sdInvPeriodOv()||window._sdInvPerOvOpening);if(ov) return ov;
   if(_sd.pt==='year'){const y=_sdApiYear();return cap({from:`${y}-01-01`,to:`${y}-12-31`});}
   // (2026-10-14) โหมดกำหนดเอง — เดิมตกไปใช้เดือนปัจจุบัน ตาราง pivot / ใบกำกับรายสาขาจึงไม่ตรงช่วงที่เลือก
   if(_sd.pt==='custom'&&_sd.dateFrom&&_sd.dateTo) return cap({from:_sd.dateFrom,to:_sd.dateTo});
   const ym=_sdApi.month||_sdApiMonth();
   return cap({from:`${ym}-01`,to:_ymLastDate(ym)});
 }
+// ช่วงวันที่ของหน้าต่างใบกำกับที่เปิดจาก Dashboard (2026-12-10) — ใช้เฉพาะตอนหน้าต่างเปิดอยู่ · ปุ่มใน Sales Overview ล้างค่านี้
+function _sdInvPeriodOv(){const o=window._sdInvPerOv;return o&&document.getElementById('sd-inv-modal')?o:null;}
 const _sdInvCusts=c=>(Array.isArray(c)?c:String(c||'').split(',')).map(x=>String(x).trim()).filter(Boolean);
 function _sdInvKey(cust,slm,lines){const p=_sdInvPeriod();return[_sdInvCusts(cust).join(','),p.from,p.to,slm||'',lines?'L':''].join('|');}
 // cust = รหัสสาขาเดียว หรือ array/รายการคั่น , (สรุปทั้งกลุ่มลูกค้า) · lines = ขอบรรทัดสินค้าของทุกใบด้วย (หน้าต่างดูใบกำกับ มุมมองรายสินค้า)
@@ -10557,7 +10575,7 @@ function _sdInvRowBtn(custs,slm,name,skus){
   if(!_sdApi.invoiceBased||!cs.length||cs.length>2000)return '';
   return ` <button type="button" class="btn btn-xs" style="margin-left:4px;padding:0 6px;font-size:10.5px;font-weight:400" title="ดูใบกำกับ (${cs.length.toLocaleString()} ลูกค้า)" onclick="event.stopPropagation();sdShowInvoicesAt(${_sdInvReg(cs.join(','),slm,name,skus&&skus.length?skus:null)})">📄 ใบกำกับ</button>`;
 }
-function sdShowInvoicesAt(i){const r=_sdInvRegList[i];if(r){window._sdInvView='doc';window._sdInvOpen={};sdShowInvoices(r.cust,r.slm,r.name,r.skus);}}
+function sdShowInvoicesAt(i){const r=_sdInvRegList[i];if(r){window._sdInvPerOv=null;window._sdInvView='doc';window._sdInvOpen={};sdShowInvoices(r.cust,r.slm,r.name,r.skus);}}
 const _SD_RECTYP={'0':'ใบกำกับ','1':'ขายสด','3':'ขายเชื่อ','4':'เพิ่มหนี้','5':'ลดหนี้'};
 function sdInvSetView(v){window._sdInvView=v;const m=window._sdInvModal;if(m) sdShowInvoices(m.cust,m.slm,m.name,m.skus);}
 function sdInvTogProd(k){const o=window._sdInvOpen=window._sdInvOpen||{};o[k]=!o[k];const m=window._sdInvModal;if(!m)return;

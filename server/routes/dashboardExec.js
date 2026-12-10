@@ -612,6 +612,8 @@ module.exports = function dashboardExecRoutes(db, { readPool = null } = {}) {
         }
         return {
           name: g.name, channel: g.channel, branches: g.codes.length,
+          // รหัสลูกค้าในเครือ — ปุ่มดูใบกำกับของแถว (2026-12-10)
+          codes: g.codes,
           ty_net: g.ty_net, ty_consi: g.ty_consi, ly_net: g.ly_net, ly_consi: g.ly_consi,
           // ยอดปีนี้ที่ขายผ่านโรงงาน TGM (ส่วนที่เหลือของ ty_net + ty_consi คือ TSS/TSS-NV/CONSI)
           ty_tgm: g.ty_tgm,
