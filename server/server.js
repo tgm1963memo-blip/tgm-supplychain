@@ -18,7 +18,11 @@ const db = openDb();
 // The Express-DBF sync runs on its own worker thread (see jobs/syncWorker.js) — it can take
 // 15-30+ seconds, and node:sqlite's DatabaseSync blocks whichever thread runs it. On the main
 // thread that used to freeze the entire HTTP server for the whole window, every 5 minutes.
-const syncWorker = new Worker(path.join(__dirname, 'jobs', 'syncWorker.js'));
+// (2026-12-11) worker ตายด้วย "JS heap out of memory" เป็นพัก ๆ ตั้งแต่ 2026-12-09 (เพดานเริ่มต้น ~4 GB — ข้อมูลขายโตจนชน)
+// และเดิมสร้าง worker ครั้งเดียว: ตายแล้ว cron ส่งงานเข้า worker ที่ตายไป → syncRunning ค้าง true → sync หยุดจนกว่าจะรีสตาร์ท service
+// แก้: เพิ่มเพดาน (SYNC_WORKER_HEAP_MB, ค่าเริ่ม 7168 · เครื่อง DB มี RAM 16 GB) + สร้าง worker ใหม่ทุกครั้งที่ตาย
+const SYNC_WORKER_HEAP_MB = Number(process.env.SYNC_WORKER_HEAP_MB) || 7168;
+let syncWorker;
 let syncRunning = false;
 // lastSyncNowCompletedAt (declared below, used by triggerSyncNow's cooldown) is bumped here too —
 // FIXED (2026-09-13, /code-review): it used to only update inside triggerSyncNow's own one-off
@@ -28,14 +32,31 @@ let syncRunning = false;
 // SQLITE_BUSY-risk outage SYNC_NOW_COOLDOWN_MS was added to prevent (see its comment below), just
 // via a cron→admin sequence instead of admin→admin. Updating it on every 'done' message, regardless
 // of who triggered the sync, closes that gap.
-syncWorker.on('message', (msg) => {
-  if (msg === 'done') { syncRunning = false; lastSyncNowCompletedAt = Date.now(); }
-});
-syncWorker.on('error', (e) => {
-  syncRunning = false;
-  lastSyncNowCompletedAt = Date.now();
-  console.error('[importFromExpress] sync worker crashed:', e.message);
-});
+let shuttingDown = false;
+function startSyncWorker() {
+  const w = new Worker(path.join(__dirname, 'jobs', 'syncWorker.js'), { resourceLimits: { maxOldGenerationSizeMb: SYNC_WORKER_HEAP_MB } });
+  w.on('message', (msg) => {
+    if (msg === 'done') { syncRunning = false; lastSyncNowCompletedAt = Date.now(); }
+  });
+  w.on('error', (e) => {
+    syncRunning = false;
+    lastSyncNowCompletedAt = Date.now();
+    console.error('[importFromExpress] sync worker crashed:', e.message);
+    // รอบที่ตายกลางทางไม่ได้ปิดแถวใน sync_log — ปิดให้ ไม่งั้นค้าง "running" ตลอด
+    try {
+      db.prepare("UPDATE sync_log SET status = 'error', finished_at = ?, message = ? WHERE status = 'running'")
+        .run(new Date().toISOString(), `sync worker crashed: ${e.message}`.slice(0, 500));
+    } catch (err) { console.warn('[importFromExpress] mark crashed sync_log failed:', err.message); }
+  });
+  w.on('exit', (code) => {
+    if (shuttingDown || w !== syncWorker) return;
+    syncRunning = false;
+    console.warn(`[importFromExpress] sync worker exited (code ${code}) — starting a new one`);
+    syncWorker = startSyncWorker();
+  });
+  return w;
+}
+syncWorker = startSyncWorker();
 
 // ADDED (2026-08-20, see app.js's /api/admin/sync_now route for why): lets an authenticated caller
 // force a sync immediately instead of waiting for the next 5-minute cron tick — reuses the same
@@ -188,6 +209,7 @@ if (process.env.WEEKLY_LINE_REPORT_ENABLED === '1') {
 if (process.env.VPN_WATCH !== '0') require('./lib/vpnWatch').startVpnWatch();
 
 process.on('SIGINT', () => {
+  shuttingDown = true;
   syncWorker.terminate();
   readPool.close();
   db.close();
