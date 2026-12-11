@@ -153,6 +153,8 @@ function factSql(scope, { cust = 'cust_code', slm = 'slm_code', blankToOwner = f
 // ── เจ้าของยอดของใบที่ไม่มีรหัส Sales (2026-10-20, code review) — กติกาเดียวทุกหน้า (Dashboard / Sales Overview / pivot /
 // รายละเอียดใบกำกับ) และฝั่งหน้าเว็บ (_sdOwnerSlm ใน index.html): ใบของแฟ้ม Express ฝั่ง TSS ที่ SLMCOD ว่าง / "(none)"
 // = เป็นของรหัส Sales ที่ master ผูกกับลูกค้า · ไม่มีทั้งคู่ = "(ไม่ระบุ)" · แหล่งอื่น (ฝากขาย / TGM / Bplus) ไม่โอนให้ใคร
+// (2026-12-11) ตั้งแต่มี lib/custOwnerHistory.js ตารางยอดขาย/หัวใบเติมเจ้าของ ณ วันที่ออกใบไว้แล้ว — ที่ยังว่างถึงตรงนี้คือใบที่
+// ณ วันนั้นลูกค้าไม่ผูกใคร (หรือก่อน sync รอบแรกหลัง deploy) จึงยังใช้ master ปัจจุบันเป็นทางสุดท้าย
 const blankSlm = slm => `COALESCE(TRIM(${slm}), '') IN ('', '(none)')`;
 function blankOwnerCond({ slm = 'slm_code', company = null } = {}) { return blankSlm(slm) + (company ? ` AND ${company} LIKE 'TSS%'` : ''); }
 // นิพจน์รหัส Sales ที่เป็นเจ้าของยอด (ใช้ตั้งป้าย/จัดกลุ่ม)

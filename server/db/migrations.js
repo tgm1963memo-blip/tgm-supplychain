@@ -674,12 +674,17 @@ function runMigrations(db) {
   db.exec(`CREATE TABLE IF NOT EXISTS sales_slm_override (
     cust_code TEXT PRIMARY KEY, slm_code TEXT NOT NULL, note TEXT,
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')))`);
+  // ประวัติเจ้าของลูกค้า (2026-12-11, lib/custOwnerHistory.js) — ใบไม่มีรหัส Sales = เจ้าของ ณ วันที่ออกใบ
+  require('../lib/custOwnerHistory').ensureTable(db);
+  const { ownerAtSql } = require('../lib/custOwnerHistory');
+  const headSlm = (a) => `COALESCE((SELECT o.slm_code FROM sales_slm_override o WHERE o.cust_code = ${a}.cust_code),
+      CASE WHEN COALESCE(TRIM(${a}.slm_code), '') IN ('', '(none)') THEN ${ownerAtSql(`${a}.cust_code`, `${a}.doc_date`)} END, ${a}.slm_code)`;
   // (subquery ต่อแถวแทนการห่อ UNION ALL ด้วย JOIN — ให้เงื่อนไขวันที่ยังกดลงไปใช้ index ของแต่ละตารางได้)
   db.exec(`CREATE VIEW v_invoice_heads AS
-    SELECT v.doc_num, v.doc_date, v.cust_code, COALESCE((SELECT o.slm_code FROM sales_slm_override o WHERE o.cust_code = v.cust_code), v.slm_code) AS slm_code,
+    SELECT v.doc_num, v.doc_date, v.cust_code, ${headSlm('v')} AS slm_code,
       v.so_num, v.total, v.rectyp FROM invoices v
     UNION ALL
-    SELECT h.doc_num, h.doc_date, h.cust_code, COALESCE((SELECT o.slm_code FROM sales_slm_override o WHERE o.cust_code = h.cust_code), h.slm_code) AS slm_code,
+    SELECT h.doc_num, h.doc_date, h.cust_code, ${headSlm('h')} AS slm_code,
       h.so_num, h.total, h.rectyp FROM invoice_heads h
     WHERE NOT EXISTS (SELECT 1 FROM invoices i WHERE i.doc_num = h.doc_num)`);
 

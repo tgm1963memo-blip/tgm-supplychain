@@ -100,6 +100,14 @@ const ORDER_DOCSTAT_INCLUDE = ['M'];
 // syncInvoices() (ตาราง invoices ของหน้าจ่ายสินค้าตามใบกำกับ) ยังตัดเฉพาะ LF/LE/LG แบบเดิม — ใบ IT/IV ยังต้องจ่ายของ/วางบิล
 const { isNonSalesDocNum } = require('../lib/salesDocs');
 const { loadSlmOverrides, effectiveSlm, loadSlmSkuOverrides, effectiveSlmSku } = require('../lib/slmOverride');
+const { recordCustomerOwners, loadOwnerHistory, ownerAt, historySignature } = require('../lib/custOwnerHistory');
+// รหัส Sales ในใบ · ใบของแฟ้ม TSS ที่ไม่ใส่รหัส = เจ้าของลูกค้า ณ วันที่ออกใบ (lib/custOwnerHistory.js, 2026-12-11)
+// แฟ้มอื่น (ฝากขาย ฯลฯ) ไม่โอนให้ใคร — กติกาเดียวกับ lib/customerScope.js blankOwnerCond
+function invoiceSlm(company, hist, custCode, rawSlm, isoDate) {
+  const code = normalizeSlmCode(rawSlm);
+  if (code) return code;
+  return (/^TSS/.test(company) && ownerAt(hist, custCode, isoDate)) || '(none)';
+}
 const SALES_DOCNUM_EXCLUDE_PREFIXES = new Set(['LF', 'LE', 'LG']);
 function isExcludedSalesDocNum(docNum) {
   const prefix = String(docNum || '').trim().toUpperCase().slice(0, 2);
@@ -417,6 +425,9 @@ async function syncCustomers(db) {
         upsertSlm.run(slmId, (r.SLMNAM || '').trim());
       }
     }
+    // ประวัติเจ้าของลูกค้า (2026-12-11, lib/custOwnerHistory.js) — ใบไม่มีรหัส Sales นับให้เจ้าของ ณ วันที่ออกใบ ไม่ใช่เจ้าของปัจจุบัน
+    const ownerChanges = recordCustomerOwners(db);
+    if (ownerChanges) console.log(`[importFromExpress] customer owner history: ${ownerChanges} new rows`);
     db.exec('COMMIT');
     console.log(`[importFromExpress] customers: imported ${imported}, salesmen: ${seenSlm.size}`);
     return imported;
@@ -1243,6 +1254,7 @@ async function syncSales(db) {
 // shape but serves WMS dispatch matching against the real billed amount — TOTAL is correct there.)
 async function syncInvoiceSales(db) {
   const slmOv = loadSlmOverrides(db);
+  const ownerHist = loadOwnerHistory(db);
   // เจ้าของยอดรายสินค้า (2026-10-27, lib/slmOverride.js) — ARTRN ไม่มีสินค้า จึงแบ่งยอดบรรทัดของสินค้าที่กำหนดจาก invoice_lines
   // (STCRD ก่อน VAT, เติมแล้วใน syncStockMovements รอบเดียวกัน) ไปให้รหัสนั้น · doc_num -> Map<slm, ยอด>
   const skuOv = loadSlmSkuOverrides(db);
@@ -1289,7 +1301,8 @@ async function syncInvoiceSales(db) {
       const custCode = (r.CUSCOD || '').trim() || '(none)';
       // ARTRN carries its own SLMCOD per transaction — the salesperson recorded at invoice time,
       // not necessarily the customer's current owner in the customers table.
-      const slmCode = effectiveSlm(slmOv, custCode, normalizeSlmCode(r.SLMCOD) || '(none)'); // lib/slmOverride.js (2026-10-20)
+      // ไม่มีรหัสในใบ → เจ้าของลูกค้า ณ วันที่ออกใบ (invoiceSlm, 2026-12-11)
+      const slmCode = effectiveSlm(slmOv, custCode, invoiceSlm(company, ownerHist, custCode, r.SLMCOD, toIsoDate(r.DOCDAT))); // lib/slmOverride.js (2026-10-20)
       const netVal = Number(r.NETVAL) || 0;
       const sign = r.RECTYP === '5' ? -1 : 1;
       const vat = Number(r.VATAMT) || 0;
@@ -1953,6 +1966,7 @@ const SALES_LINES_MIN_INTERVAL_MS = (Number(process.env.SALES_LINES_MIN_INTERVAL
 async function syncSalesLinesMonthly(db) {
   const slmOv = loadSlmOverrides(db);
   const skuOv = loadSlmSkuOverrides(db); // เจ้าของยอดรายสินค้า (2026-10-27)
+  const ownerHist = loadOwnerHistory(db); // ใบไม่มีรหัส Sales → เจ้าของ ณ วันที่ออกใบ (2026-12-11)
   const getState = db.prepare('SELECT mtime_ms, synced_at FROM sync_file_state WHERE source = ?');
   const setState = db.prepare(`INSERT INTO sync_file_state (source, mtime_ms, synced_at) VALUES (?, ?, ?)
     ON CONFLICT(source) DO UPDATE SET mtime_ms = excluded.mtime_ms, synced_at = excluded.synced_at`);
@@ -1970,7 +1984,8 @@ async function syncSalesLinesMonthly(db) {
     // + เจ้าของยอดรายสินค้า (2026-10-27)
     const skuSig = [...skuOv].map(([c, m]) => [c, [...m].sort()]).sort();
     // + 'qty-bundle-2026-11-16' = สร้างใหม่ครั้งเดียวหลังแก้ qty_base / ตัดบรรทัดลูกของชุดโปร (ข้างล่าง)
-    const s = JSON.stringify([require('../lib/salesDocs').NON_SALES_DOC_PREFIXES, [...slmOv].sort(), [...KEEP_SUB_SLM_CODES].sort(), skuSig, 'qty-bundle-2026-11-16']);
+    // + ประวัติเจ้าของลูกค้า (2026-12-11, lib/custOwnerHistory.js) — เจ้าของเปลี่ยน = ใบไม่มีรหัสหลังวันนั้นต้องคำนวณใหม่
+    const s = JSON.stringify([require('../lib/salesDocs').NON_SALES_DOC_PREFIXES, [...slmOv].sort(), [...KEEP_SUB_SLM_CODES].sort(), skuSig, 'qty-bundle-2026-11-16', historySignature(db)]);
     let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
     return h;
   })();
@@ -2002,7 +2017,7 @@ async function syncSalesLinesMonthly(db) {
       const sku = cleanText(r.STKCOD);
       if (!period || !sku) continue;
       const cust = cleanText(r.PEOPLE) || '(none)';
-      const slm = effectiveSlmSku(slmOv, skuOv, cust, sku, normalizeSlmCode(r.SLMCOD) || '(none)'); // เจ้าของยอดรายสินค้า/รายลูกค้า (lib/slmOverride.js)
+      const slm = effectiveSlmSku(slmOv, skuOv, cust, sku, invoiceSlm(company, ownerHist, cust, r.SLMCOD, toIsoDate(r.DOCDAT))); // เจ้าของยอดรายสินค้า/รายลูกค้า (lib/slmOverride.js)
       const unit = cleanText(r.TQUCOD);
       // FIXED (2026-11-16): XTRNQTY = จำนวนในหน่วยฐานแล้ว (= TRNQTY × TFACTOR, ดูคอมเมนต์ 2026-08-21 ใน buildStockMovements)
       // เดิม qty = XTRNQTY (หน่วยฐาน แต่ติดชื่อหน่วยขาย TQUCOD) และ qty_base = XTRNQTY × TFACTOR = คูณ factor ซ้ำ
