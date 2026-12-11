@@ -267,6 +267,15 @@ test('Planner: แท็บสินค้าร่วมเห็นยอด�
   const ref = await page.evaluate(() => _sfcState().sd.rows.find(r => r.sku === 'A'));
   expect(ref).toBeTruthy();
   expect(JSON.stringify(ref)).toContain('70');
+  // กดตัวเลข "Sales กรอก" → เห็นลูกค้า ผู้กรอก และรหัสเซลส์
+  await page.locator('#sfc-body tr[data-sku="A"] .sfc-lnk').first().click();
+  const det = page.locator('tr.sfc-det[data-det="A"] .sfc-bt');
+  await expect(det).toContainText('ร้านเจ๊');
+  await expect(det).toContainText('E2E_S1');
+  await expect(det).toContainText('500');
+  // หัวตารางกึ่งกลาง + มีเส้นตาราง
+  const st = await page.evaluate(() => { const th = document.querySelector('#sfc-body .sfc-t th.r'), td = document.querySelector('#sfc-body .sfc-t td'); return [getComputedStyle(th).textAlign, getComputedStyle(td).borderRightWidth]; });
+  expect(st).toEqual(['center', '1px']);
   // ก่อน planner สรุป: v_fc_final ไม่นับยอด sales ของสินค้าร่วม
   const fin0 = db.prepare("SELECT COALESCE(SUM(qty),0) s FROM v_fc_final WHERE sku='A' AND ym=?").get(ym).s;
   expect(fin0).toBe(0);

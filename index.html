@@ -636,6 +636,19 @@ tr.usr-off .usr-nm{color:var(--TX2)}
 .sfc-t th.fc{color:var(--N);font-weight:600}
 .sfc-t tr.sec td{background:var(--LY);color:var(--O);font-weight:500;font-size:12.5px}
 .sfc-t tr.need td{background:#FFF8F0}
+.sfc-t{border:1px solid #DDE0EA;border-radius:8px}
+.sfc-t th,.sfc-t th.r{text-align:center;vertical-align:middle;border-bottom:1px solid #DDE0EA;border-right:1px solid #E4E6EE}
+.sfc-t td{border-right:1px solid #ECEEF4}
+.sfc-t th:last-child,.sfc-t td:last-child{border-right:0}
+.sfc-t tbody tr:last-child td{border-bottom:0}
+.sfc-t tr.sfc-det>td,.sfc-t tr.sec>td{border-right:0}
+.sfc-t td.ck,.sfc-t th.ck{text-align:center}
+.sfc .sfc-bt{border:1px solid #DDE0EA;margin:4px 0 10px}
+.sfc .sfc-bt th{text-align:center;background:#F4F5F9;font-weight:500;border-right:1px solid #E4E6EE;padding:5px 10px}
+.sfc .sfc-bt td{border-right:1px solid #ECEEF4;padding:4px 10px}
+.sfc .sfc-bt th:last-child,.sfc .sfc-bt td:last-child{border-right:0}
+.sfc-lnk{border:0;background:none;padding:2px 4px;border-radius:5px;color:var(--N);font:inherit;font-variant-numeric:tabular-nums;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.sfc-lnk:hover{background:#EEF0FA}
 .sfc-q{width:96px;min-height:32px;text-align:right;padding:0 8px;border:1px solid var(--BD);border-radius:7px;font:500 13.5px var(--font);font-variant-numeric:tabular-nums;color:var(--N);background:#fff}
 .sfc-q:focus{outline:2px solid var(--N);outline-offset:1px;border-color:var(--N)}
 .sfc-q[aria-invalid=true]{border-color:var(--R);outline-color:var(--R)}
@@ -3624,15 +3637,15 @@ function _sfcToggle(rid){
 async function _sfcLoadDetail(rid){
   const S=_sfcState(),r=S.tab==='shared'?S.sd.rows.find(x=>x.sku===rid):_sfcRowOf(rid);
   const cell=document.querySelector(`tr[data-det="${CSS.escape(rid)}"] td`);
-  if(!cell||!r?.line) return;
-  let line,detail=null;
+  if(!cell||!r||(!r.line&&S.tab!=='shared')) return;
+  let line=null,detail=null;
   try{
-    line=await _sfcApi('/lines/'+r.line.id);
+    if(r.line) line=await _sfcApi('/lines/'+r.line.id);
     if(S.tab==='shared') detail=await _sfcApi(`/shared/detail?ym=${S.ym}&sku=${encodeURIComponent(r.sku)}`);
   }catch(e){cell.innerHTML=_sfcErr(e);return;}
-  r.line={...r.line,...line};
+  if(line) r.line={...r.line,...line};
   const buckets=(S.tab==='shared'?S.sd:S.ud).buckets;
-  cell.innerHTML=_sfcAllocHtml(r,buckets)+(line.branches?_sfcBranchHtml(r):'')+(detail?_sfcSalesRefHtml(detail):'');
+  cell.innerHTML=(detail?_sfcSalesRefHtml(detail):'')+(line?_sfcAllocHtml(r,buckets)+(line.branches?_sfcBranchHtml(r):''):'');
 }
 function _sfcAllocHtml(r,buckets){
   const S=_sfcState(),l=r.line,by=Object.fromEntries((l.alloc||[]).map(a=>[a.key,a]));
@@ -3737,12 +3750,12 @@ function _sfcRenderShared(){
         <td class="p"><div class="nm">${esc(r.name||r.sku)}</div><div class="cd">${esc(r.sku)}${r.class?'':' <span class="sfc-tag" title="ยังไม่ได้จัดประเภท ถือเป็นสินค้าร่วม">ยังไม่จัดประเภท</span>'}</div></td>
         <td class="r hm">${_sfcN(b.m1)}</td><td class="r">${_sfcN(b.avg3)}</td><td class="r hm">${_sfcN(b.ly)}</td>
         <td class="r">${b.suggest>0&&!ro?`<button class="sfc-sug" onclick="_sfcSharedSave(this.closest('tr').dataset.sku,${Number(b.suggest)})">${_sfcN(b.suggest)}</button>`:_sfcN(b.suggest)}</td>
-        <td class="r">${r.sales_ref?`${_sfcN(r.sales_ref.qty)} <span class="cd">(${r.sales_ref.lines})</span>`:'–'}${r.sales_changed_after_plan?' <span class="sfc-st draft" title="sales แก้หลัง planner สรุป">แก้ใหม่</span>':''}</td>
-        <td class="r hm">${r.promo_qty?_sfcN(r.promo_qty):'–'}</td>
+        <td class="r">${r.sales_ref?`<button class="sfc-lnk" title="ดูว่าลูกค้าไหน ใครกรอก" onclick="_sfcSharedOpen(this.closest('tr').dataset.sku)">${_sfcN(r.sales_ref.qty)} <span class="cd">(${r.sales_ref.lines} แถว)</span></button>`:'–'}${r.sales_changed_after_plan?' <span class="sfc-st draft" title="sales แก้หลัง planner สรุป">แก้ใหม่</span>':''}</td>
+        <td class="r hm">${r.promo_qty?`<button class="sfc-lnk" title="ดูใบเคาะ ลูกค้า และผู้กรอก" onclick="_sfcSharedOpen(this.closest('tr').dataset.sku)">${_sfcN(r.promo_qty)}</button>`:'–'}</td>
         <td class="r">${seed>0&&!ro?`<button class="sfc-sug" onclick="_sfcSharedSave(this.closest('tr').dataset.sku,${Number(seed)})">${_sfcN(seed)}</button>`:_sfcN(seed||null)}</td>
         <td class="r fc"><input class="sfc-q" inputmode="decimal" autocomplete="off" value="${l?l.qty:''}" ${ro?'disabled':''} onchange="_sfcSharedSave(this.closest('tr').dataset.sku,this.value,this)" onkeydown="_sfcSharedKey(event,this)" aria-label="Forecast รวม ${esc(r.sku)}"><span class="u">${esc(r.unit||'')}</span></td>
         <td>${l?`<span class="sfc-st ${l.status}">${SFC_STATUS[l.status]}</span>`:''}</td>
-        <td>${l||r.sales_ref?`<button class="sfc-x" aria-expanded="${open}" aria-label="รายละเอียด" onclick="_sfcToggle(this.closest('tr').dataset.sku)">${open?'▾':'▸'}</button>`:''}</td></tr>
+        <td>${l||r.sales_ref||r.promo_qty?`<button class="sfc-x" aria-expanded="${open}" aria-label="รายละเอียด" onclick="_sfcToggle(this.closest('tr').dataset.sku)">${open?'▾':'▸'}</button>`:''}</td></tr>
         ${open?`<tr class="sfc-det" data-det="${esc(r.sku)}"><td colspan="12"><div class="sfc-load sm">กำลังโหลด...</div></td></tr>`:''}`;}).join('')}
     ${rows.length>800?`<tr><td colspan="12" class="sub">แสดง 800 จาก ${rows.length} รายการ · ใช้ช่องค้นหาเพื่อดูรายการอื่น</td></tr>`:''}
     ${rows.length?'':'<tr><td colspan="12" class="sfc-empty sm">ไม่มีสินค้าร่วมที่มียอดขาย</td></tr>'}</tbody></table></div></div>`;
@@ -3755,8 +3768,18 @@ function _sfcRenderShared(){
 }
 function _sfcSalesRefHtml(d){
   if(!d.rows.length) return '<div class="sfc-br sub">ยังไม่มี sales กรอกสินค้านี้</div>';
-  return `<div class="sfc-br"><div class="sfc-ah"><b>ยอดที่ sales กรอก (ข้อมูลประกอบ)</b></div><table class="sfc-bt"><thead><tr><th>ลูกค้า/เครือ</th><th class="r">ยอด</th><th class="r">เฉลี่ย 3 ด.</th><th>เหตุผล</th><th>สถานะ</th><th>ผู้กรอก</th></tr></thead><tbody>
-    ${d.rows.map(l=>`<tr><td>${esc(l.unit_name)}</td><td class="r">${_sfcN(l.qty)}</td><td class="r">${_sfcN(l.base_avg3)}</td><td>${esc(l.reason||'')}</td><td><span class="sfc-st ${l.status}">${SFC_STATUS[l.status]}</span></td><td>${esc(l.by_name||l.updated_by||'')}</td></tr>`).join('')}</tbody></table></div>`;
+  const when=t=>t?new Date(t).toLocaleString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+  const who=l=>{const a=l.created_name||l.created_by||'',b=l.by_name||l.updated_by||'';return esc(a&&b&&a!==b?`${a} → แก้โดย ${b}`:(b||a));};
+  const sec=(title,rows,promo)=>!rows.length?'':`<div class="sfc-ah"><b>${title}</b> <span class="sub">${rows.length} แถว · รวม ${_sfcN(rows.reduce((s,l)=>s+l.qty,0))}</span></div>
+    <table class="sfc-bt"><thead><tr><th>ลูกค้า / เครือ</th>${promo?'<th>ใบเคาะ</th><th>ช่วงโปร</th>':''}<th>ยอด</th>${promo?'':'<th>เฉลี่ย 3 ด.</th><th>เหตุผล</th>'}<th>สถานะ</th><th>ผู้กรอก</th><th>รหัสเซลส์</th><th>แก้ล่าสุด</th></tr></thead><tbody>
+    ${rows.map(l=>`<tr><td>${esc(l.unit_name)}</td>${promo?`<td>${esc(l.promo_doc_no||l.promo_ref||'')}${l.promo_name?`<div class="sub">${esc(l.promo_name)}</div>`:''}</td><td>${esc([l.promo_from,l.promo_to].filter(Boolean).join(' – '))}</td>`:''}<td class="r">${_sfcN(l.qty)}</td>${promo?'':`<td class="r">${_sfcN(l.base_avg3)}</td><td>${esc(l.reason||'')}</td>`}<td><span class="sfc-st ${l.status}">${SFC_STATUS[l.status]}</span></td><td>${who(l)}</td><td>${esc(l.slm_code||'')}</td><td class="sub">${when(l.updated_at)}</td></tr>`).join('')}</tbody></table>`;
+  return `<div class="sfc-br">${sec('ยอดที่ sales กรอก (ข้อมูลประกอบ ไม่นับซ้ำ)',d.rows.filter(l=>l.kind!=='promo'),false)}${sec('ยอดโปร (นับเพิ่มในยอดสุดท้าย)',d.rows.filter(l=>l.kind==='promo'),true)}</div>`;
+}
+function _sfcSharedOpen(sku){
+  const S=_sfcState();
+  if(!S.open.has(sku)) S.open.add(sku);
+  _sfcRenderShared();
+  setTimeout(()=>document.querySelector(`tr[data-det="${CSS.escape(sku)}"]`)?.scrollIntoView({block:'nearest',behavior:'smooth'}),50);
 }
 function _sfcSharedKey(e,inp){
   if(e.key!=='Enter'&&e.key!=='ArrowDown'&&e.key!=='ArrowUp') return;

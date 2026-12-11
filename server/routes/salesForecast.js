@@ -278,8 +278,10 @@ module.exports = function salesForecastRoutes(db) {
   router.get('/shared/detail', requireRole(...PLANNER_ROLES), (req, res) => {
     const ym = String(req.query.ym || ''), sku = String(req.query.sku || '');
     if (!ymOk(ym) || !sku) return bad(res, 'ym และ sku จำเป็น');
-    const lines = db.prepare(`SELECT l.*, u.name AS by_name FROM fc_lines l LEFT JOIN sc_users u ON u.uid = l.updated_by
-      WHERE l.ym = ? AND l.sku = ? AND l.role_src = 'sales' ORDER BY l.qty DESC`).all(ym, sku);
+    const lines = db.prepare(`SELECT l.*, u.name AS by_name, c.name AS created_name, h.doc_no AS promo_doc_no, h.promo_name
+      FROM fc_lines l LEFT JOIN sc_users u ON u.uid = l.updated_by LEFT JOIN sc_users c ON c.uid = l.created_by
+      LEFT JOIN promo_draft_headers h ON l.kind = 'promo' AND h.draft_no = l.promo_ref
+      WHERE l.ym = ? AND l.sku = ? AND l.role_src = 'sales' ORDER BY l.kind, l.qty DESC`).all(ym, sku);
     res.json({ ym, sku, rows: lines.map(l => ({ ...l, unit_name: unitFor(l.plan_key)?.name || l.plan_key, alloc: allocRows(l.id) })) });
   });
 
