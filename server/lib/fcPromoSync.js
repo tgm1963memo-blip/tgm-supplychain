@@ -90,7 +90,7 @@ function planDoc(db, draftNo, { force = false } = {}) {
     for (const x of list) {
       // สาขาในใบไม่เคยขายสินค้านี้ แต่สาขาอื่นของหน่วยเดียวกันขาย → ยอดปกติ = 0 ทั้งก้อนกลายเป็นส่วนเพิ่ม (อาจใส่สาขาผิด)
       const noHist = !(x.avg3 > 0) && x.unit.cust_codes.length > x.codes.length && avgOf(x.unit.cust_codes, g.sku) > 0
-        ? `สาขาในใบเคาะไม่มียอดขายสินค้านี้ใน 3 เดือน (สาขาอื่นของ${x.unit.name}มี) — ยอดปกติ = 0 ตรวจสอบสาขาในใบ` : null;
+        ? `สาขาในใบเคาะไม่มียอดขายสินค้านี้ใน 3 เดือน (สาขาอื่นของ ${x.unit.name} มี) — ยอดปกติ = 0 ตรวจสอบสาขาในใบ` : null;
       const share = totAvg > 0 ? x.avg3 / totAvg : 1 / list.length;
       const estU = g.est * share;
       const dwRaw = W.dowFor(x.unit);
