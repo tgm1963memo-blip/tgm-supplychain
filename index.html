@@ -662,6 +662,8 @@ tr.has .sfc-q{background:#F5F7FD;border-color:var(--navy-300)}
 .sfc-c-sh{background:var(--LY);color:var(--O)}
 .sfc-tag{font:500 11px var(--font);padding:1px 6px;border-radius:5px;background:var(--LBL);color:var(--N);white-space:nowrap}
 .sfc-tag.pr{background:var(--LY);color:var(--O)}
+.sfc-tag.auto{background:#E0F2FE;color:#0369A1}
+.sfc-st.bad{background:#FEF3C7;color:#B45309}
 .sfc-st{font-size:11.5px;padding:2px 7px;border-radius:5px;white-space:nowrap;margin-left:4px}
 .sfc-st.none{color:var(--TX3)}
 .sfc-st.draft{background:var(--LY);color:var(--O)}
@@ -3466,17 +3468,37 @@ function _sfcRowHtml(r){
   const open=S.open.has(rid);
   return `<tr data-rid="${esc(rid)}" data-t="${esc(`${r.sku} ${r.name||''}`.toLowerCase())}" class="${l?'has':''}${need?' need':''}">
     <td class="ck"><input type="checkbox" class="sfc-sel" aria-label="เลือก ${esc(r.sku)}" onchange="_sfcSelCount()"></td>
-    <td class="p"><div class="nm">${esc(r.name||r.sku)}</div><div class="cd">${esc(r.sku)} <span class="sfc-cls ${c[1]}" ${r.class==='shared'?'title="สินค้าร่วม: Planner สรุปยอดรวมเอง ยอดที่กรอกตรงนี้เป็นข้อมูลให้ Planner"':''}>${c[0]}</span>${r.express_promo&&r.kind==='base'?' <span class="sfc-tag pr" title="มีราคาโปรใน Express ช่วงเดือนนี้">มีโปร</span>':''}${r.promo?` <span class="sfc-tag pr">${esc(r.promo.doc_no||r.promo_ref)} · ${esc(fmtThaiDate(r.promo.from))}–${esc(fmtThaiDate(r.promo.to))}</span>`:''}</div></td>
+    <td class="p"><div class="nm">${esc(r.name||r.sku)}</div><div class="cd">${esc(r.sku)} <span class="sfc-cls ${c[1]}" ${r.class==='shared'?'title="สินค้าร่วม: Planner สรุปยอดรวมเอง ยอดที่กรอกตรงนี้เป็นข้อมูลให้ Planner"':''}>${c[0]}</span>${r.express_promo&&r.kind==='base'?' <span class="sfc-tag pr" title="มีราคาโปรใน Express ช่วงเดือนนี้">มีโปร</span>':''}${r.promo?` <span class="sfc-tag pr">${esc(r.promo.doc_no||r.promo_ref)} · ${esc(fmtThaiDate(r.promo.from))}–${esc(fmtThaiDate(r.promo.to))}</span>`:''}${_sfcPromoTag(r)}</div></td>
     <td class="r av">${r.kind==='promo'?'–':`<div>${_sfcN(b.avg3)}</div><div class="sub hm" title="เดือนก่อน · ปีก่อน">${_sfcN(b.m1)} · ${_sfcN(b.ly)}</div>`}</td>
-    <td class="r sg">${sug>0&&!ro?`<button class="sfc-sug" onclick="_sfcSet(this.closest('tr').dataset.rid,${sug})" title="ใช้ค่าแนะนำ${b.si&&b.si!==1?` (ฤดูกาล ×${b.si})`:''}${b.trend?` (แนวโน้ม ${b.trend>0?'+':''}${Math.round(b.trend*100)}%)`:''}">${_sfcN(sug)}</button>`:_sfcN(sug)}</td>
+    <td class="r sg">${sug>0&&!ro?`<button class="sfc-sug" onclick="_sfcSet(this.closest('tr').dataset.rid,${sug})" title="ใช้ค่าแนะนำ${r.kind==='promo'&&r.promo?.total!=null?` = ส่วนเพิ่มจากโปร (ยอดรวมช่วงโปร ${_sfcN(r.promo.total)} − ยอดปกติ ${_sfcN(r.promo.normal)})`:''}${b.si&&b.si!==1?` (ฤดูกาล ×${b.si})`:''}${b.trend?` (แนวโน้ม ${b.trend>0?'+':''}${Math.round(b.trend*100)}%)`:''}">${_sfcN(sug)}</button>`:_sfcN(sug)}</td>
     <td class="r fc"><input class="sfc-q" inputmode="decimal" autocomplete="off" value="${l?l.qty:''}" ${ro?'disabled':''} onchange="_sfcQty(this)" onkeydown="_sfcKey(event,this)" onpaste="_sfcPaste(event,this)" aria-label="Forecast ${esc(r.sku)}"><span class="u">${esc(r.unit||'')}</span></td>
     ${_sfcAheadTd(r,ro)}<td class="rs">${dev==null?'':`<span class="dv${Math.abs(dev)>0.3?' bad':''}" title="ต่างจากเฉลี่ย 3 เดือน">${dev>0?'+':''}${Math.round(dev*100)}%</span>`}
       ${need||l?.reason?`<select class="sfc-rs${need?' need':''}" onchange="_sfcReason(this)" ${ro?'disabled':''} aria-label="เหตุผลที่ต่างจากเฉลี่ย"><option value="">— ระบุเหตุผล —</option>${l?.reason&&!SFC_REASONS.includes(l.reason)?`<option selected>${esc(l.reason)}</option>`:''}${SFC_REASONS.map(x=>`<option ${l?.reason===x?'selected':''}>${x}</option>`).join('')}</select>`:''}
-      ${l?`<span class="sfc-st ${l.status}">${SFC_STATUS[l.status]}</span>${l.changed_after_lock?'<span class="sfc-st draft" title="แก้หลังล็อกงวด">แก้หลังล็อก</span>':''}`:''}</td>
+      ${l?`<span class="sfc-st ${l.status}">${SFC_STATUS[l.status]}</span>${l.changed_after_lock?'<span class="sfc-st draft" title="แก้หลังล็อกงวด">แก้หลังล็อก</span>':''}`:''}${_sfcPromoSrcHtml(l,ro)}</td>
     <td class="hs">${l?`<button class="sfc-x" aria-expanded="${open}" aria-label="รายครึ่งสัปดาห์" onclick="_sfcToggle(this.closest('tr').dataset.rid)">${open?'▾':'▸'}</button>`:''}</td></tr>
     ${l&&open?`<tr class="sfc-det" data-det="${esc(rid)}"><td colspan="12"><div class="sfc-load sm">กำลังโหลด...</div></td></tr>`:''}`;
 }
 const _sfcRowOf=rid=>_sfcState().ud.rows.find(r=>_sfcRid(r)===rid);
+// แถวโปรที่ระบบสร้างจากใบเคาะ (server/lib/fcPromoSync.js): ยอด = ยอดรวมช่วงโปร − ยอดปกติช่วงวันโปร
+function _sfcPromoTag(r){
+  const l=r.line;
+  if(r.kind!=='promo') return '';
+  if(l?.source==='promo_doc') return ` <span class="sfc-tag auto" title="ยอดรวมช่วงโปร ${_sfcN(l.src_total)} − ยอดปกติ ${_sfcN(l.src_normal)} = ส่วนเพิ่ม ${_sfcN(l.src_qty)} · ระบบอัปเดตเองเมื่อใบเคาะเปลี่ยน">อัตโนมัติจากใบเคาะ</span>`;
+  if(r.promo&&!r.promo.linked&&!l) return ' <span class="sfc-tag" title="ใบเคาะยังไม่อนุมัติครบ หรือไม่ได้ติ๊กนำยอดเข้า Forecast">ยังไม่เข้า Forecast</span>';
+  return '';
+}
+function _sfcPromoSrcHtml(l,ro){
+  if(!l||l.source!=='promo_doc') return '';
+  let h='';
+  if(l.manual_override&&l.src_qty!=null&&Math.abs(l.src_qty-l.qty)>1e-9) h+=ro?`<span class="sfc-st draft" title="ยอดใบเคาะล่าสุด">ใบเคาะ = ${_sfcN(l.src_qty)}</span>`:`<button class="sfc-sug" data-id="${Number(l.id)}" onclick="_sfcAcceptPromo(this.dataset.id)" title="ยอดนี้แก้เอง ไม่ตรงกับใบเคาะล่าสุด — กดเพื่อใช้ยอดจากใบเคาะ">ใบเคาะ = ${_sfcN(l.src_qty)} · ใช้ยอดนี้</button>`;
+  if(l.src_note) h+=`<span class="sfc-st bad" title="${esc(l.src_note)}">⚠ ${esc(l.src_note.length>34?l.src_note.slice(0,34)+'…':l.src_note)}</span>`;
+  return h;
+}
+async function _sfcAcceptPromo(id){
+  try{await _sfcApi(`/lines/${encodeURIComponent(id)}/accept-promo`,'POST',{});}catch(e){return _sfcFlash(e.message,true);}
+  _sfcFlash('ใช้ยอดจากใบเคาะแล้ว');
+  _sfcLoadUnit();
+}
 function _sfcReplaceRow(rid){
   const tr=document.querySelector(`#sfc-grid tr[data-rid="${CSS.escape(rid)}"]`);
   if(!tr) return;
@@ -3769,10 +3791,11 @@ function _sfcRenderShared(){
 function _sfcSalesRefHtml(d){
   if(!d.rows.length) return '<div class="sfc-br sub">ยังไม่มี sales กรอกสินค้านี้</div>';
   const when=t=>t?new Date(t).toLocaleString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
-  const who=l=>{const a=l.created_name||l.created_by||'',b=l.by_name||l.updated_by||'';return esc(a&&b&&a!==b?`${a} → แก้โดย ${b}`:(b||a));};
+  const sys=v=>v==='system:promo'?'ระบบ (จากใบเคาะ)':v;
+  const who=l=>{const a=l.created_name||sys(l.created_by)||'',b=l.by_name||sys(l.updated_by)||'';return esc(a&&b&&a!==b?`${a} → แก้โดย ${b}`:(b||a));};
   const sec=(title,rows,promo)=>!rows.length?'':`<div class="sfc-ah"><b>${title}</b> <span class="sub">${rows.length} แถว · รวม ${_sfcN(rows.reduce((s,l)=>s+l.qty,0))}</span></div>
     <table class="sfc-bt"><thead><tr><th>ลูกค้า / เครือ</th>${promo?'<th>ใบเคาะ</th><th>ช่วงโปร</th>':''}<th>ยอด</th>${promo?'':'<th>เฉลี่ย 3 ด.</th><th>เหตุผล</th>'}<th>สถานะ</th><th>ผู้กรอก</th><th>รหัสเซลส์</th><th>แก้ล่าสุด</th></tr></thead><tbody>
-    ${rows.map(l=>`<tr><td>${esc(l.unit_name)}</td>${promo?`<td>${esc(l.promo_doc_no||l.promo_ref||'')}${l.promo_name?`<div class="sub">${esc(l.promo_name)}</div>`:''}</td><td>${esc([l.promo_from,l.promo_to].filter(Boolean).join(' – '))}</td>`:''}<td class="r">${_sfcN(l.qty)}</td>${promo?'':`<td class="r">${_sfcN(l.base_avg3)}</td><td>${esc(l.reason||'')}</td>`}<td><span class="sfc-st ${l.status}">${SFC_STATUS[l.status]}</span></td><td>${who(l)}</td><td>${esc(l.slm_code||'')}</td><td class="sub">${when(l.updated_at)}</td></tr>`).join('')}</tbody></table>`;
+    ${rows.map(l=>`<tr><td>${esc(l.unit_name)}</td>${promo?`<td>${esc(l.promo_doc_no||l.promo_ref||'')}${l.promo_name?`<div class="sub">${esc(l.promo_name)}</div>`:''}${l.source==='promo_doc'?`<div class="sub">${l.manual_override?`แก้เอง · ใบเคาะ = ${_sfcN(l.src_qty)}`:'อัตโนมัติจากใบเคาะ'}${l.src_note?` · ⚠ ${esc(l.src_note)}`:''}</div>`:''}</td><td>${esc([l.promo_from,l.promo_to].filter(Boolean).join(' – '))}</td>`:''}<td class="r">${_sfcN(l.qty)}</td>${promo?'':`<td class="r">${_sfcN(l.base_avg3)}</td><td>${esc(l.reason||'')}</td>`}<td><span class="sfc-st ${l.status}">${SFC_STATUS[l.status]}</span></td><td>${who(l)}</td><td>${esc(l.slm_code||'')}</td><td class="sub">${when(l.updated_at)}</td></tr>`).join('')}</tbody></table>`;
   return `<div class="sfc-br">${sec('ยอดที่ sales กรอก (ข้อมูลประกอบ ไม่นับซ้ำ)',d.rows.filter(l=>l.kind!=='promo'),false)}${sec('ยอดโปร (นับเพิ่มในยอดสุดท้าย)',d.rows.filter(l=>l.kind==='promo'),true)}</div>`;
 }
 function _sfcSharedOpen(sku){
@@ -18054,6 +18077,9 @@ async function showPromoDraftModal(draftNo = '', opts = {}) {
         <input type="text" id="draft-purpose" value="${esc(header?.purpose || '')}" ${canEdit ? '' : 'disabled'}></div>
       <div class="field" style="grid-column:1/-1"><label>หมายเหตุ</label>
         <textarea id="draft-note" rows="2" style="width:100%;border:1px solid var(--BD);border-radius:7px;padding:7px 10px;font:inherit;font-size:13px;box-sizing:border-box;resize:vertical" ${canEdit ? '' : 'disabled'}>${esc(header?.note || '')}</textarea></div>
+      <div class="field" style="grid-column:1/-1"><label style="display:flex;align-items:center;gap:6px;font-weight:600"><input type="checkbox" id="draft-fc-link" style="margin:0" ${header?.fc_link === 0 ? '' : 'checked'} ${canEdit ? '' : 'disabled'}> นำยอดคาดการณ์ (ช่อง Forecast) เข้า Sales Forecast เมื่อใบเคาะอนุมัติ</label>
+        <div style="font-size:12px;color:var(--TX3);margin-top:3px">ใส่ยอดขาย<b>รวม</b>ช่วงโปร (รวมยอดปกติ) — ระบบหักยอดขายปกติช่วงวันโปรออก แล้วนำเฉพาะส่วนที่เพิ่มขึ้นเข้า Forecast ให้เอง ไม่ต้องกรอกซ้ำ</div>
+        <div id="draft-fc-panel"></div></div>
       ${_draftFormExtraHtml(header?.form_extra_json, canEdit, header)}
     </div>
     <div id="draft-esc-warn" style="margin-bottom:13px"></div>
@@ -18080,7 +18106,7 @@ async function showPromoDraftModal(draftNo = '', opts = {}) {
           <th colspan="3" class="dl-prev dl-start" title="โปรล่าสุดของสาขาที่เลือก + สินค้านี้ ที่เริ่มโปรก่อนวันทำเอกสาร">Pro before period</th>
           <th colspan="3" class="dl-last dl-start" title="โปรของสาขาที่เลือก + สินค้านี้ ที่ช่วงโปรอยู่หลังวันทำเอกสาร (เลือกใบที่เริ่มช้าที่สุด)">Pro last confirm</th>
           <th colspan="4" class="dl-norm dl-start">ราคาปกติ</th><th colspan="5" class="dl-promo dl-start">ราคาโปรโมชั่น</th>
-          <th rowspan="2" class="dl-start">ปริมาณการส่ง · Pro ก่อน<br><span style="font-weight:400;color:var(--TX3)">ยอดส่งสินค้า CONSI (สาขาคู่ BB-)</span></th><th rowspan="2">Forecast<br><span style="font-weight:400;color:var(--TX3)">ประมาณการจำนวน</span></th><th rowspan="2" class="dl-start" title="ผู้อนุมัติขั้นตรวจสอบเลือก ขายได้ / ขาดทุน ทุกรายการ">🔍 ผลตรวจสอบ</th><th rowspan="2"></th><th rowspan="2"></th></tr>
+          <th rowspan="2" class="dl-start">ปริมาณการส่ง · Pro ก่อน<br><span style="font-weight:400;color:var(--TX3)">ยอดส่งสินค้า CONSI (สาขาคู่ BB-)</span></th><th rowspan="2" title="ยอดขายรวมช่วงโปรของสินค้านี้ทั้งใบ (รวมยอดปกติ) — ถ้าติ๊กนำเข้า Forecast ระบบหักยอดปกติออกให้">Forecast<br><span style="font-weight:400;color:var(--TX3)">ยอดขายรวมช่วงโปร</span></th><th rowspan="2" class="dl-start" title="ผู้อนุมัติขั้นตรวจสอบเลือก ขายได้ / ขาดทุน ทุกรายการ">🔍 ผลตรวจสอบ</th><th rowspan="2"></th><th rowspan="2"></th></tr>
         <tr><th class="dl-prev dl-start">เลขที่</th><th class="dl-prev">ราคา</th><th class="dl-prev">ช่วงวันที่</th>
           <th class="dl-last dl-start">เลขที่</th><th class="dl-last">ราคา</th><th class="dl-last">ช่วงวันที่</th>
           <th class="dl-norm dl-start">ราคาขาย</th><th class="dl-norm">GP %</th><th class="dl-norm">ท้ายบิล %</th><th class="dl-norm">ราคาทุนสุทธิ</th>
@@ -18144,6 +18170,7 @@ async function showPromoDraftModal(draftNo = '', opts = {}) {
   draftRenderAuditTrail(draftNo);
   draftRenderApprovalTrail();
   if (draftNo) draftLoadEval(draftNo);
+  if (draftNo) _draftFcPanel(draftNo);
   draftRenderLogs();
   _draftCmtMode = false;
   draftLoadAnchorComments();
@@ -19427,6 +19454,62 @@ const PD_EVAL_FLAG = {
   no_pig_base: 'ไม่มีราคาหมูของเดือนที่ทุนมีผล — ใช้ทุนปัจจุบัน',
   pig_missing: 'บางเดือนในช่วงโปรไม่มีราคาหมู — เดือนนั้นใช้ทุนปัจจุบัน',
 };
+// ── ใบเคาะ → Sales Forecast (2026-12-11, server/lib/fcPromoSync.js) ──────────────────────────────
+// สถานะการนำยอดเข้า Forecast ของใบนี้: แถวที่เข้าแล้ว (ยอดรวม − ยอดปกติ = ส่วนเพิ่ม) / ที่ข้าม / ที่ถอน + ปุ่มจัดการ
+async function _draftFcPanel(draftNo) {
+  const el = document.getElementById('draft-fc-panel');
+  if (!el || !draftNo) return;
+  const r = await apiFetch(`/api/fc/promo-link/${encodeURIComponent(draftNo)}`);
+  if (_draftEditNo !== draftNo) return;
+  if (r.error) { el.innerHTML = ''; return; } // ไม่มีสิทธิ์ดู/ยังไม่ restart server = ไม่แสดง
+  const d = r.data, h = d.header || {}, sum = d.summary || {};
+  const n = v => v == null ? '–' : Number(v).toLocaleString('th-TH', { maximumFractionDigits: 2 });
+  const nameOf = sku => (_draftLines.find(l => l.sku === sku)?.skuName) || sku;
+  const unitOf = (ym, key, sku) => (sum.items || []).find(i => i.ym === ym && i.plan_key === key && i.sku === sku)?.unit_name || String(key).replace(/^[CK]:/, '');
+  const locked = h.status && h.status !== 'draft';
+  const box = 'margin-top:8px;border:1px solid var(--BD);border-radius:8px;padding:8px 10px;font-size:12.5px;background:#FAFBFD';
+  let head;
+  if (!h.fc_link) head = '<b>ไม่นำยอดใบนี้เข้า Forecast</b>';
+  else if (!d.active) head = `<b>ยังไม่เข้า Forecast</b> — จะเข้าเองเมื่อใบเคาะอนุมัติครบ${sum.reason && d.lines.length ? ` · ${esc(sum.reason)}` : ''}`;
+  else head = `<b style="color:var(--G,#15803D)">เข้า Forecast แล้ว ${d.lines.length} แถว</b>${d.synced_at ? ` <span style="color:var(--TX3)">· อัปเดต ${esc(new Date(d.synced_at).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</span>` : ''}`;
+  const rows = d.lines.map(l => `<tr><td>${esc(l.ym)}</td><td>${esc(unitOf(l.ym, l.plan_key, l.sku))}</td><td>${esc(nameOf(l.sku))}<div style="color:var(--TX3)">${esc(l.sku)}</div></td>
+    <td class="r">${n(l.src_total)}</td><td class="r">${n(l.src_normal)}</td><td class="r"><b>${n(l.qty)}</b></td>
+    <td>${l.manual_override ? `<span style="color:#B45309">เซลส์แก้ยอดเองใน Forecast · ใบเคาะ = ${n(l.src_qty)}</span>` : ''}${l.src_note ? `<div style="color:#B45309">${esc(l.src_note)}</div>` : ''}${l.changed_after_lock ? '<div style="color:var(--TX3)">เปลี่ยนหลังล็อกงวด</div>' : ''}</td></tr>`).join('');
+  const skipped = (sum.skipped || []).map(x => `<li>${esc(nameOf(x.sku))} (${esc(x.sku)}): ${esc(x.why)}</li>`).join('');
+  const firstYm = d.lines[0]?.ym || '', firstKey = d.lines[0]?.plan_key || '';
+  el.innerHTML = `<div style="${box}">
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${head}<span style="flex:1"></span>
+      ${locked ? `<button type="button" class="btn btn-sm" onclick="_draftFcToggle(${h.fc_link ? 0 : 1})">${h.fc_link ? 'ไม่นำเข้า Forecast' : 'นำเข้า Forecast'}</button>` : ''}
+      ${d.active ? `<button type="button" class="btn btn-sm" onclick="_draftFcSync()" title="คำนวณใหม่จากข้อมูลใบเคาะล่าสุด (ปกติระบบทำให้เอง)">ส่งเข้า Forecast ใหม่</button>` : ''}
+      ${d.lines.length ? `<button type="button" class="btn btn-sm btn-p" data-ym="${esc(firstYm)}" data-k="${esc(firstKey)}" onclick="_draftFcOpen(this.dataset.ym,this.dataset.k)">เปิดใน Forecast</button>` : ''}</div>
+    ${rows ? `<div class="tw" style="margin-top:6px"><table class="sfc-bt" style="width:100%"><thead><tr><th>เดือน</th><th>ลูกค้า / เครือ</th><th>สินค้า</th><th>ยอดรวมช่วงโปร</th><th>ยอดปกติ</th><th>ส่วนเพิ่ม (เข้า Forecast)</th><th>หมายเหตุ</th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}
+    ${skipped ? `<div style="margin-top:6px;color:#B45309">ไม่ได้นำเข้า:<ul style="margin:2px 0 0 18px;padding:0">${skipped}</ul></div>` : ''}
+  </div>`;
+}
+async function _draftFcToggle(on) {
+  const no = _draftEditNo;
+  const r = await apiFetch(`/api/fc/promo-link/${encodeURIComponent(no)}`, { method: 'PUT', body: JSON.stringify({ fc_link: on }) });
+  if (r.error) return toast('เปลี่ยนไม่สำเร็จ: ' + r.error.message, 'warn');
+  const cb = document.getElementById('draft-fc-link');
+  if (cb) cb.checked = !!on;
+  toast(on ? 'นำยอดใบนี้เข้า Forecast แล้ว' : 'ถอนยอดใบนี้ออกจาก Forecast แล้ว');
+  _draftFcPanel(no);
+}
+async function _draftFcSync() {
+  const no = _draftEditNo;
+  const r = await apiFetch(`/api/fc/promo-link/${encodeURIComponent(no)}/sync`, { method: 'POST', body: '{}' });
+  if (r.error) return toast('ส่งเข้า Forecast ไม่สำเร็จ: ' + r.error.message, 'warn');
+  toast('อัปเดตยอดใน Forecast แล้ว');
+  _draftFcPanel(no);
+}
+function _draftFcOpen(ym, key) {
+  const S = _sfcState();
+  if (ym) S.ym = ym;
+  S.tab = key && key !== 'T:' ? 'entry' : S.tab;
+  if (key) S.unit = key;
+  draftClose();
+  nav('forecast');
+}
 async function draftLoadEval(draftNo) {
   const box = document.getElementById('draft-eval'); if (!box) return;
   _draftEval = null; _draftEvalView = 'live'; _draftEvalSuggested = new Set();
@@ -19871,6 +19954,7 @@ async function saveDraftPromo(submitAfter = false) {
     cost_start_date: costStart || null, cost_end_date: costEnd || null,
     is_npd: isNpd, has_off_contract_cost: hasOffContractCost, has_marketing_cost: hasMarketingCost,
     has_compensate: hasCompensate, special_distribution: specialDistribution || null,
+    fc_link: document.getElementById('draft-fc-link')?.checked === false ? 0 : 1,
     form_extra_json: { ..._draftReadFormExtra(), approval_plan: _draftPlanForSave() },
     other_costs_json: _draftOtherCosts.filter(c => (c.item || '').trim() || parseFloat(c.amount)),
     updated_by: UID,
@@ -23239,7 +23323,7 @@ async function draftCopyFrom(draftNo) {
   // เลขที่เอกสาร สถานะ ลำดับอนุมัติ ลายเซ็น ความเห็น (เอกสารใหม่เริ่มขั้นอนุมัติใหม่)
   const COPY_FIELDS = ['purpose', 'condition_type', 'item_type', 'note', 'equipment', 'discount_scope', 'start_date', 'due_date',
     'cost_start_date', 'cost_end_date', 'is_npd', 'has_off_contract_cost', 'has_marketing_cost', 'other_costs_json',
-    'has_compensate', 'special_distribution', 'form_extra_json'];
+    'has_compensate', 'special_distribution', 'form_extra_json', 'fc_link'];
   const src = Object.fromEntries(COPY_FIELDS.map(k => [k, header[k]]));
   src.promo_name = (header.promo_name || '') + ' (คัดลอก)';
   src.form_extra_json = { ..._draftFx(header.form_extra_json) };

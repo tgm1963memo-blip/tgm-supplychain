@@ -608,6 +608,21 @@ function buildApp(db, opts = {}) {
   //     เอง (ไม่ใช่ makeCrudRouter) เพราะต้องออก doc_no แบบอะตอมมิก + derive created_by จาก session เท่านั้น
   //   promo_drafts — เหลือแค่ฟิลด์ราย SKU/สาขา (บรรทัดสินค้า) อ้าง draft_no กลับไปที่ header
   //   promo_draft_attachments — ไฟล์แนบ (BLOB, คัดลอกโครง custreg_attachments)
+  // ใบเคาะ → Sales Forecast (2026-12-11, lib/fcPromoSync.js): ทุกคำสั่งเขียนที่สำเร็จของใบเคาะ / บรรทัดสินค้า / อนุมัติทางอีเมล
+  // → กระทบยอดหลังตอบกลับแล้ว (sync เฉพาะใบที่ลายนิ้วมือเปลี่ยน) · server.js รันซ้ำทุก 10 นาทีกันตกหล่น
+  {
+    const promoSync = require('./lib/fcPromoSync');
+    let queued = false;
+    const kick = () => {
+      if (queued) return;
+      queued = true;
+      setImmediate(() => { queued = false; try { promoSync.reconcile(db, { log: console.warn }); } catch (e) { console.warn('[fcPromoSync]', e.message); } });
+    };
+    app.use(['/api/promo_draft_headers', '/api/promo_drafts', '/api/promo_approve'], (req, res, next) => {
+      if (req.method !== 'GET') res.on('finish', () => { if (res.statusCode < 400) kick(); });
+      next();
+    });
+  }
   app.use('/api/promo_draft_headers', require('./routes/promoDraftHeaders')(db, PROMO_DRAFT_ROLES));
   // Inbox แจ้งเตือน (2026-10-12) — กระดิ่งมุมขวาบน · ดู routes/inbox.js
   app.use('/api/inbox', authed, require('./routes/inbox')(db));

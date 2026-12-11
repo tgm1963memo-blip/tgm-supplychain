@@ -1302,6 +1302,19 @@ function runForecastMigrations(db) {
          OR (l.role_src = 'planner' AND COALESCE(c.class, 'shared') = 'shared')
          OR (l.role_src = 'sales' AND COALESCE(c.class, 'shared') <> 'shared');
   `);
+  // ใบเคาะ → Forecast อัตโนมัติ (2026-12-11, ผู้ใช้อนุมัติแผน) ดู lib/fcPromoSync.js
+  //   fc_link = ติ๊ก "นำยอดเข้า Forecast" ในใบเคาะ · แถว source='promo_doc' = ระบบสร้างจากใบเคาะ
+  //   src_total/src_normal/src_qty = ยอดรวมช่วงโปร / ยอดปกติช่วงวันโปร / ส่วนเพิ่ม (= qty เมื่อไม่ได้แก้เอง)
+  //   manual_override = เซลส์แก้ยอดเองแล้ว (sync ไม่ทับ แต่แจ้งยอดใบเคาะล่าสุด) · src_note = คำเตือน
+  addColumnIfMissing(db, 'promo_draft_headers', 'fc_link', 'fc_link INTEGER NOT NULL DEFAULT 1');
+  addColumnIfMissing(db, 'fc_lines', 'source', "source TEXT NOT NULL DEFAULT 'manual'");
+  addColumnIfMissing(db, 'fc_lines', 'src_qty', 'src_qty REAL');
+  addColumnIfMissing(db, 'fc_lines', 'src_total', 'src_total REAL');
+  addColumnIfMissing(db, 'fc_lines', 'src_normal', 'src_normal REAL');
+  addColumnIfMissing(db, 'fc_lines', 'manual_override', 'manual_override INTEGER NOT NULL DEFAULT 0');
+  addColumnIfMissing(db, 'fc_lines', 'src_note', 'src_note TEXT');
+  db.exec(`CREATE TABLE IF NOT EXISTS fc_promo_sync (draft_no TEXT PRIMARY KEY, fp TEXT, synced_at TEXT NOT NULL, summary_json TEXT NOT NULL DEFAULT '{}');
+    CREATE INDEX IF NOT EXISTS idx_fc_lines_promo_ref ON fc_lines(promo_ref) WHERE promo_ref <> '';`);
 }
 
 module.exports = { runMigrations, columnExists, addColumnIfMissing };

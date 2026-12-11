@@ -11,6 +11,9 @@ const cal = require('../lib/fcCalendar');
 const fb = require('../lib/fcBaseline');
 const { resolveScope, canSeeCust, SALES_ROLES } = require('../lib/customerScope');
 const { codesOf } = require('../lib/salesTeams');
+const { fcWriter, TOTAL_KEY, today } = require('../lib/fcWrite');
+const promoSync = require('../lib/fcPromoSync');
+const promoRoles = require('../lib/promoRoles');
 
 const PLANNER_ROLES = ['superadmin', 'admin', 'planning', 'planning_manager', 'planning_officer', 'planning_worker'];
 const PLANNER_MGR = ['superadmin', 'admin', 'planning', 'planning_manager'];
@@ -18,19 +21,16 @@ const SALES_MGR = ['superadmin', 'admin', 'manager', 'sales_manager'];
 const SALES_WRITE = new Set([...SALES_ROLES, 'manager', 'superadmin', 'admin']);
 const PROMO_LIVE = ['approved', 'keyed_to_express', 'pending_approval', 'pending_exec_approval'];
 const DEVIATION = 0.3; // ต่างจากเฉลี่ย 3 เดือนเกิน ±30% ต้องระบุเหตุผลก่อนส่ง
-const TOTAL_KEY = 'T:';
 
 const bad = (res, msg, code = 400) => res.status(code).json({ error: msg });
 const num = v => (v === null || v === undefined || v === '' ? null : Number(v));
 const monthEnd = ym => cal.bucketsOfMonth(ym).slice(-1)[0].to;
-// วันที่ตามเวลาไทย — toISOString() เป็น UTC ทำให้ช่วง 00:00–06:59 ได้วันที่ของเมื่อวาน (ช่องครึ่งสัปดาห์ที่เริ่มวันนี้ยังแก้ได้หลังล็อก)
-const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' });
 
 module.exports = function salesForecastRoutes(db) {
   const router = express.Router();
 
-  const period = ym => db.prepare('SELECT * FROM fc_periods WHERE ym = ?').get(ym) || { ym, status: 'open', submit_deadline: null };
-  const holidaysOf = ym => new Set(db.prepare("SELECT d FROM fc_holidays WHERE d LIKE ? || '-%'").all(ym).map(r => r.d));
+  // ตัวช่วยเขียน (แบ่งครึ่งสัปดาห์ / สาขา / ประวัติ) ใช้ร่วมกับ lib/fcPromoSync.js
+  const { period, holidaysOf, unitFor, allocRows, writeAlloc, writeBranches, logHist } = fcWriter(db);
   const isPlanner = u => PLANNER_ROLES.includes(u.role);
   const products = skus => {
     const m = new Map();
@@ -44,48 +44,8 @@ module.exports = function salesForecastRoutes(db) {
     for (const c of db.prepare('SELECT sku, class, plan_key, source FROM fc_sku_class WHERE sku IN (SELECT value FROM json_each(?))').all(JSON.stringify(skus))) m.set(c.sku, c);
     return m;
   };
-  const totalUnit = { plan_key: TOTAL_KEY, level: 'total', name: 'ยอดรวมทั้งบริษัท', corporate: null, cust_code: null, cust_codes: null };
-  const unitFor = key => {
-    if (key === TOTAL_KEY) return totalUnit;
-    const pu = fb.planUnits(db);
-    if (pu.units.has(key)) return pu.units.get(key);
-    if (key.startsWith('K:')) { const u = pu.unitOf(key.slice(2)); return u && u.plan_key === key ? u : null; }
-    return null;
-  };
   const canSeeUnit = (scope, unit) => unit.plan_key === TOTAL_KEY || scope.all || unit.cust_codes.some(c => canSeeCust(scope, c));
   const ymOk = ym => cal.YM_RE.test(String(ym || ''));
-
-  // ── แบ่งยอดเดือนลงครึ่งสัปดาห์ / สาขา ────────────────────────────────────────────────────
-  const dowCache = new Map();
-  const dowFor = unit => {
-    const k = unit.plan_key;
-    const hit = dowCache.get(k);
-    if (hit && Date.now() - hit.at < 10 * 60 * 1000) return hit.w;
-    const w = fb.dowWeights(db, unit.cust_codes);
-    dowCache.set(k, { at: Date.now(), w });
-    return w;
-  };
-  const allocRows = lineId => db.prepare('SELECT bucket AS key, date_from AS "from", date_to AS "to", qty, is_manual FROM fc_alloc WHERE line_id = ? ORDER BY date_from').all(lineId);
-  function writeAlloc(line, unit, manual = {}, strict = false) {
-    const keys = line.kind === 'promo' && (line.promo_from || line.promo_to) ? cal.keysInRange(line.ym, line.promo_from, line.promo_to) : null;
-    const opts = { dowWeights: dowFor(unit), holidays: holidaysOf(line.ym), onlyKeys: keys && keys.size ? keys : null };
-    let r = cal.splitMonth(line.qty, line.ym, { ...opts, manual });
-    // ยอดเดือนลดต่ำกว่าช่องที่แก้เอง (แก้จากตารางเดือน) → แบ่งใหม่ทั้งหมดในช่วงเดิม (โปร = เฉพาะช่วงโปร)
-    if (r.error && !strict && Object.keys(manual).length) r = cal.splitMonth(line.qty, line.ym, opts);
-    if (r.error) throw new Error(r.error);
-    db.prepare('DELETE FROM fc_alloc WHERE line_id = ?').run(line.id);
-    const ins = db.prepare('INSERT INTO fc_alloc (line_id, bucket, date_from, date_to, qty, is_manual) VALUES (?, ?, ?, ?, ?, ?)');
-    for (const a of r.alloc) ins.run(line.id, a.key, a.from, a.to, a.qty, a.is_manual);
-  }
-  function writeBranches(line, unit) {
-    if (unit.level !== 'corporate') return;
-    if (db.prepare('SELECT 1 FROM fc_branch_split WHERE line_id = ? AND is_manual = 1').get(line.id)) return; // คงสัดส่วนที่แก้เอง
-    db.prepare('DELETE FROM fc_branch_split WHERE line_id = ?').run(line.id);
-    const ins = db.prepare('INSERT INTO fc_branch_split (line_id, cust_code, share, is_manual) VALUES (?, ?, ?, 0)');
-    for (const s of fb.branchShares(db, unit, line.sku)) ins.run(line.id, s.cust_code, s.share);
-  }
-  const logHist = (line, action, from, to, detail, uid) => db.prepare(`INSERT INTO fc_line_history (line_id, ym, plan_key, sku, action, from_qty, to_qty, detail, by_uid)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(line.id, line.ym, line.plan_key, line.sku, action, from, to, detail ? JSON.stringify(detail) : null, uid);
 
   // สิทธิ์แก้แถว: แถวยอดรวม = planner · แถวหน่วยวางแผน = ฝ่ายขายที่เห็นลูกค้า (admin ได้ทั้งคู่)
   function writeCheck(user, scope, unit, existing, per) {
@@ -187,7 +147,7 @@ module.exports = function salesForecastRoutes(db) {
     }
     // แถวโปรจากใบเคาะที่ช่วงโปรทับเดือนนี้ (estimated_qty = ยอดคาดการณ์ต่อ SKU ทั้งเอกสาร → ใช้ค่าเฉลี่ยของแถวสาขา)
     const ms = `${ym}-01`, me = monthEnd(ym);
-    const promos = db.prepare(`SELECT h.draft_no, h.doc_no, h.promo_name, d.sku, AVG(d.estimated_qty) AS est,
+    const promos = db.prepare(`SELECT h.draft_no, h.doc_no, h.promo_name, h.status AS doc_status, h.fc_link, d.sku, AVG(d.estimated_qty) AS est,
         MIN(COALESCE(d.start_date, h.start_date)) AS s, MAX(COALESCE(d.due_date, h.due_date)) AS e
       FROM promo_drafts d JOIN promo_draft_headers h ON h.draft_no = d.draft_no
       WHERE h.status IN (SELECT value FROM json_each(?)) AND d.cust_code IN (SELECT value FROM json_each(?))
@@ -228,7 +188,17 @@ module.exports = function salesForecastRoutes(db) {
       };
     };
     const rows = skus.map(s => pack(s, 'base', ''));
-    for (const p of promos) rows.push(pack(p.sku, 'promo', p.draft_no, { promo: { doc_no: p.doc_no, name: p.promo_name, from: p.s, to: p.e, est: p.est } }));
+    // ค่าแนะนำแถวโปร = ส่วนเพิ่ม (ยอดรวมช่วงโปรในใบเคาะ − ยอดปกติช่วงวันโปร) ของเดือน/หน่วยนี้ — ไม่ใช่ยอดรวม (กันนับซ้ำกับยอดปกติ)
+    const plans = new Map();
+    const incOf = p => {
+      if (!plans.has(p.draft_no)) { try { plans.set(p.draft_no, promoSync.planDoc(db, p.draft_no, { force: true })); } catch { plans.set(p.draft_no, null); } }
+      return plans.get(p.draft_no)?.targets.get(`${ym}|${key}|${p.sku}`) || null;
+    };
+    for (const p of promos) {
+      const tg = incOf(p);
+      rows.push(pack(p.sku, 'promo', p.draft_no, { promo: { doc_no: p.doc_no, name: p.promo_name, from: p.s, to: p.e, est: tg ? tg.inc : null,
+        total: tg?.total ?? null, normal: tg?.normal ?? null, doc_total: p.est, linked: !!p.fc_link && promoSync.LIVE.includes(p.doc_status), doc_status: p.doc_status } }));
+    }
     for (const l of lines) if (l.kind === 'promo' && !promos.some(p => p.draft_no === l.promo_ref && p.sku === l.sku)) rows.push(pack(l.sku, 'promo', l.promo_ref)); // ใบโปรถูกยกเลิก/เลื่อน แต่ยังมียอดค้าง
     rows.sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'base' ? -1 : 1) || (b.baseline?.avg3 || 0) - (a.baseline?.avg3 || 0) || a.sku.localeCompare(b.sku));
     const { cust_codes, ...u } = unit;
@@ -322,6 +292,7 @@ module.exports = function salesForecastRoutes(db) {
         const qty = num(r.qty);
         db.exec('BEGIN');
         try {
+          if (qty === null && ex?.source === 'promo_doc') throw new Error('แถวนี้มาจากใบเคาะ — ใส่ 0 แทน หรือเอาติ๊ก "นำยอดเข้า Forecast" ออกในใบเคาะ');
           if (qty === null) {
             if (ex) { db.prepare('DELETE FROM fc_lines WHERE id = ?').run(ex.id); logHist(ex, 'delete', ex.qty, null, null, req.user.uid); }
             out.deleted = !!ex;
@@ -337,6 +308,8 @@ module.exports = function salesForecastRoutes(db) {
                 .run(fields.qty, fields.reason, fields.note, fields.promo_from, fields.promo_to, fields.base_avg3, fields.base_suggest, req.user.uid, now, ex.id);
               line = { ...ex, ...fields };
               if (ex.qty !== qty) logHist(line, 'qty', ex.qty, qty, null, req.user.uid);
+              // แถวจากใบเคาะ: เซลส์แก้ยอดเอง → sync ครั้งถัดไปไม่ทับ (แจ้งยอดใบเคาะล่าสุดให้กดรับแทน)
+              if (ex.source === 'promo_doc' && ex.qty !== qty) db.prepare('UPDATE fc_lines SET manual_override = 1 WHERE id = ?').run(ex.id);
             } else {
               const prodUnit = db.prepare('SELECT unit FROM products WHERE code = ?').get(sku)?.unit || null;
               const id = db.prepare(`INSERT INTO fc_lines (ym, plan_key, level, corporate, cust_code, sku, unit, qty, kind, promo_ref, promo_from, promo_to,
@@ -503,6 +476,50 @@ module.exports = function salesForecastRoutes(db) {
     if (!ok) { bad(res, 'ไม่มีสิทธิ์', 403); return null; }
     return { line, unit };
   };
+  // ── ใบเคาะ → Forecast (lib/fcPromoSync.js) ──────────────────────────────────────────────────
+  // รับยอดล่าสุดจากใบเคาะแทนยอดที่แก้เอง: ปลด manual_override แล้ว sync ใบนั้นใหม่ (กติกาล็อกงวด/เดือนที่ผ่านไปเหมือน sync ปกติ)
+  router.post('/lines/:id/accept-promo', (req, res) => {
+    const line = db.prepare('SELECT * FROM fc_lines WHERE id = ?').get(Number(req.params.id));
+    if (!line) return bad(res, 'ไม่พบแถว', 404);
+    if (line.source !== 'promo_doc' || line.src_qty == null) return bad(res, 'แถวนี้ไม่ได้มาจากใบเคาะ');
+    const unit = unitFor(line.plan_key);
+    if (!unit) return bad(res, 'หน่วยวางแผนของแถวนี้ถูกเปลี่ยนระดับแล้ว', 409);
+    const err = writeCheck(req.user, resolveScope(db, req.user), unit, line, period(line.ym));
+    if (err) return bad(res, err, 403);
+    db.prepare('UPDATE fc_lines SET manual_override = 0 WHERE id = ?').run(line.id);
+    try { promoSync.syncDoc(db, line.promo_ref); }
+    catch (e) { db.prepare('UPDATE fc_lines SET manual_override = 1 WHERE id = ?').run(line.id); return bad(res, e.message); }
+    logHist(line, 'promo_accept', line.qty, line.src_qty, { draft_no: line.promo_ref }, req.user.uid);
+    res.json({ line: db.prepare('SELECT * FROM fc_lines WHERE id = ?').get(line.id) || null });
+  });
+  // หน้าใบเคาะ: สถานะการนำยอดเข้า Forecast · ดูได้: ผู้จัดการใบ / ผู้อนุมัติของใบ / planner / หัวหน้าฝ่ายขาย
+  const promoHeader = no => db.prepare('SELECT * FROM promo_draft_headers WHERE draft_no = ?').get(String(no || ''));
+  const canSeePromo = (h, u) => isPlanner(u) || SALES_MGR.includes(u.role) || promoRoles.canManageDraft(db, h, u)
+    || String(h.approvers_json || '').includes(JSON.stringify(u.uid)) || String(h.approval_history_json || '').includes(JSON.stringify(u.uid));
+  router.get('/promo-link/:draftNo', (req, res) => {
+    const h = promoHeader(req.params.draftNo);
+    if (!h) return bad(res, 'ไม่พบใบเคาะ', 404);
+    if (!canSeePromo(h, req.user)) return bad(res, 'ไม่มีสิทธิ์ดูใบเคาะนี้', 403);
+    res.json(promoSync.linkStatus(db, h.draft_no));
+  });
+  // เปิด/ปิด "นำยอดเข้า Forecast" ของใบที่ล็อกฟอร์มแล้ว (รออนุมัติ/อนุมัติแล้ว) → sync ทันที
+  router.put('/promo-link/:draftNo', (req, res) => {
+    const h = promoHeader(req.params.draftNo);
+    if (!h) return bad(res, 'ไม่พบใบเคาะ', 404);
+    if (!promoRoles.canManageDraft(db, h, req.user) && !PLANNER_MGR.includes(req.user.role)) return bad(res, 'เปลี่ยนได้เฉพาะผู้จัดการใบเคาะ / หัวหน้าฝ่ายวางแผน', 403);
+    const on = req.body?.fc_link ? 1 : 0;
+    db.prepare('UPDATE promo_draft_headers SET fc_link = ?, updated_by = ?, updated_at = ? WHERE draft_no = ?').run(on, req.user.uid, new Date().toISOString(), h.draft_no);
+    try { promoSync.syncDoc(db, h.draft_no); } catch (e) { return bad(res, e.message); }
+    res.json(promoSync.linkStatus(db, h.draft_no));
+  });
+  router.post('/promo-link/:draftNo/sync', (req, res) => {
+    const h = promoHeader(req.params.draftNo);
+    if (!h) return bad(res, 'ไม่พบใบเคาะ', 404);
+    if (!promoRoles.canManageDraft(db, h, req.user) && !PLANNER_MGR.includes(req.user.role)) return bad(res, 'ส่งเข้า Forecast ได้เฉพาะผู้จัดการใบเคาะ / หัวหน้าฝ่ายวางแผน', 403);
+    try { promoSync.syncDoc(db, h.draft_no); } catch (e) { return bad(res, e.message); }
+    res.json(promoSync.linkStatus(db, h.draft_no));
+  });
+
   router.get('/lines/:id', (req, res) => {
     const r = readable(req, res);
     if (!r) return;

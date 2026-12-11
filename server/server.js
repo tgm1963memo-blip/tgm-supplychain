@@ -108,6 +108,14 @@ app.listen(PORT, () => {
   }, 1000).unref();
 }
 
+// ใบเคาะ → Sales Forecast: กระทบยอดตอนเปิด server และทุก 10 นาที (กันกรณีที่ hook ใน app.js ตกหล่น) — lib/fcPromoSync.js
+{
+  const promoSync = require('./lib/fcPromoSync');
+  const run = () => { try { const n = promoSync.reconcile(db, { log: console.warn }).length; if (n) console.log(`[fcPromoSync] synced ${n} ใบ`); } catch (e) { console.warn('[fcPromoSync]', e.message); } };
+  setTimeout(run, 30 * 1000).unref();
+  setInterval(run, 10 * 60 * 1000).unref();
+}
+
 // Every 5 minutes, 24/7 — pulls DBF data from Express into the local SQLite DB.
 // See jobs/importFromExpress.js for the open question on which OESO.DOCSTAT values count as real sales.
 console.log(`[importFromExpress] scheduled sync cron: ${EXPRESS_SYNC_CRON}`);

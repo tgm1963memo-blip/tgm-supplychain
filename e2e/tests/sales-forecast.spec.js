@@ -292,3 +292,57 @@ test('Planner: แท็บสินค้าร่วมเห็นยอด�
   expect(await page.evaluate(() => window.__xss)).toBeUndefined();
   expect(errors).toEqual([]);
 });
+
+test('ใบเคาะอนุมัติแล้ว → แถวโปรเข้า Forecast เอง (ส่วนเพิ่ม), แก้เองแล้วขึ้นชิปรับยอดใบเคาะ, หน้าใบเคาะแสดงสรุป', async ({ page }) => {
+  const no = 'E2E-PROMO-1';
+  db.prepare("INSERT INTO promo_draft_headers(draft_no,doc_no,promo_name,start_date,due_date,status,fc_link,created_by) VALUES(?,?,?,?,?,'approved',1,'E2E_M1')")
+    .run(no, 'PC-E2E-1', 'โปรทดสอบ ' + XSS, `${ym}-05`, `${ym}-14`);
+  for (const c of ['MK1', 'MK2']) db.prepare("INSERT INTO promo_drafts(id,draft_no,corporate,cust_code,cust_name,sku,sku_name,estimated_qty) VALUES(?,?,'Makro',?,?,'B','ไส้กรอก Makro',900)").run(`${no}-${c}`, no, c, c);
+  const s = await api(`/promo-link/${no}/sync`, 'POST', {}, 'E2E_M1');
+  expect(s.status).toBe(200);
+  expect(s.data.lines).toHaveLength(1);
+  const auto = s.data.lines[0];
+  expect(auto.src_total).toBe(900);
+  expect(auto.qty).toBe(900 - auto.src_normal); // ส่วนเพิ่ม ไม่ใช่ยอดรวม
+
+  const errors = await login(page, 'E2E_M1');
+  await page.evaluate(m => { _sfcState().ym = m; }, ym);
+  await page.evaluate(() => pgSalesFc());
+  await page.waitForSelector('.sfc-unit[data-k="C:Makro"]');
+  await openUnit(page, 'C:Makro');
+  const rid = `B|promo|${no}`;
+  const row = page.locator(`#sfc-grid tr[data-rid="${rid}"]`);
+  await expect(row.locator('.sfc-tag.auto')).toHaveText('อัตโนมัติจากใบเคาะ');
+  await expect(row.locator('.sfc-q')).toHaveValue(String(auto.qty));
+  await expect(row.locator('.sfc-sug').first()).toHaveText(auto.qty.toLocaleString('th-TH'));
+
+  // เซลส์แก้ยอดเอง → ใบเคาะเพิ่มยอด → ไม่ทับ แต่ขึ้นชิปให้กดรับ
+  await row.locator('.sfc-q').fill('50');
+  await row.locator('.sfc-q').press('Enter');
+  await expect.poll(() => db.prepare('SELECT qty, manual_override FROM fc_lines WHERE id = ?').get(auto.id)).toEqual(expect.objectContaining({ qty: 50, manual_override: 1 }));
+  db.prepare("UPDATE promo_drafts SET estimated_qty = 1200 WHERE draft_no = ?").run(no);
+  expect((await api(`/promo-link/${no}/sync`, 'POST', {}, 'E2E_M1')).status).toBe(200);
+  const src = db.prepare('SELECT qty, src_qty FROM fc_lines WHERE id = ?').get(auto.id);
+  expect(src.qty).toBe(50);
+  expect(src.src_qty).toBe(1200 - auto.src_normal);
+  await openUnit(page, 'C:Makro');
+  const chip = page.locator(`#sfc-grid tr[data-rid="${rid}"] button.sfc-sug`, { hasText: 'ใช้ยอดนี้' });
+  await expect(chip).toContainText(`ใบเคาะ = ${src.src_qty.toLocaleString('th-TH')}`);
+  await chip.click();
+  await expect.poll(() => db.prepare('SELECT qty, manual_override FROM fc_lines WHERE id = ?').get(auto.id)).toEqual(expect.objectContaining({ qty: src.src_qty, manual_override: 0 }));
+  await expect(page.locator(`#sfc-grid tr[data-rid="${rid}"] .sfc-q`)).toHaveValue(String(src.src_qty));
+
+  // หน้าใบเคาะ: ช่องติ๊ก + สรุปที่เข้า Forecast (ยอดรวม / ยอดปกติ / ส่วนเพิ่ม)
+  await page.evaluate(n => showPromoDraftModal(n), no);
+  await expect(page.locator('#draft-fc-link')).toBeChecked();
+  const panel = page.locator('#draft-fc-panel');
+  await expect(panel).toContainText('เข้า Forecast แล้ว 1 แถว');
+  await expect(panel.locator('tbody tr')).toHaveCount(1);
+  await expect(panel.locator('tbody tr td').nth(3)).toHaveText('1,200');
+  // ไม่นำเข้า → ถอนแถวออกจาก Forecast
+  await panel.getByRole('button', { name: 'ไม่นำเข้า Forecast' }).click();
+  await expect(panel).toContainText('ไม่นำยอดใบนี้เข้า Forecast');
+  expect(db.prepare("SELECT COUNT(*) n FROM fc_lines WHERE promo_ref = ? AND source = 'promo_doc'").get(no).n).toBe(0);
+  expect(await page.evaluate(() => window.__xss)).toBeUndefined();
+  expect(errors).toEqual([]);
+});
