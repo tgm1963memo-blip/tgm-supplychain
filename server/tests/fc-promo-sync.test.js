@@ -234,3 +234,17 @@ test('API: sales edit sets manual override, sync keeps it, accept-promo restores
   sync.reconcile(db);
   assert.equal(linesOf(db, no).length, 0);
 });
+
+test('doc branches with no history for the SKU (while other branches of the chain sell it) → normal 0 + warning to check branches', () => {
+  const db = setup();
+  const ym = cal.addMonths(thisYm(), 1);
+  const no = promo(db, { from: `${ym}-05`, to: `${ym}-14`, lines: [['MK2', 'A', 200]] }); // A ขายที่ MK1 เท่านั้น
+  sync.syncDoc(db, no);
+  const [l] = linesOf(db, no);
+  assert.equal(l.src_normal, 0);
+  assert.equal(l.qty, 200);
+  assert.match(l.src_note, /สาขาในใบเคาะไม่มียอดขายสินค้านี้/);
+  const ok = promo(db, { from: `${ym}-05`, to: `${ym}-14`, lines: [['MK1', 'A', 200]] });
+  sync.syncDoc(db, ok);
+  assert.equal(linesOf(db, ok)[0].src_note, null);
+});

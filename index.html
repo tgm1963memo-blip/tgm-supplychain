@@ -663,6 +663,7 @@ tr.has .sfc-q{background:#F5F7FD;border-color:var(--navy-300)}
 .sfc-tag{font:500 11px var(--font);padding:1px 6px;border-radius:5px;background:var(--LBL);color:var(--N);white-space:nowrap}
 .sfc-tag.pr{background:var(--LY);color:var(--O)}
 .sfc-tag.auto{background:#E0F2FE;color:#0369A1}
+.draft-fc-t th{text-align:center;font-weight:600;color:var(--TX3);border-bottom:1px solid var(--BD);padding:4px 6px}.draft-fc-t td{padding:4px 6px;border-bottom:1px solid var(--BD)}.draft-fc-t td.r{text-align:right}
 .sfc-st.bad{background:#FEF3C7;color:#B45309}
 .sfc-st{font-size:11.5px;padding:2px 7px;border-radius:5px;white-space:nowrap;margin-left:4px}
 .sfc-st.none{color:var(--TX3)}
@@ -18077,7 +18078,7 @@ async function showPromoDraftModal(draftNo = '', opts = {}) {
         <input type="text" id="draft-purpose" value="${esc(header?.purpose || '')}" ${canEdit ? '' : 'disabled'}></div>
       <div class="field" style="grid-column:1/-1"><label>หมายเหตุ</label>
         <textarea id="draft-note" rows="2" style="width:100%;border:1px solid var(--BD);border-radius:7px;padding:7px 10px;font:inherit;font-size:13px;box-sizing:border-box;resize:vertical" ${canEdit ? '' : 'disabled'}>${esc(header?.note || '')}</textarea></div>
-      <div class="field" style="grid-column:1/-1"><label style="display:flex;align-items:center;gap:6px;font-weight:600"><input type="checkbox" id="draft-fc-link" style="margin:0" ${header?.fc_link === 0 ? '' : 'checked'} ${canEdit ? '' : 'disabled'}> นำยอดคาดการณ์ (ช่อง Forecast) เข้า Sales Forecast เมื่อใบเคาะอนุมัติ</label>
+      <div class="field" style="grid-column:1/-1"><label style="display:flex;align-items:center;justify-content:flex-start;gap:6px;font-weight:600;width:auto;text-align:left"><input type="checkbox" id="draft-fc-link" style="margin:0;width:16px;height:16px;flex:none;padding:0" ${header?.fc_link === 0 ? '' : 'checked'} ${canEdit ? '' : 'disabled'}> นำยอดคาดการณ์ (ช่อง Forecast) เข้า Sales Forecast เมื่อใบเคาะอนุมัติ</label>
         <div style="font-size:12px;color:var(--TX3);margin-top:3px">ใส่ยอดขาย<b>รวม</b>ช่วงโปร (รวมยอดปกติ) — ระบบหักยอดขายปกติช่วงวันโปรออก แล้วนำเฉพาะส่วนที่เพิ่มขึ้นเข้า Forecast ให้เอง ไม่ต้องกรอกซ้ำ</div>
         <div id="draft-fc-panel"></div></div>
       ${_draftFormExtraHtml(header?.form_extra_json, canEdit, header)}
@@ -19482,7 +19483,7 @@ async function _draftFcPanel(draftNo) {
       ${locked ? `<button type="button" class="btn btn-sm" onclick="_draftFcToggle(${h.fc_link ? 0 : 1})">${h.fc_link ? 'ไม่นำเข้า Forecast' : 'นำเข้า Forecast'}</button>` : ''}
       ${d.active ? `<button type="button" class="btn btn-sm" onclick="_draftFcSync()" title="คำนวณใหม่จากข้อมูลใบเคาะล่าสุด (ปกติระบบทำให้เอง)">ส่งเข้า Forecast ใหม่</button>` : ''}
       ${d.lines.length ? `<button type="button" class="btn btn-sm btn-p" data-ym="${esc(firstYm)}" data-k="${esc(firstKey)}" onclick="_draftFcOpen(this.dataset.ym,this.dataset.k)">เปิดใน Forecast</button>` : ''}</div>
-    ${rows ? `<div class="tw" style="margin-top:6px"><table class="sfc-bt" style="width:100%"><thead><tr><th>เดือน</th><th>ลูกค้า / เครือ</th><th>สินค้า</th><th>ยอดรวมช่วงโปร</th><th>ยอดปกติ</th><th>ส่วนเพิ่ม (เข้า Forecast)</th><th>หมายเหตุ</th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}
+    ${rows ? `<div class="tw" style="margin-top:6px"><table class="sfc-bt draft-fc-t" style="width:100%"><thead><tr><th>เดือน</th><th>ลูกค้า / เครือ</th><th>สินค้า</th><th>ยอดรวมช่วงโปร</th><th>ยอดปกติ</th><th>ส่วนเพิ่ม (เข้า Forecast)</th><th>หมายเหตุ</th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}
     ${skipped ? `<div style="margin-top:6px;color:#B45309">ไม่ได้นำเข้า:<ul style="margin:2px 0 0 18px;padding:0">${skipped}</ul></div>` : ''}
   </div>`;
 }
