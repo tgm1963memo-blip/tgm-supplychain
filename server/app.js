@@ -351,6 +351,30 @@ function buildApp(db, opts = {}) {
   }));
 
   // ── app-owned operational tables (written directly from the web UI, never synced to Express) ──
+  // เมนู "จัดกลุ่มลูกค้าของฉัน" (2026-12-12): เซลส์แก้ได้ 3 ช่อง — Corporate group / Category (Sales) / กลุ่ม (Sales)
+  // ของลูกค้าที่ตัวเองเห็นเท่านั้น (canSeeCust) · CRUD ด้านล่างยังจำกัดเขียนเฉพาะ MASTER_DATA_ROLES เหมือนเดิม
+  // ไม่แตะช่องอื่น (หมวดผู้บริหาร / Category เดิม / Sales) และบันทึกลง audit_log ฝั่ง server
+  const SALES_FIELD_ROLES = [...new Set([...MASTER_DATA_ROLES, 'manager', 'sales', 'sales_manager', 'sales_officer', 'sales_worker'])];
+  app.post('/api/customer_profiles/sales_fields', authed, requireRole(...SALES_FIELD_ROLES), (req, res) => {
+    const { code, field } = req.body || {};
+    const c = String(code || '').trim();
+    if (!c) return res.status(400).json({ error: 'ต้องระบุรหัสลูกค้า' });
+    if (!['corporate', 'sales_category', 'sales_group'].includes(field)) return res.status(400).json({ error: 'แก้ได้เฉพาะ Corporate group, Category (Sales), กลุ่ม (Sales)' });
+    const value = String(req.body.value ?? '').trim().slice(0, 200) || null;
+    if (!cs.canSeeCust(scopeOf(req), c)) return res.status(403).json({ error: 'ลูกค้ารายนี้ไม่อยู่ในรายชื่อที่คุณดูแล' });
+    const now = new Date().toISOString(), uid = req.user.uid;
+    const sets = field === 'corporate'
+      // พิมพ์ Corporate เอง = ยืนยันแล้ว (เหมือนหน้า admin) — AI รอบหลังจะไม่ทับ
+      ? { corporate: value, corp_source: 'manual', corp_confirmed: 1, corp_confirmed_by: uid, corp_confirmed_at: now }
+      : { [field]: value, sales_group_by: uid };
+    Object.assign(sets, { edited_by: uid, updated_at: now });
+    const cols = Object.keys(sets);
+    db.prepare(`INSERT INTO customer_profiles (code, ${cols.join(', ')}) VALUES (?, ${cols.map(() => '?').join(', ')})
+      ON CONFLICT(code) DO UPDATE SET ${cols.map(k => `${k} = excluded.${k}`).join(', ')}`).run(c, ...cols.map(k => sets[k]));
+    db.prepare('INSERT INTO audit_log (uid, role, action, target, detail) VALUES (?, ?, ?, ?, ?)')
+      .run(uid, req.user.role || null, 'EDIT_CUSTOMER_SALES_FIELD', c, JSON.stringify({ field, value }));
+    res.json({ ok: true, profile: db.prepare('SELECT * FROM customer_profiles WHERE code = ?').get(c) });
+  });
   app.use('/api/customer_profiles', authed, makeCrudRouter(db, 'customer_profiles', {
     pk: 'code',
     // gp_pct added 2026-09-16: ใบเคาะราคา's per-line GP% now defaults from here (customer master)

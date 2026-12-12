@@ -1235,6 +1235,13 @@ function runMigrations(db) {
   // ผู้รับผิดชอบรายขั้น — ตั้งต้นว่าง แอดมินกำหนดในแท็บตั้งค่า (ยังไม่ทราบ uid ของพี่หลิน/คุณโอ/RD/บัญชี ณ 2026-11-25)
   const insNpd = db.prepare("INSERT OR IGNORE INTO npd_settings (key, value) VALUES (?, '[]')");
   for (const k of ['lin', 'o', 'rd', 'cost_acct', 'factory_acct']) insNpd.run(k);
+  // รหัสลูกค้าที่เคยมียอดขาย: VIEW → ตาราง (2026-12-12) หน้าจัดกลุ่มรอ VIEW นี้ 4.5 วิ ทุกครั้งที่เปิด
+  if (db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'v_sc_sales_customer_codes' AND type = 'view'").get()) {
+    db.exec(`DROP VIEW v_sc_sales_customer_codes;
+      CREATE TABLE v_sc_sales_customer_codes (cust_code TEXT PRIMARY KEY);
+      INSERT OR IGNORE INTO v_sc_sales_customer_codes (cust_code)
+        SELECT DISTINCT cust_code FROM sales_transactions WHERE cust_code IS NOT NULL AND cust_code != '';`);
+  }
   runForecastMigrations(db);
 }
 

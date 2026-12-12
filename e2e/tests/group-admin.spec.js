@@ -14,7 +14,7 @@ const { test, expect } = require('@playwright/test');
 // after hoisting the salesMaster() computation out of the loop (salesOptionsHtmlFromList(slms,
 // selected) — slms computed once, reused per row).
 test.describe('จัดการกลุ่ม (Group Admin) — กลุ่มลูกค้า tab', () => {
-  async function openCustGroupsTab(page, { customers, profiles = {} } = {}) {
+  async function openCustGroupsTab(page, { customers, profiles = {}, filter = 'ZZTEST' } = {}) {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     await page.evaluate(({ customers, profiles }) => {
       document.getElementById('app').classList.remove('hidden');
@@ -42,6 +42,8 @@ test.describe('จัดการกลุ่ม (Group Admin) — กลุ่�
     }, { customers, profiles });
     // renderCustGroups() awaits a couple of promises before its first render — wait for the table.
     await page.locator('#cg-tbody tr').first().waitFor({ timeout: 5000 });
+    // ตารางแบ่งหน้า 100 แถว (2026-12-12) — รหัสทดสอบขึ้นต้น ZZTEST ทั้งหมด ค้นหาก่อนเพื่อให้อยู่หน้าเดียวกัน
+    if (filter) { await page.fill('#cg-q', filter); await page.locator(`#cg-tbody tr[data-0="${filter}"], #cg-tbody tr[data-0^="${filter}"]`).first().waitFor({ timeout: 5000 }); }
   }
 
   test('a seeded customer renders its own row, and the GP% column is present', async ({ page }) => {
@@ -77,7 +79,8 @@ test.describe('จัดการกลุ่ม (Group Admin) — กลุ่�
     });
     // SLM_IDS is a built-in constant (13 codes) always present regardless of seeded data — the ONE
     // shared datalist must contain all of them, and no row should render its own <select>/<option> list.
-    await expect(page.locator('#cg-tbody select')).toHaveCount(0);
+    // ประเภทธุรกิจ/หมวดผู้บริหารยังเป็น <select> ต่อแถว (ตัวเลือกน้อย, แบ่งหน้าแล้ว) — ช่อง Sales ต้องไม่ใช่
+    await expect(page.locator('#cg-tbody select option[value="103"]')).toHaveCount(0);
     const datalistValues = await page.locator('#slm-list option').evaluateAll(els => els.map(e => e.getAttribute('value')));
     expect(datalistValues).toContain('103');
     expect(datalistValues).toContain('104');
@@ -136,7 +139,7 @@ test.describe('จัดการกลุ่ม (Group Admin) — กลุ่�
     await page.fill('#cg-q', 'ZZTEST001');
     await expect(page.locator('#cg-tbody tr[data-0="ZZTEST001"]')).toBeVisible();
     await expect(page.locator('#cg-tbody tr[data-0="ZZTEST002"]')).toBeHidden();
-    await expect(page.locator('#cg-count')).toHaveText('1 ลูกค้า');
+    await expect(page.locator('#cg-count')).toHaveText(/^1 จาก [\d,]+ ลูกค้า$/); // นับหลังกรอง จาก ทั้งหมด
   });
 });
 

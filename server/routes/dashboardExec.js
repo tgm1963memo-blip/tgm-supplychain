@@ -87,6 +87,14 @@ module.exports = function dashboardExecRoutes(db, { readPool = null } = {}) {
       GROUP BY company, ym, cust_code`).all(...raw, `${year}-01`, `${year}-12`, ...slmCodes.params);
     const company = {};
     const channel = {};
+    // Category (Sales) รายเดือน (2026-12-12) — มุม Sales ของ Dashboard แยกสีตาม Category ที่เซลส์ใส่เอง ('' = ยังไม่จัด)
+    const cat2 = {};
+    const addCat2 = (ym, code, amt, isConsi) => {
+      const k = String(meta.get(code)?.sales_category || '').trim();
+      const c = (cat2[ym] = cat2[ym] || {});
+      const cc = (c[k] = c[k] || { net: 0, consi: 0 });
+      if (isConsi) cc.consi += amt; else cc.net += amt;
+    };
     const chCache = new Map();
     for (const r of rows) {
       if (isNonSales(r.cust_code)) continue;
@@ -99,6 +107,7 @@ module.exports = function dashboardExecRoutes(db, { readPool = null } = {}) {
       const c = (channel[r.ym] = channel[r.ym] || {});
       const cc = (c[ch] = c[ch] || { net: 0, consi: 0 });
       if (co === 'CONSI') cc.consi += amt; else cc.net += amt;
+      addCat2(r.ym, r.cust_code, amt, co === 'CONSI');
     }
     for (const r of chainRows(`${year}-01`, `${year}-12`)) {
       const m = (company[r.period] = company[r.period] || { TSS: 0, TSSNV: 0, TGM: 0, CONSI: 0 });
@@ -108,8 +117,9 @@ module.exports = function dashboardExecRoutes(db, { readPool = null } = {}) {
       const c = (channel[r.period] = channel[r.period] || {});
       const cc = (c[ch] = c[ch] || { net: 0, consi: 0 });
       cc.net += r.amount;
+      addCat2(r.period, r.cust_code, r.amount, false);
     }
-    return { company, channel };
+    return { company, channel, cat2 };
   }
 
   // แหล่งข้อมูลของช่วง (2026-10-06): ช่วงวันที่ใช้ตารางรายวัน — แต่ถ้ายอดโรงงาน (BP-TGM*) ยังไม่มีแถวรายวัน
@@ -493,7 +503,8 @@ module.exports = function dashboardExecRoutes(db, { readPool = null } = {}) {
       //   · ไม่จำกัด: เลือก Sales มา = slm_code IN (…) · ไม่เลือก = ทั้งหมด
       //   · ถูกจำกัด: เลือก Sales มา = ตัดให้เหลือเฉพาะรหัสที่ดูได้ (ไม่เหลือ = ว่าง) · ไม่เลือก = รหัสที่ดูได้ + ลูกค้าเจ้า MT
       const scope = opts.scopeAll ? { all: true, restricted: false } : resolveScope(db, req.user);
-      let wantSlm = [...new Set(String(req.query.slm || '').split(',').map((s) => s.trim()).filter(Boolean))].slice(0, 50);
+      // เพดาน 400 รหัส (เดิม 50) — ตัวกรองแผนก (2026-12-12) ส่งรหัสทุกคนในแผนกรวม BP-xx ซึ่งเกิน 50 ได้
+      let wantSlm = [...new Set(String(req.query.slm || '').split(',').map((s) => s.trim()).filter(Boolean))].slice(0, 400);
       if (!scope.all && wantSlm.length) wantSlm = wantSlm.filter((c) => scope.slmCodes.includes(c));
       const slmCodes = req.query.slm && (scope.all || wantSlm.length || String(req.query.slm).trim())
         ? (wantSlm.length ? (() => { const x = slmListSql(wantSlm, { company: 'company' }); return { sql: `AND ${x.sql}`, params: x.params }; })() : { sql: 'AND 0', params: [] })
@@ -560,6 +571,9 @@ module.exports = function dashboardExecRoutes(db, { readPool = null } = {}) {
 
       // หมวด + กลุ่มลูกค้า (Corporate group ก่อน ไม่มีค่อยใช้ชื่อลูกค้า — กติกาเดียวกับ Top 10 ลูกค้าเดิม)
       const channelAgg = Object.fromEntries(EXEC_CHANNELS.map((c) => [c.key, { ty_net: 0, ty_consi: 0, ly_net: 0, ly_consi: 0 }]));
+      // Category (Sales) (2026-12-12) — การ์ดหมวดลูกค้าในมุม Sales · '' = ยังไม่จัด · uncat = ลูกค้าที่มียอดปีนี้แต่ยังไม่จัด
+      const cat2Agg = new Map();
+      const uncat = { count: 0, ty: 0 };
       const groups = new Map();
       const codes = new Set([...ty.keys(), ...ly.keys()]);
       for (const code of codes) {
@@ -569,6 +583,12 @@ module.exports = function dashboardExecRoutes(db, { readPool = null } = {}) {
         const a = channelAgg[ch];
         a.ty_net += t.net; a.ty_consi += t.consi; a.ly_net += l.net; a.ly_consi += l.consi;
         const m = meta.get(code) || {};
+        const sc = String(m.sales_category || '').trim();
+        const ca = cat2Agg.get(sc) || { key: sc, ty_net: 0, ty_consi: 0, ly_net: 0, ly_consi: 0 };
+        ca.ty_net += t.net; ca.ty_consi += t.consi; ca.ly_net += l.net; ca.ly_consi += l.consi;
+        cat2Agg.set(sc, ca);
+        const tyAmt = t.net + (withConsi ? t.consi : 0);
+        if (!sc && tyAmt > 0.005) { uncat.count++; uncat.ty += tyAmt; }
         // รวมเป็น "เครือลูกค้า" (2026-10-05): ตัดชื่อบริษัท/ฝากขาย/หน่วยย่อยออกจาก corporate แล้วจับชื่อสะกดต่างกันเข้าเครือเดียว
         // เช่น Makro TSS + Makro TGM → Makro · ดูกฎใน lib/customerGroup.js
         const gname = groupNameOf({ corporate: m.corporate, name: m.pname || m.name, code });
@@ -622,6 +642,14 @@ module.exports = function dashboardExecRoutes(db, { readPool = null } = {}) {
         };
       };
 
+      // ลูกค้ายอดตก (2026-12-12, มุม Sales): เครือที่ปีก่อนมียอดช่วงเดียวกัน เรียงจากลดลงมากสุด · not_ordered = ปีก่อนซื้อ ปีนี้ยังไม่ซื้อ
+      const amtOf = (g, k) => g[`${k}_net`] + (withConsi ? g[`${k}_consi`] : 0);
+      const lyBuyers = allGroups.filter((g) => !offTop.includes(g) && amtOf(g, 'ly') > 0.5);
+      const drops = lyBuyers.filter((g) => amtOf(g, 'ty') < amtOf(g, 'ly'))
+        .sort((a, b) => (amtOf(a, 'ty') - amtOf(a, 'ly')) - (amtOf(b, 'ty') - amtOf(b, 'ly'))).slice(0, 15)
+        .map((g) => ({ name: g.name, channel: g.channel, codes: g.codes, ty: amtOf(g, 'ty'), ly: amtOf(g, 'ly') }));
+      const notOrdered = lyBuyers.filter((g) => amtOf(g, 'ty') <= 0.5).length;
+
       const topProd = topProducts(from, to, lyFrom, lyTo, slmCodes, withConsi);
       // กำไรขั้นต้น (2026-11-16) — เฉพาะผู้มีสิทธิ์เห็นทุน · คำนวณพลาดไม่ทำให้ทั้งหน้าล่ม (ส่ง error ให้หน้าจอแจ้งในแถบกำไร)
       let margin;
@@ -646,6 +674,8 @@ module.exports = function dashboardExecRoutes(db, { readPool = null } = {}) {
         monthly: { ty: monthly(year, slmCodes, meta, consiCodes), ly: monthly(year - 1, slmCodes, meta, consiCodes) },
         kpi,
         channels: EXEC_CHANNELS.map((c) => ({ key: c.key, label: c.label, ...channelAgg[c.key] })),
+        cat2: [...cat2Agg.values()].filter((c) => Math.abs(c.ty_net + c.ty_consi) + Math.abs(c.ly_net + c.ly_consi) > 0.5),
+        uncat, drops, not_ordered: notOrdered, ly_buyers: lyBuyers.length,
         top: { all: top.all.map(shape), mall: top.mall.map(shape), shop: top.shop.map(shape) },
         top_products: topProd,
         ...(margin ? { margin } : {}),

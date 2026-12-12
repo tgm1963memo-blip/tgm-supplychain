@@ -1896,6 +1896,11 @@ function refreshSalesRollups(db) {
      GROUP BY t.company, COALESCE(t.slm_id,''), COALESCE(t.cust_code,''), t.sku, 1`,
   );
 
+  // รหัสลูกค้าที่เคยมียอดขาย (หน้าจัดกลุ่ม) — เพิ่มเฉพาะรหัสใหม่ในช่วงที่ rebuild · รหัสเดิมไม่ลบ เพราะหมายถึง "เคยซื้อ"
+  db.prepare(`INSERT OR IGNORE INTO v_sc_sales_customer_codes (cust_code)
+    SELECT DISTINCT cust_code FROM sales_transactions
+    WHERE cust_code IS NOT NULL AND cust_code != '' AND tx_date >= ?`).run(cutoffYm + '-01'); // เทียบช่วงตรงๆ (strftime ทั้งตาราง ~7 วิ/รอบ)
+
   if (fullOnce) db.prepare('INSERT OR IGNORE INTO app_migrations(id) VALUES (?)').run(FULL_ONCE);
   console.log(`[importFromExpress] refreshSalesRollups: done in ${Date.now() - t0}ms (${isEmpty ? 'full rebuild, first run' : `rebuilt ym >= ${cutoffYm}`})`);
 }

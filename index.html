@@ -5568,7 +5568,7 @@ const RNAV={
   warehouse:[['dash','📊','Dashboard'],['wms','🔗','WMS System'],['po','📋','PO จอง Stock'],['sample','🧪','ของตัวอย่าง']],
   manager:[['dash','📊','Dashboard'],['mysales','📈','Sales Overview'],['consi','📦','ฝากขาย CONSI'],['planstock','📦','Stock & Planning'],['po','📋','Production Planning'],['planbook','📋','จองสินค้า PO/SO'],['booksummary','📊','สรุปการจอง'],['prodsummary','📈','เปรียบเทียบผลิต'],['custreg','🏪','ข้อมูลลูกค้า'],['sample','🧪','ของตัวอย่าง'],['npd','✨','พัฒนาสินค้าใหม่ (NPD)'],['groups','🏷️','จัดการกลุ่ม'],['reports','📄','Reports']],
 };
-const PTITLES={dash:'Dashboard',mktpromo:'ใบเคาะราคา การตลาด (ออนไลน์)',margin:'วิเคราะห์กำไร',mysales:'Sales Overview',consi:'ฝากขาย CONSI',promo_history:'เอกสารโปรโมชัน',pricetiers:'ราคากลาง A–G',promocosts:'ทุนสินค้า & ราคาหมู',quotation:'ใบเสนอราคา',forecast:'Sales Forecast',planstock:'Stock & Planning',po:'Production Planning',planbook:'จองสินค้า PO/SO',booksummary:'สรุปสถานะการจอง',prodplan:'สั่งยอดผลิต',prodsummary:'เปรียบเทียบแผน vs จริง',forecastdoc:'Forecast เอกสาร',custreg:'ข้อมูลลูกค้า',sample:'ขอสินค้าตัวอย่าง',npd:'พัฒนาสินค้าใหม่ (NPD)',skuadmin:'SKU Settings',groups:'จัดการกลุ่มสินค้า/ลูกค้า',stock:'Stock Management',expiry:'สินค้าใกล้หมดอายุ',reports:'Reports & Export',users:'จัดการผู้ใช้',perms:'สิทธิ์การใช้งาน',wms:'WMS System',auditlog:'Audit Log'};
+const PTITLES={dash:'Dashboard',mktpromo:'ใบเคาะราคา การตลาด (ออนไลน์)',margin:'วิเคราะห์กำไร',mysales:'Sales Overview',consi:'ฝากขาย CONSI',promo_history:'เอกสารโปรโมชัน',pricetiers:'ราคากลาง A–G',promocosts:'ทุนสินค้า & ราคาหมู',quotation:'ใบเสนอราคา',forecast:'Sales Forecast',planstock:'Stock & Planning',po:'Production Planning',planbook:'จองสินค้า PO/SO',booksummary:'สรุปสถานะการจอง',prodplan:'สั่งยอดผลิต',prodsummary:'เปรียบเทียบแผน vs จริง',forecastdoc:'Forecast เอกสาร',custreg:'ข้อมูลลูกค้า',mycustgroups:'จัดกลุ่มลูกค้าของฉัน',sample:'ขอสินค้าตัวอย่าง',npd:'พัฒนาสินค้าใหม่ (NPD)',skuadmin:'SKU Settings',groups:'จัดการกลุ่มสินค้า/ลูกค้า',stock:'Stock Management',expiry:'สินค้าใกล้หมดอายุ',reports:'Reports & Export',users:'จัดการผู้ใช้',perms:'สิทธิ์การใช้งาน',wms:'WMS System',auditlog:'Audit Log'};
 
 
 // แยกแอป Sales/Planning (2026-09-15) — role ไหน "เป็นของแผนกเดียวเท่านั้น" คืนค่า 'sales'/'planning',
@@ -5771,7 +5771,7 @@ const _NAV_GROUPS = [
   ['การขาย', ['mysales', 'margin', 'consi', 'forecast']],
   ['โปรโมชัน & ราคา', ['promo_history', 'pricetiers', 'promocosts', 'quotation', 'mktpromo']],
   ['วางแผน & ผลิต', ['planstock', 'po', 'planbook', 'booksummary', 'prodplan', 'prodsummary', 'forecastdoc', 'stock', 'expiry', 'wms']],
-  ['ลูกค้า & ตัวอย่าง', ['custreg', 'sample', 'npd']],
+  ['ลูกค้า & ตัวอย่าง', ['custreg', 'mycustgroups', 'sample', 'npd']],
   ['ตั้งค่าระบบ', ['skuadmin', 'groups', 'reports', 'users', 'perms', 'auditlog']]
 ];
 const _NAV_ICONS = {
@@ -5797,6 +5797,7 @@ const _NAV_ICONS = {
   wms: '<path d="M1.5 6L8 2.5 14.5 6v8h-13zM4.5 14V8.5h7V14"/>',
   custreg: '<path d="M2 6l1.2-3.5h9.6L14 6M2 6v8h12V6M2 6h12M6 14v-4h4v4"/>',
   sample: '<path d="M6 2h4M6.5 2v4L3 13a1 1 0 001 1.5h8A1 1 0 0013 13L9.5 6V2M5 10h6"/>',
+  mycustgroups: '<circle cx="5.5" cy="5" r="2"/><path d="M1.5 12c.4-2 1.9-3 4-3s3.6 1 4 3M10 4h4.5M10 7h4.5M11.5 10h3"/>',
   npd: '<path d="M8 1.5l1.6 3.6 3.9.4-2.9 2.6.8 3.9L8 10l-3.4 2 .8-3.9-2.9-2.6 3.9-.4z"/>',
   skuadmin: '<path d="M3 2v4M3 10v4M8 2v7M8 13v1M13 2v2M13 8v6M1.5 8h3M6.5 11h3M11.5 6h3"/>',
   groups: '<path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3"/>',
@@ -5944,6 +5945,10 @@ function buildSB(){
   // (server กรองรายการให้เห็นเฉพาะงานที่เกี่ยวข้องอยู่แล้ว) · แอป Planning ไม่มีหน้านี้ (typeof guard)
   if(typeof pgNpd==='function'&&!/^marketing/.test(ROLE||'')&&!navItems.some(([id])=>id==='npd')){const at=navItems.findIndex(([id])=>id==='sample');navItems=[...navItems];navItems.splice(at<0?navItems.length:at+1,0,['npd','✨','พัฒนาสินค้าใหม่ (NPD)']);}
 
+  // จัดกลุ่มลูกค้าของฉัน (2026-12-12): เซลส์ทุกคนในแอป Sales ใส่ Category (Sales) ให้ลูกค้าตัวเองได้ — เพิ่มเองแม้กลุ่มนั้น
+  // IT กำหนดเมนู (dept+position) ไว้แล้ว เหมือน NPD · server จำกัดให้แก้เฉพาะลูกค้าที่มองเห็น (/api/customer_profiles/sales_fields)
+  if(typeof pgMyCustGroups==='function'&&isSales()&&!navItems.some(([id])=>id==='mycustgroups')){const at=navItems.findIndex(([id])=>id==='custreg');navItems=[...navItems];navItems.splice(at<0?navItems.length:at+1,0,['mycustgroups','🗂️','จัดกลุ่มลูกค้าของฉัน']);}
+
   // เก็บรายการหน้าที่ user คนนี้มีสิทธิ์เห็นไว้ระดับ global ให้ nav() เช็คก่อน dispatch จริง
   // (เดิม buildSB() แค่ซ่อนเมนูใน sidebar แต่ nav() ไม่เคยเช็คซ้ำ — เปิดจาก devtools เรียก nav('users') ได้เลยแม้ถูกซ่อน)
   window._allowedPageIds = new Set(navItems.map(([id]) => id));
@@ -6055,6 +6060,7 @@ function nav(page){
       case 'custreg': pgCustRegEntry(); break;
       case 'sample': pgSampleEntry(); break;
       case 'npd': pgNpd(); break;
+      case 'mycustgroups': pgMyCustGroups(); break;
       case 'skuadmin': pgSKUAdmin(); break;
       case 'groups': pgGroupAdmin(); break;
       case 'stock': pgStock(); break;
@@ -7144,11 +7150,43 @@ function _dxState(){
       // ตัวกรองบริษัท (2026-10-05): all | tss (TSS+TSS-NV+CONSI) | tgm (โรงงาน Bplus)
       co:['tss','tgm'].includes(saved.co)?saved.co:'all',
       // ไม่รวม Non-VAT / ไม่รวมเบเกอรี่ (2026-10-14, ผู้ใช้ขอ — เทียบ Excel รายเซลล์ที่ไม่นับแฟ้ม TSS-NV และลูกค้ากลุ่มเบเกอรี่)
-      noNv:saved.noNv===true,noBakery:saved.noBakery===true};
+      noNv:saved.noNv===true,noBakery:saved.noBakery===true,
+      // มุมมอง ผู้บริหาร/Sales + ตัวกรองแผนก (2026-12-12) — ดู _dxView() / _dxDeptMap()
+      view:saved.view==='sales'?'sales':saved.view==='exec'?'exec':'',dept:String(saved.dept||'')};
   }
   return window._dx;
 }
-function _dxSavePrefs(){const s=_dxState();try{localStorage.setItem('dx_prefs',JSON.stringify({consi:s.consi,by:s.by,makro:s.makro,co:s.co,noNv:s.noNv,noBakery:s.noBakery}));}catch(e){}}
+function _dxSavePrefs(){const s=_dxState();try{localStorage.setItem('dx_prefs',JSON.stringify({consi:s.consi,by:s.by,makro:s.makro,co:s.co,noNv:s.noNv,noBakery:s.noBakery,view:s.view,dept:s.dept}));}catch(e){}}
+// ── มุมมอง Dashboard (2026-12-12, ผู้ใช้ขอแยกผู้บริหารกับทีม Sales ลดข้อมูลซ้ำกับ Sales Overview) ──
+// ผู้บริหาร/admin สลับดูได้ทั้ง 2 มุม · ฝั่งขาย (isSales) เห็นมุม Sales เสมอ · ฝ่ายอื่น (planning ฯลฯ) เห็นมุมผู้บริหารแบบเดิม
+function _dxExecRole(){return ['superadmin','admin','manager'].includes(ROLE);}
+function _dxView(){
+  const s=_dxState();
+  if(_dxExecRole())return s.view==='sales'?'sales':'exec';
+  return isSales()?'sales':'exec';
+}
+// รหัส Sales → แผนก (2026-12-12, ตัวกรองแผนก ร้านค้า/ค้าส่ง): จาก /api/sales_teams/me (people = คนในความดูแลพร้อมรหัส)
+// รหัสหนึ่งมีหลายคนติ๊กได้ (หัวหน้าติ๊กรหัสลูกทีม) → นับให้แผนกเดียว: เจ้าของ slm_id ก่อน · คนที่ไม่ใช่ sales_manager · ที่เหลือคนแรก
+function _dxDeptMap(){
+  const sc=_scopeNow(),people=((sc&&sc.people)||[]).filter(p=>p.department&&(p.codes||[]).length);
+  const ver=people.length+'|'+(sc&&sc.scope_version||'');
+  if(window._dxDeptMapC&&window._dxDeptMapC.ver===ver)return window._dxDeptMapC.map;
+  const own=new Map();
+  people.forEach(p=>{const id=String(p.slm_id||'').trim();if(id&&p.codes.includes(id)&&!own.has(id))own.set(id,p.department);});
+  people.filter(p=>p.role!=='sales_manager').forEach(p=>p.codes.forEach(c=>{if(!own.has(c))own.set(c,p.department);}));
+  people.forEach(p=>p.codes.forEach(c=>{if(!own.has(c))own.set(c,p.department);}));
+  const map=new Map();own.forEach((d,c)=>{(map.get(d)||map.set(d,[]).get(d)).push(c);});
+  window._dxDeptMapC={ver,map};
+  return map;
+}
+function _dxDepts(){return [..._dxDeptMap().keys()].sort((a,b)=>a.localeCompare(b,'th'));}
+// รหัสที่ส่งให้ server = ตัวกรองพนักงานขาย ∩ แผนก (dept ว่าง = ไม่กรองแผนก)
+function _dxSlmFor(dept){
+  const k=window._dashSlmF||myScopeKey();
+  if(!dept)return k?[...slmKeySet(k)].join(','):'';
+  const dc=_dxDeptMap().get(dept)||[],base=k?slmKeySet(k):null;
+  return dc.filter(c=>!base||base.has(c)).join(',')||'(ไม่มีรหัส)';
+}
 function _dxRange(){
   const s=_dxState(),n=new Date(),cy=n.getFullYear(),cm=n.getMonth()+1;
   let y=s.year,a,b;
@@ -7172,7 +7210,7 @@ function _dxRange(){
 function _dxLabel(r,dy=0){const yy=String((r.y+dy+543)%100).padStart(2,'0');
   if(r.range){const dm=x=>`${Number(x.slice(8,10))} ${DX_MONTHS[Number(x.slice(5,7))-1]}`;return r.from===r.to?`${dm(r.from)} ${yy}`:`${dm(r.from)} – ${dm(r.to)} ${yy}`;}
   return r.a===r.b?`${DX_MONTHS[r.a-1]} ${yy}`:`${DX_MONTHS[r.a-1]}–${DX_MONTHS[r.b-1]} ${yy}`;}
-function _dxSlm(){const k=window._dashSlmF||myScopeKey();return k?[...slmKeySet(k)].join(','):'';}
+function _dxSlm(){const s=_dxState();return _dxSlmFor(s.dept&&_dxDeptMap().has(s.dept)?s.dept:'');}
 // ปุ่มดูใบกำกับของแถวลูกค้าใน Dashboard (2026-12-10, ผู้ใช้ขอ) — ใช้หน้าต่างเดียวกับ Sales Overview · ช่วงวันที่ + ตัวกรอง Sales ของ Dashboard
 function _dxInvBtn(codes,name){
   // แอป Planning ไม่มีหน้าต่างใบกำกับ (deploy-shared/app-manifest.js) — typeof กันไว้
@@ -7188,10 +7226,10 @@ function dxShowInvoices(i){
   window._sdInvView='doc';window._sdInvOpen={};
   try{sdShowInvoices(r.cust,r.slm,r.name);}finally{window._sdInvPerOvOpening=null;}
 }
-function _dxQuery(){
+function _dxQuery(slmOverride){
   const r=_dxRange(),s=_dxState();
   const qs=new URLSearchParams({from:r.from,to:r.to,consi:s.consi?'1':'0',makro_in_mall:s.makro?'1':'0',co:s.co||'all',no_nv:s.noNv?'1':'0',no_bakery:s.noBakery?'1':'0'});
-  const slm=_dxSlm();if(slm)qs.set('slm',slm);
+  const slm=slmOverride!=null?slmOverride:_dxSlm();if(slm)qs.set('slm',slm);
   return qs.toString();
 }
 async function loadDashExec(force=false){
@@ -7232,7 +7270,8 @@ async function dxSet(k,v){
   else if(k==='mode'||k==='year'||k==='month'||k==='q') s[k]=(k==='mode')?v:Number(v);
   else if(k==='consi'||k==='makro'||k==='noNv'||k==='noBakery'){s[k]=!!v;_dxSavePrefs();}
   else if(k==='co'){s.co=['tss','tgm'].includes(v)?v:'all';_dxSavePrefs();}
-  else if(k==='by'||k==='top'||k==='pm'||k==='basis'||k==='mtab'){s[k]=v;if(k==='by')_dxSavePrefs();dashExecRender();return;}
+  else if(k==='by'||k==='top'||k==='pm'||k==='basis'||k==='mtab'||k==='view'){s[k]=v;if(k==='by'||k==='view')_dxSavePrefs();dashExecRender();return;}
+  else if(k==='dept'){s.dept=String(v||'');_dxSavePrefs();}
   // ไม่ให้เลือกเดือน/ไตรมาสที่ยังไม่ถึงของปีปัจจุบัน
   const n=new Date();
   if(s.year>=n.getFullYear()){s.year=n.getFullYear();s.month=Math.min(s.month,n.getMonth()+1);s.q=Math.min(s.q,Math.floor(n.getMonth()/3)+1);}
@@ -7447,10 +7486,13 @@ function _dxHead(){
   const yearSel=s.mode==='ytd'||s.mode==='range'?'':`<select aria-label="ปี" onchange="dxSet('year',this.value)">${years.map(y=>`<option value="${y}"${y===s.year?' selected':''}>${y+543}</option>`).join('')}</select>`;
   const monthSel=s.mode!=='month'?'':`<select aria-label="เดือน" onchange="dxSet('month',this.value)">${DX_MONTHS.map((m,i)=>`<option value="${i+1}"${i+1===s.month?' selected':''}${s.year===cy&&i+1>cm?' disabled':''}>${m}</option>`).join('')}</select>`;
   const qSel=s.mode!=='quarter'?'':`<select aria-label="ไตรมาส" onchange="dxSet('q',this.value)">${[1,2,3,4].map(q=>`<option value="${q}"${q===s.q?' selected':''}${s.year===cy&&q*3-2>cm?' disabled':''}>ไตรมาส ${q}</option>`).join('')}</select>`;
+  const depts=_dxDepts(),deptOn=s.dept&&depts.includes(s.dept);
+  const viewSeg=_dxExecRole()?`<div class="dx-seg" role="group" aria-label="มุมมอง">${[['exec','ผู้บริหาร'],['sales','Sales']].map(([k,l])=>`<button type="button" class="${_dxView()===k?'on':''}" aria-pressed="${_dxView()===k}" onclick="dxSet('view','${k}')" title="${k==='sales'?'ดูแบบที่ทีมขายเห็น':'ภาพรวมบริษัท'}">${l}</button>`).join('')}</div>`:'';
+  const deptSel=depts.length>1?`<select aria-label="แผนก" title="กรองยอดตามแผนกของพนักงานขาย" onchange="dxSet('dept',this.value)" style="${deptOn?'background:#FFF4E2;border-color:#E9A21B':''}"><option value="">ทุกแผนก</option>${depts.map(d=>`<option value="${esc(d)}"${s.dept===d?' selected':''}>${esc(d)}</option>`).join('')}</select>`:'';
   return `<div class="dx-head">
-    <div><div class="dx-title">ภาพรวมยอดขาย${s.co==='tss'?' · TSS':s.co==='tgm'?' · TGM (โรงงาน)':''}</div>
+    <div><div class="dx-title">${_dxView()==='sales'?'ยอดขายทีม':'ภาพรวมยอดขาย'}${s.co==='tss'?' · TSS':s.co==='tgm'?' · TGM (โรงงาน)':''}${deptOn?' · '+esc(s.dept):''}</div>
       <div class="dx-sub"><b>${_dxLabel(r)}</b> เทียบ ${_dxLabel(r,-1)} · ยอดใบกำกับก่อน VAT${s.noNv&&s.co!=='tgm'?' · ไม่รวม Non-VAT':''}${s.noBakery?' · ไม่รวมเบเกอรี่':''}${window._dxLoading?' · <span class="dx-load">กำลังโหลด…</span>':''}</div></div>
-    <div class="dx-ctl"><div class="dx-seg" role="group" aria-label="บริษัท">${coSeg}</div><div class="dx-seg" role="group" aria-label="ช่วงเวลา">${seg}</div>${yearSel}${monthSel}${qSel}${rangeSel}
+    <div class="dx-ctl">${viewSeg}${deptSel}<div class="dx-seg" role="group" aria-label="บริษัท">${coSeg}</div><div class="dx-seg" role="group" aria-label="ช่วงเวลา">${seg}</div>${yearSel}${monthSel}${qSel}${rangeSel}
       ${s.co==='tgm'?'':`<label class="dx-sw"><input type="checkbox" ${s.consi?'checked':''} onchange="dxSet('consi',this.checked)"><span class="tr"></span>รวมฝากขาย (Consi)</label>`}
       ${s.co==='tgm'?'':`<label class="dx-sw" title="ไม่นับแฟ้ม TSS-NV (ขายไม่มี VAT)"><input type="checkbox" ${s.noNv?'checked':''} onchange="dxSet('noNv',this.checked)"><span class="tr"></span>ไม่รวม Non-VAT</label>`}
       <label class="dx-sw" title="ไม่นับลูกค้ากลุ่มเบเกอรี่ (เช่น Tops/เบเกอรี่, เบเกอรี่ในบิ๊กซี)"><input type="checkbox" ${s.noBakery?'checked':''} onchange="dxSet('noBakery',this.checked)"><span class="tr"></span>ไม่รวมเบเกอรี่</label></div>
@@ -7526,22 +7568,87 @@ function _dxTargets(yms){
     }
     return null;
   }
-  const key=window._dashSlmF||myScopeKey()||Object.keys(map).join(',');
+  const key=_dxSlm()||Object.keys(map).join(',');
   const arr=yms.map(ym=>salesTargetSum(map,key,ym,ym));
   return arr.some(v=>v!=null&&v>0)?arr:null;
 }
-function _dxMonthly(d){
+// สีหมวด Category (Sales) / แผนก (2026-12-12) — วนตาม palette เดียวกับหมวดผู้บริหาร · "ยังไม่จัด/ไม่ระบุ" เป็นสีเทาเสมอ
+const DX_PALETTE=['#2a78d6','#eb6834','#1baf7a','#eda100','#e87ba4','#008300','#4a3aa7','#e34948','#6b9bd1','#a0522d','#00838f','#8e6cc1'];
+const DX_NONE_C='#A8B0BF';
+// แท่งที่เลือกได้ตามมุมมอง: ผู้บริหาร = บริษัท / หมวดผู้บริหาร / แผนก · Sales = Category (Sales) / แผนก / บริษัท
+function _dxByOpts(){
+  const multiDept=_dxDepts().length>1&&!_dxState().dept;
+  const o=_dxView()==='sales'?[['cat2','Category (Sales)'],['co','บริษัท']]:[['co','บริษัท'],['ch','หมวดลูกค้า']];
+  return multiDept?[...o,['dept','แผนก']]:o;
+}
+function _dxBy(){const s=_dxState(),o=_dxByOpts();return o.some(([k])=>k===s.by)?s.by:o[0][0];}
+// ยอดรายเดือนแยกตามแผนก: เรียก /api/dashboard/exec ทีละแผนก (ตัวกรองเดียวกับหน้า แค่เปลี่ยนรหัส Sales) — โหลดเมื่อเลือกดูเท่านั้น
+function _dxDeptData(){
+  const depts=_dxDepts(),base=_dxQuery(),key=base+'|'+depts.join('|');
+  const c=window._dxDeptC=window._dxDeptC||{};
+  if(c[key]&&c[key].done)return c[key].rows;
+  if(!c[key]){
+    c[key]={done:false};
+    Promise.all(depts.map(dp=>apiFetch('/api/dashboard/exec?'+_dxQuery(_dxSlmFor(dp))).then(res=>{if(res.error)throw new Error(res.error.message||'โหลดไม่สำเร็จ');return {dept:dp,d:res.data};})))
+      .then(rows=>{c[key]={done:true,rows};if(_isActivePage('dash'))dashExecRender();})
+      .catch(e=>{delete c[key];toast('โหลดยอดตามแผนกไม่สำเร็จ: '+(e.message||e));});
+  }
+  return null;
+}
+function _dxCoTot(x,consi){x=x||{};return (x.TSS||0)+(x.TSSNV||0)+(x.TGM||0)+(consi?(x.CONSI||0):0);}
+// ชุดข้อมูลกราฟรายเดือน — ใช้ร่วมกันระหว่างกราฟกับปุ่ม Export Excel · คืน null ถ้ายังโหลดยอดแผนกไม่เสร็จ
+function _dxMonthlyData(d){
   const s=_dxState(),r=_dxRange(),n=new Date(),curYm=`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}`;
-  const yy=(r.y+543)%100,lyy=(r.y+542)%100;
   const yms=Array.from({length:12},(_,i)=>`${r.y}-${String(i+1).padStart(2,'0')}`);
   const lyYms=Array.from({length:12},(_,i)=>`${r.y-1}-${String(i+1).padStart(2,'0')}`);
+  const by=_dxBy();
   let series;
-  if(s.by==='co') series=DX_COMPANIES.filter(c=>s.consi||!c.consi).map(c=>({k:c.k,c:c.c,v:yms.map(ym=>(d.monthly.ty.company[ym]||{})[c.k]||0)}));
+  if(by==='co') series=DX_COMPANIES.filter(c=>s.consi||!c.consi).map(c=>({k:c.k,c:c.c,v:yms.map(ym=>(d.monthly.ty.company[ym]||{})[c.k]||0)}));
+  else if(by==='cat2'){
+    const keys=[...new Set(yms.flatMap(ym=>Object.keys((d.monthly.ty.cat2||{})[ym]||{})))];
+    const amt=(k,ym)=>{const x=((d.monthly.ty.cat2||{})[ym]||{})[k]||{net:0,consi:0};return x.net+(s.consi?x.consi:0);};
+    const sum=k=>yms.reduce((a,ym)=>a+amt(k,ym),0);
+    series=keys.filter(k=>k).sort((a,b)=>sum(b)-sum(a)).map((k,i)=>({k,c:DX_PALETTE[i%DX_PALETTE.length],v:yms.map(ym=>amt(k,ym))}));
+    if(keys.includes(''))series.push({k:'ยังไม่จัด',c:DX_NONE_C,v:yms.map(ym=>amt('',ym))});
+  }
+  else if(by==='dept'){
+    const rows=_dxDeptData();if(!rows)return null;
+    series=rows.map((x,i)=>({k:x.dept,c:DX_PALETTE[i%DX_PALETTE.length],v:yms.map(ym=>_dxCoTot(x.d.monthly.ty.company[ym],s.consi))}));
+    // ยอดที่ไม่ตกแผนกใด (ใบไม่มีรหัส Sales / รหัสที่ไม่ผูกผู้ใช้) — ส่วนต่างจากยอดรวมของหน้า
+    const rest=yms.map((ym,i)=>_dxCoTot(d.monthly.ty.company[ym],s.consi)-series.reduce((a,sr)=>a+sr.v[i],0));
+    if(rest.some(v=>v>0.5))series.push({k:'ไม่ระบุแผนก',c:DX_NONE_C,v:rest.map(v=>Math.max(v,0))});
+  }
   else series=DX_CHANNELS.map(([key,label])=>({k:label.replace(' (ไม่รวม Makro)',''),c:DX_CH_COLORS[key],v:yms.map(ym=>{const x=((d.monthly.ty.channel[ym]||{})[key])||{net:0,consi:0};return x.net+(s.consi?x.consi:0);})}));
   series=series.filter(sr=>sr.v.some(v=>Math.abs(v)>0.5));
   const tot=yms.map((_,i)=>series.reduce((a,sr)=>a+Math.max(sr.v[i],0),0));
-  const ly=lyYms.map(ym=>{const x=d.monthly.ly.company[ym]||{};return (x.TSS||0)+(x.TSSNV||0)+(x.TGM||0)+(s.consi?(x.CONSI||0):0);});
+  const ly=lyYms.map(ym=>_dxCoTot(d.monthly.ly.company[ym],s.consi));
   const has=yms.map(ym=>ym<=curYm);
+  return {r,yms,series,tot,ly,has,curYm,by};
+}
+// Export Excel ของกราฟยอดขายรายเดือน (2026-12-12, ผู้ใช้ขอ) — คอลัมน์ตามโหมดแยกสีที่เลือกอยู่ + รวม + ปีก่อน + %เทียบ
+async function dxExportMonthly(){
+  const d=window._dxData;if(!d)return toast('ยังโหลดข้อมูลไม่เสร็จ');
+  const m=_dxMonthlyData(d);if(!m)return toast('กำลังโหลดยอดตามแผนก ลองอีกครั้งในอีกสักครู่');
+  const s=_dxState(),yy=(m.r.y+543)%100,lyy=(m.r.y+542)%100;
+  const pct=(a,b)=>b?Math.round((a-b)/Math.abs(b)*1000)/10:'';
+  const rows=m.yms.map((ym,i)=>m.has[i]?[`${DX_MONTHS[i]} ${yy}${ym===m.curYm?' (ยังไม่ครบเดือน)':''}`,...m.series.map(sr=>Math.round(sr.v[i])),Math.round(m.tot[i]),Math.round(m.ly[i]),ym===m.curYm?'':pct(m.tot[i],m.ly[i])]:null).filter(Boolean);
+  const sumIx=(a,idx)=>idx.reduce((x,i)=>x+(a[i]||0),0),idx=m.yms.map((_,i)=>i).filter(i=>m.has[i]);
+  const T=sumIx(m.tot,idx),L=sumIx(m.ly,idx);
+  rows.push(['รวม',...m.series.map(sr=>Math.round(sumIx(sr.v,idx))),Math.round(T),Math.round(L),pct(T,L)]);
+  const byLbl=(_dxByOpts().find(([k])=>k===m.by)||[,''])[1];
+  const note=[`ยอดขายรายเดือน ปี ${m.r.y+543} แยกตาม${byLbl}${s.dept?' · แผนก '+s.dept:''}${s.co!=='all'?' · '+s.co.toUpperCase():''}${s.consi?' · รวมฝากขาย':' · ไม่รวมฝากขาย'}${s.noNv?' · ไม่รวม Non-VAT':''}${s.noBakery?' · ไม่รวมเบเกอรี่':''} · ยอดใบกำกับก่อน VAT (บาท)`];
+  await toXLSX([[`รายเดือน ${m.r.y+543}`,['เดือน',...m.series.map(sr=>sr.k),'รวม',`ปี ${lyy}`,'%เทียบปีก่อน'],[...rows,[],note]]],
+    `ยอดรายเดือน_${m.r.y+543}_${byLbl.replace(/[^\wก-๙]+/g,'')}${s.dept?'_'+s.dept.replace(/\s+/g,''):''}.xlsx`);
+}
+function _dxMonthly(d){
+  const s=_dxState(),r=_dxRange();
+  const yy=(r.y+543)%100,lyy=(r.y+542)%100;
+  const segBy=_dxByOpts().map(([k,l])=>`<button type="button" class="${_dxBy()===k?'on':''}" aria-pressed="${_dxBy()===k}" onclick="dxSet('by','${k}')">${l}</button>`).join('');
+  const head=`<div class="dx-ch"><div><div class="t">ยอดขายรายเดือน ปี ${r.y+543}</div><div class="s">แท่ง = ปี ${yy} · ขีดดำ = ปี ${lyy} · เดือนที่จางอยู่นอกช่วงที่เลือก${_dxBy()==='cat2'?' · สีตาม Category (Sales) ที่เซลส์ใส่ให้ลูกค้า':''}</div></div>
+      <div class="r"><span style="font-size:12px;color:var(--dx-mut)">แยกสีตาม</span><div class="dx-seg">${segBy}</div><button type="button" class="dx-btn" onclick="dxExportMonthly()" title="ดาวน์โหลดตัวเลขรายเดือนตามที่แสดงเป็นไฟล์ Excel">⬇ Excel</button></div></div>`;
+  const md=_dxMonthlyData(d);
+  if(!md)return `<div class="dx-card">${head}<div class="dx-empty" style="padding:40px;text-align:center;color:var(--dx-mut)">กำลังโหลดยอดตามแผนก…</div></div>`;
+  const {yms,series,tot,ly,has,curYm}=md;
   const tg=_dxTargets(yms),tgv=tg?tg.map(v=>Number(v)||0):[];
   // วาดตามความกว้างจริงของการ์ด (ไม่ย่อ/ขยายทั้งภาพ) — ตัวอักษรบนกราฟจึงคงที่ 12–13px ทุกขนาดจอ (ผู้ใช้ขอ 2026-10-03 ไม่เกิน 15)
   const W=Math.max(640,Math.round(window._dxW||1000)),H=300,L=52,R=8,T=30,B=30,ph=H-T-B;
@@ -7578,10 +7685,8 @@ function _dxMonthly(d){
   svg+='</svg>';
   const legend=series.map(sr=>`<span><i style="background:${sr.c}"></i>${esc(sr.k)} <b>${_dxAxis(sr.v.reduce((a,b)=>a+b,0))}</b></span>`).join('')+`<span><i style="background:#14233A;height:3px;width:16px;border-radius:2px"></i>ปี ${lyy}</span>`+(tg?`<span><i style="background:none;border-top:2px dashed #9A5200;border-radius:0;height:0;width:16px"></i>เป้า <b>${_dxAxis(tgv.reduce((a,b)=>a+b,0))}</b></span>`:'');
   const rows=yms.map((ym,i)=>has[i]?`<tr${i+1>=r.a&&i+1<=r.b?'':' class="mut"'}><td>${DX_MONTHS[i]} ${yy}${ym===curYm?' *':''}</td>${series.map(sr=>`<td class="dx-n">${_dxB(sr.v[i])}</td>`).join('')}<td class="dx-n"><b>${_dxB(tot[i])}</b></td><td class="dx-n mut">${_dxB(ly[i])}</td><td class="dx-n">${ym===curYm?'—':_dxPill(_dxPct(tot[i],ly[i]))}</td></tr>`:'').join('');
-  const segBy=[['co','บริษัท'],['ch','หมวดลูกค้า']].map(([k,l])=>`<button type="button" class="${s.by===k?'on':''}" aria-pressed="${s.by===k}" onclick="dxSet('by','${k}')">${l}</button>`).join('');
   return `<div class="dx-card">
-    <div class="dx-ch"><div><div class="t">ยอดขายรายเดือน ปี ${r.y+543}</div><div class="s">แท่ง = ปี ${yy} · ขีดดำ = ปี ${lyy} · เดือนที่จางอยู่นอกช่วงที่เลือก</div></div>
-      <div class="r"><span style="font-size:12px;color:var(--dx-mut)">แยกสีตาม</span><div class="dx-seg">${segBy}</div></div></div>
+    ${head}
     <div class="dx-lg">${legend}</div>
     <div class="dx-tw"><div style="min-width:640px">${svg}</div></div>
     <details class="dx-det"><summary>ดูตารางตัวเลข</summary>
@@ -7600,7 +7705,14 @@ function _dxDonut(rows,tot){
 }
 function _dxChannels(d){
   const s=_dxState(),r=_dxRange();
-  const rows=d.channels.map(c=>({key:c.key,n:c.label,c:DX_CH_COLORS[c.key],ty:c.ty_net+(s.consi?c.ty_consi:0),ly:c.ly_net+(s.consi?c.ly_consi:0)})).sort((a,b)=>b.ty-a.ty);
+  // มุม Sales (2026-12-12): ใช้ Category (Sales) ที่เซลส์ใส่เองแทนหมวดผู้บริหาร
+  const cat2=_dxView()==='sales'&&Array.isArray(d.cat2);
+  let rows;
+  if(cat2){
+    const named=d.cat2.filter(c=>c.key).map(c=>({n:c.key,ty:c.ty_net+(s.consi?c.ty_consi:0),ly:c.ly_net+(s.consi?c.ly_consi:0)})).sort((a,b)=>b.ty-a.ty).map((x,i)=>({...x,c:DX_PALETTE[i%DX_PALETTE.length]}));
+    const none=d.cat2.find(c=>!c.key);
+    rows=none?[...named,{n:'ยังไม่จัด',c:DX_NONE_C,ty:none.ty_net+(s.consi?none.ty_consi:0),ly:none.ly_net+(s.consi?none.ly_consi:0)}]:named;
+  }else rows=d.channels.map(c=>({key:c.key,n:c.label,c:DX_CH_COLORS[c.key],ty:c.ty_net+(s.consi?c.ty_consi:0),ly:c.ly_net+(s.consi?c.ly_consi:0)})).sort((a,b)=>b.ty-a.ty);
   const tot=rows.reduce((a,x)=>a+Math.max(x.ty,0),0)||1;
   const mx=Math.max(...rows.map(x=>Math.max(x.ty,x.ly)),1);
   const list=rows.map(x=>{const g=_dxPct(x.ty,x.ly),zero=x.ty<=0&&x.ly<=0;
@@ -7609,7 +7721,7 @@ function _dxChannels(d){
     return `<div class="dx-chr${zero?' zero':''}" data-dxtip="${esc(tip)}"><div class="nm"><i style="background:${x.c}"></i><span>${esc(x.n)}</span></div>
       <div class="dx-trk">${x.ty>0?`<div class="f" style="width:${x.ty/mx*100}%;background:${x.c}"></div>`:''}${x.ly>0?`<div class="ly" style="left:calc(${x.ly/mx*100}% - 1px)"></div>`:''}</div>
       <div class="dx-n v">${zero?'—':_dxMil(x.ty)}</div><div class="dx-n lyv">${zero?'—':_dxMil(x.ly)}</div><div class="dx-n p">${zero?'':(x.ty/tot*100).toFixed(1)+'%'}</div><div class="dx-n df ${df>0?'up':df<0?'dn':''}">${zero?'':dfTxt}</div><div class="dx-n">${zero?'':_dxPill(g)}</div></div>`;}).join('');
-  return `<div class="dx-card"><div class="dx-ch"><div><div class="t">ยอดขายตามหมวดลูกค้า</div><div class="s">ล้านบาท · แท่ง = ${_dxLabel(r)} · ขีดดำ = ${_dxLabel(r,-1)} · ตั้งหมวดได้ที่ จัดการกลุ่ม › กลุ่มลูกค้า</div></div></div>
+  return `<div class="dx-card"><div class="dx-ch"><div><div class="t">ยอดขายตาม${cat2?' Category (Sales)':'หมวดลูกค้า'}</div><div class="s">ล้านบาท · แท่ง = ${_dxLabel(r)} · ขีดดำ = ${_dxLabel(r,-1)} · ${cat2?'ใส่ Category ให้ลูกค้าได้ที่เมนู จัดกลุ่มลูกค้าของฉัน':'ตั้งหมวดได้ที่ จัดการกลุ่ม › กลุ่มลูกค้า'}</div></div></div>
     <div class="dx-grid2"><div class="dx-chl"><div class="dx-chr hd"><div>หมวด</div><div></div><div class="dx-n" title="${esc(_dxLabel(r))} (ล้านบาท)">ปี ${(r.y+543)%100}</div><div class="dx-n" title="${esc(_dxLabel(r,-1))} (ล้านบาท)">ปี ${(r.y+542)%100}</div><div class="dx-n p">สัดส่วน</div><div class="dx-n" title="ยอดปีนี้ − ปีก่อน (ล้านบาท)">ต่าง (ล.)</div><div class="dx-n">เทียบปีก่อน</div></div>${list}</div>
       <div class="dx-donut">${_dxDonut(rows,tot)}<div class="cap">สัดส่วนยอดขาย ${_dxLabel(r)}</div></div></div></div>`;
 }
@@ -8019,6 +8131,43 @@ async function dxExportTop(){
   ];
   await toXLSX(sheets,`Top20_ลูกค้า_${r.from}_${r.to}.xlsx`);
 }
+// ── การ์ดของมุม Sales (2026-12-12) ──
+// แถบเตือนลูกค้าที่ยังไม่ใส่ Category (Sales) — ยอดของลูกค้าเหล่านี้ไปรวมที่ "ยังไม่จัด" ในกราฟ/การ์ดหมวด
+function _dxUncatBanner(d){
+  const u=d.uncat;if(!u||!u.count)return '';
+  const canGo=window._allowedPageIds?.has('mycustgroups');
+  return `<div class="al alw" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px">
+    <span>มีลูกค้า <b>${fmt(u.count)} ราย</b> (ยอด ${_dxMil(u.ty)} ล้าน) ที่ยังไม่ได้ใส่ Category (Sales) — ยอดของลูกค้ากลุ่มนี้รวมอยู่ใน "ยังไม่จัด"</span>
+    ${canGo?`<button class="btn btn-sm btn-n" onclick="nav('mycustgroups')">ไปจัดกลุ่มลูกค้า</button>`:''}</div>`;
+}
+// ลูกค้ายอดตก: เครือที่ช่วงเดียวกันปีก่อนมียอด เรียงจากลดลงมากสุด (server ส่ง 15 อันดับ) แทน Top 20 ที่ซ้ำกับ Sales Overview
+function _dxDrops(d){
+  if(!Array.isArray(d.drops))return '';
+  const r=_dxRange();
+  const rows=d.drops.slice(0,10).map(x=>{const df=x.ty-x.ly;
+    return `<tr><td>${esc(x.name)}${_dxInvBtn(x.codes,x.name)}</td><td class="dx-n">${_dxB(x.ty)}</td><td class="dx-n mut">${_dxB(x.ly)}</td><td class="dx-n" style="color:#B3261E">−${_dxB(Math.abs(df))}</td><td class="dx-n">${x.ty>0.5?_dxPill(_dxPct(x.ty,x.ly)):'<span class="dx-pill dx-pill-dn">ยังไม่ซื้อ</span>'}</td></tr>`;}).join('');
+  const goSO=window._allowedPageIds?.has('mysales')?`<button type="button" class="dx-btn" onclick="nav('mysales')">ดูทั้งหมดใน Sales Overview →</button>`:'';
+  return `<div class="dx-card"><div class="dx-ch"><div><div class="t">ลูกค้ายอดตก</div><div class="s">${_dxLabel(r)} เทียบ ${_dxLabel(r,-1)} · เรียงจากยอดที่ลดลงมากสุด · ปีก่อนซื้อแต่ช่วงนี้ยังไม่ซื้อ <b>${fmt(d.not_ordered||0)}</b> จาก ${fmt(d.ly_buyers||0)} ราย</div></div><div class="r">${goSO}</div></div>
+    ${rows?`<div class="dx-tw"><table class="dx-t"><thead><tr><th>ลูกค้า / เครือ</th><th class="dx-n">ช่วงนี้</th><th class="dx-n">ปีก่อน</th><th class="dx-n">ลดลง (บาท)</th><th class="dx-n">เทียบ</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="dx-empty" style="padding:24px;text-align:center;color:var(--dx-mut)">ไม่มีลูกค้าที่ยอดลดลง</div>'}</div>`;
+}
+// ยอดตามแผนก (มุมผู้บริหาร) — ใช้ข้อมูลชุดเดียวกับโหมด "แผนก" ของกราฟรายเดือน · โหลดเมื่อกดเท่านั้น (เรียก API ทีละแผนก)
+function _dxDeptCard(d){
+  const depts=_dxDepts();if(depts.length<2||_dxState().dept)return '';
+  const r=_dxRange(),s=_dxState();
+  const want=window._dxDeptWant||_dxBy()==='dept';
+  const rows=want?_dxDeptData():null;
+  let body;
+  if(!want)body=`<div style="padding:14px 4px"><button type="button" class="dx-btn" onclick="window._dxDeptWant=true;dashExecRender()">แสดงยอดตามแผนก (${depts.length} แผนก)</button></div>`;
+  else if(!rows)body='<div class="dx-empty" style="padding:24px;text-align:center;color:var(--dx-mut)">กำลังโหลดยอดตามแผนก…</div>';
+  else{
+    const v=(k,p)=>k[p+'_net']+(s.consi?k[p+'_consi']:0);
+    const list=rows.map(x=>({n:x.dept,ty:v(x.d.kpi,'ty'),ly:v(x.d.kpi,'ly')})).sort((a,b)=>b.ty-a.ty);
+    const T=v(d.kpi,'ty'),L=v(d.kpi,'ly'),sT=list.reduce((a,x)=>a+x.ty,0),sL=list.reduce((a,x)=>a+x.ly,0);
+    if(T-sT>0.5||L-sL>0.5)list.push({n:'ไม่ระบุแผนก',ty:Math.max(T-sT,0),ly:Math.max(L-sL,0),mut:true});
+    body=`<div class="dx-tw"><table class="dx-t"><thead><tr><th>แผนก</th><th class="dx-n">${esc(_dxLabel(r))}</th><th class="dx-n">${esc(_dxLabel(r,-1))}</th><th class="dx-n">สัดส่วน</th><th class="dx-n">เทียบ</th><th></th></tr></thead><tbody>${list.map(x=>`<tr${x.mut?' class="mut"':''}><td>${esc(x.n)}</td><td class="dx-n"><b>${_dxB(x.ty)}</b></td><td class="dx-n mut">${_dxB(x.ly)}</td><td class="dx-n">${T?(x.ty/T*100).toFixed(1)+'%':''}</td><td class="dx-n">${_dxPill(_dxPct(x.ty,x.ly))}</td><td>${x.mut?'':`<button type="button" class="btn btn-xs" onclick="dxSet('dept',${esc(JSON.stringify(x.n))})">ดูแผนกนี้</button>`}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+  return `<div class="dx-card"><div class="dx-ch"><div><div class="t">ยอดตามแผนก</div><div class="s">แผนกตามผู้ใช้ที่ผูกรหัส Sales · ไม่ระบุแผนก = ใบที่ไม่มีรหัส Sales หรือรหัสที่ยังไม่ผูกผู้ใช้</div></div></div>${body}</div>`;
+}
 function dashExecRender(){
   const box=document.getElementById('dx-root');if(!box)return;
   _dxEnsureCss();
@@ -8030,7 +8179,10 @@ function dashExecRender(){
   }
   const d=window._dxData,r=_dxRange();
   let html=_dxHead();
-  if(d&&d.from===r.from&&d.to===r.to&&(d.co||'all')===(_dxState().co||'all')) html+=_dxKpis(d)+_dxMargin(d)+_dxMonthly(d)+_dxChannels(d)+_dxTop(d)+_dxTopProd(d);
+  // มุม Sales (2026-12-12): ไม่มีกำไร / Top 20 ลูกค้า-สินค้า (ซ้ำกับ Sales Overview) → ลูกค้ายอดตก + เตือนลูกค้าที่ยังไม่จัด Category
+  if(d&&d.from===r.from&&d.to===r.to&&(d.co||'all')===(_dxState().co||'all')) html+=_dxView()==='sales'
+    ?_dxUncatBanner(d)+_dxKpis(d)+_dxMonthly(d)+_dxChannels(d)+_dxDrops(d)
+    :_dxKpis(d)+_dxMargin(d)+_dxMonthly(d)+_dxDeptCard(d)+_dxChannels(d)+_dxTop(d)+_dxTopProd(d);
   else if(window._dxErr&&!window._dxLoading) html+=`<div class="al ald">โหลดข้อมูล Dashboard ไม่สำเร็จ: ${esc(window._dxErr)} <button class="btn btn-sm" onclick="dxSet('mode',_dxState().mode)">ลองใหม่</button></div>`;
   else html+=`<div class="dx-card dx-empty">กำลังโหลดยอดขาย ${_dxLabel(r)}…</div>`;
   box.innerHTML=html;
@@ -11561,12 +11713,21 @@ async function sdExport(){
   const QF=_sdFiltered(),QSLM=QF?QF.slm:'';
   if(_sdApi.loaded&&_sdApi.invoiceBased&&(_sd.at==='cust'||_sd.at==='prod')){toast('กำลังเตรียมข้อมูลปริมาณขาย…');await _sdPvReady(QSLM);}
   const QI=_sdApi.loaded&&_sdApi.invoiceBased?_sdQtyIdx(QSLM):null,QU=_sdQtyUnits(QI),QH=QU.map(u=>`ปริมาณ (${u||'ไม่ระบุหน่วย'})`);
-  const period=_sd.pt==='custom'?`${_sd.dateFrom}_${_sd.dateTo}`:(_sd.pt==='week'?'สัปดาห์'+_sd.cw+'_':'')+(_sd.pt==='year'?'ปี'+_sd.cy_y:SD_MTH[_sd.cm]+'_'+_sd.cy);
+  let period=_sd.pt==='custom'?`${_sd.dateFrom}_${_sd.dateTo}`:(_sd.pt==='week'?'สัปดาห์'+_sd.cw+'_':'')+(_sd.pt==='year'?'ปี'+_sd.cy_y:SD_MTH[_sd.cm]+'_'+_sd.cy);
+  // ยอดปีที่แล้วใน Excel (2026-12-12, ผู้ใช้ขอ) — เฉพาะตอนเปิด "เทียบปีที่แล้ว" (ผู้ใช้เลือก) · ใช้ชุดเดียวกับหน้าจอ (_sdYoYMaps)
+  // 3 คอลัมน์ต่อจากสัดส่วน% ทุกแท็บ · แถวที่หน้าจอไม่มียอดปีก่อน (สินค้าใต้สาขาลูกค้า) เว้นว่าง
+  const LY=!!(_sd.showYoY&&_sdApi.loaded);
+  if(LY&&_sdApi.yoyLoading){toast('กำลังโหลดยอดปีที่แล้ว…');for(let i=0;i<300&&_sdApi.yoyLoading;i++)await new Promise(r=>setTimeout(r,200));}
+  const yoyM=LY?_sdYoYMaps():null;
+  const LYH=LY?['ยอดปีก่อน','ส่วนต่าง','%เติบโต']:[];
+  const LYB=LY?['','','']:[];
+  const lyC=(cur,prev)=>{if(!LY)return[];const c=Number(cur)||0,p=Number(_sdV(prev||0))||0;return [Math.round(p),Math.round(c-p),p?Math.round((c/p-1)*1000)/10:(c>0?'ใหม่':'')];};
+  if(LY)period+='_vsLY';
   let cols,rows=[],sheet;
   if(_sd.at==='cust'){
     if(_sdApi.loaded){
       _sdEnsureBuilt('cust');
-      cols=['บริษัท / สาขา / กลุ่มสินค้า / สินค้า','รหัส','Category',QI?'ยอดขาย NET (บาท)':'ยอดขาย/จำนวน','สัดส่วน%',...QH];
+      cols=['บริษัท / สาขา / กลุ่มสินค้า / สินค้า','รหัส','Category',QI?'ยอดขาย NET (บาท)':'ยอดขาย/จำนวน','สัดส่วน%',...LYH,...QH];
       const F=_sdFiltered();
       const T2=(F?F.total:_sdApi.total)||1;
       const q=(_sd.q||'').toLowerCase().trim();
@@ -11582,17 +11743,19 @@ async function sdExport(){
       const pvByC=new Map();pvRows.forEach(r=>{if(!r.k||r.x||r.k==='(none)')return;(pvByC.get(r.c)||pvByC.set(r.c,[]).get(r.c)).push(r);});
       const qC=()=>null; // แถวบริษัท / สาขา ไม่แสดงปริมาณ — เหมือนหน้าจอ (2026-10-21)
       custs.forEach(c=>{
-        rows.push([c.n,c.c,c.category||c.ty||'',_sdV(c._tot),Math.round((c._tot||0)/T2*100),..._sdQtyRow(QU,qC((c.branches||[]).map(b=>b.c)))]);
+        // ปีก่อนของแถวบริษัท = กติกาเดียวกับหน้าจอ (กลุ่มที่จัดใหม่ → รวมรายสาขา)
+        const cLy=LY?(c._regrouped?(c.branches||[]).reduce((t,b)=>t+(yoyM.code[b.c]||0),0):(yoyM.cust[c.grp]||0)):0;
+        rows.push([c.n,c.c,c.category||c.ty||'',_sdV(c._tot),Math.round((c._tot||0)/T2*100),...lyC(_sdV(c._tot),cLy),..._sdQtyRow(QU,qC((c.branches||[]).map(b=>b.c)))]);
         (c.branches||[]).forEach(b=>{
-          rows.push(['  '+b.n,b.c,'',_sdV(b._tot),Math.round((b._tot||0)/(c._tot||1)*100),..._sdQtyRow(QU,qC([b.c]))]);
+          rows.push(['  '+b.n,b.c,'',_sdV(b._tot),Math.round((b._tot||0)/(c._tot||1)*100),...lyC(_sdV(b._tot),LY?yoyM.code[b.c]:0),..._sdQtyRow(QU,qC([b.c]))]);
           if(QI){
             const grp=new Map();
             (pvByC.get(b.c)||[]).forEach(r=>{const gn=expressGroupLabel(r.g)||'อื่นๆ';const g=grp.get(gn)||grp.set(gn,{a:0,qu:{},it:new Map()}).get(gn);
               const u=String(r.u||'').trim(),q=Number(r.q)||0,a=Number(r.a)||0;g.a+=a;if(q)g.qu[u]=(g.qu[u]||0)+q;
               const it=g.it.get(r.k)||g.it.set(r.k,{n:r.n||r.k,a:0,qu:{}}).get(r.k);it.a+=a;if(q)it.qu[u]=(it.qu[u]||0)+q;});
             [...grp.entries()].sort((x,y)=>y[1].a-x[1].a).forEach(([gn,g])=>{
-              rows.push(['    '+gn,'','',Math.round(g.a),Math.round(g.a/(b._tot||1)*100),..._sdQtyRow(QU,g.qu)]);
-              [...g.it.entries()].sort((x,y)=>y[1].a-x[1].a).forEach(([k,it])=>rows.push(['      '+k+' — '+it.n,'','',Math.round(it.a),Math.round(it.a/(g.a||1)*100),..._sdQtyRow(QU,it.qu)]));
+              rows.push(['    '+gn,'','',Math.round(g.a),Math.round(g.a/(b._tot||1)*100),...LYB,..._sdQtyRow(QU,g.qu)]);
+              [...g.it.entries()].sort((x,y)=>y[1].a-x[1].a).forEach(([k,it])=>rows.push(['      '+k+' — '+it.n,'','',Math.round(it.a),Math.round(it.a/(g.a||1)*100),...LYB,..._sdQtyRow(QU,it.qu)]));
             });
           }
           (b.g||[]).forEach(g=>{
@@ -11626,7 +11789,7 @@ async function sdExport(){
     const q=(_sd.q||'').toLowerCase().trim();
     if(_sdApi.loaded){
       _sdEnsureBuilt('prod');
-      cols=['กลุ่มสินค้า / สินค้า','ยอดขาย/จำนวน','สัดส่วน%',...QH,'ลูกค้าที่ซื้อ'];
+      cols=['กลุ่มสินค้า / สินค้า','ยอดขาย/จำนวน','สัดส่วน%',...LYH,...QH,'ลูกค้าที่ซื้อ'];
       const F=_sdFiltered();
       const T2=(F?F.total:_sdApi.total)||1;
       let prods=[...((F?F.prods:_sdApi.prods)||[])];
@@ -11634,7 +11797,7 @@ async function sdExport(){
       if(_sd.sort.col==='val') prods=_sdByValue(prods);
       else if(_sd.sort.col==='vs') prods.sort((a,b)=>_sd.sort.dir*(b.vs-a.vs));
       const qK=k=>QI?QI.byK.get(k):null;
-      prods.forEach(p=>{rows.push([p.n,_sdV(p._tot),Math.round((p._tot||0)/T2*100),..._sdQtyRow(QU,QI?_sdQtySum((p.it||[]).map(it=>qK(it.c))):null),'']);(p.it||[]).forEach(it=>rows.push(['  '+it.c+' — '+it.n,_sdV(it._tot),Math.round((it._tot||0)/(p._tot||1)*100),..._sdQtyRow(QU,qK(it.c)),(it.custs||[]).flatMap(t=>(t.cs||[]).map(c=>c.n)).join(', ')]));});
+      prods.forEach(p=>{rows.push([p.n,_sdV(p._tot),Math.round((p._tot||0)/T2*100),...lyC(_sdV(p._tot),LY?yoyM.grp[p.n]:0),..._sdQtyRow(QU,QI?_sdQtySum((p.it||[]).map(it=>qK(it.c))):null),'']);(p.it||[]).forEach(it=>rows.push(['  '+it.c+' — '+it.n,_sdV(it._tot),Math.round((it._tot||0)/(p._tot||1)*100),...lyC(_sdV(it._tot),LY?yoyM.prod[it.c]:0),..._sdQtyRow(QU,qK(it.c)),(it.custs||[]).flatMap(t=>(t.cs||[]).map(c=>c.n)).join(', ')]));});
       return toXLSX([['รายสินค้า', cols, rows]], `Sales_${period}_รายสินค้า.xlsx`);
     }
     const base=q?SD_PRODS.filter(p=>p.n.toLowerCase().includes(q)||p.it.some(i=>i.n.toLowerCase().includes(q))):SD_PRODS;
@@ -11654,14 +11817,14 @@ async function sdExport(){
     const sf=_sd.slmF||'';
     if(_sdApi.loaded){
       _sdEnsureBuilt('slm');
-      cols=['เซลส์','รหัส','ยอดขาย/จำนวน','ลูกค้า'];
+      cols=['เซลส์','รหัส','ยอดขาย/จำนวน',...LYH,'ลูกค้า'];
       const F=_sdFiltered();
       let slms=[...((F?F.slms:_sdApi.slms)||[])];
       if(q) slms = slms.filter(s=>_sdLc(s.name).includes(q)||_sdLc(s.code).includes(q));
       if(sf&&!F) slms = slms.filter(s=>slmKeySet(s.code).has(sf)||s.code===sf);
       if(_sd.sort.col==='val') slms=_sdByValue(slms);
       else if(_sd.sort.col==='vs') slms.sort((a,b)=>_sd.sort.dir*(b.vs-a.vs));
-      slms.forEach(s=>rows.push([s.name,s.code,_sdV(s._tot),(s.custs||[]).length]));
+      slms.forEach(s=>rows.push([s.name,s.code,_sdV(s._tot),...lyC(_sdV(s._tot),LY?yoyM.slm[s.code]:0),(s.custs||[]).length]));
       return toXLSX([['รายเซลส์', cols, rows]], `Sales_${period}_รายเซลส์.xlsx`);
     }
     const filtered=SD_SALES.filter(s=>(!q||(s.n.toLowerCase().includes(q)||s.c.toLowerCase().includes(q)))&&(!sf||s.c===sf));
@@ -14945,6 +15108,11 @@ function pgGroupAdmin(){
   <div id="grp-body"></div>`;
   if(_grpTab==='prod')renderProdGroups();else if(_grpTab==='cust')renderCustGroups();else if(_grpTab==='bom')renderBomAdmin();else if(_grpTab==='target')renderSalesTargets();else if(_grpTab==='team')renderSalesTeams();else renderSalesMaster();
 }
+// เมนู "จัดกลุ่มลูกค้าของฉัน" (2026-12-12) — ตารางเดียวกับ จัดการกลุ่ม > กลุ่มลูกค้า ในโหมด sales (renderCustGroups)
+function pgMyCustGroups(){
+  document.getElementById('ct').innerHTML='<div id="grp-body"></div>';
+  renderCustGroups('sales');
+}
 let _pgItemTab='items';
 function renderProdGroups(){
   ensureGroupProductsLoaded();
@@ -14962,17 +15130,42 @@ function renderProdGroups(){
     <button class="btn btn-sm btn-n" onclick="document.getElementById('pg-file').click()">📁 Import Excel</button>
     <button class="btn btn-sm btn-g" onclick="expGroupTemplate('prod')">Template</button>
     <button class="btn btn-sm btn-g" onclick="expProductGroups()">Export</button>
-    <input id="pg-q" type="text" value="${esc(q)}" placeholder="ค้นหา รหัส/ชื่อ..." style="width:150px;padding:5px 10px;border:1px solid var(--BD);border-radius:7px;font-size:12.5px;font-family:var(--font)" oninput="renderProdGroups()">
-    <select id="pg-gf" style="padding:5px 9px;border:1px solid var(--BD);border-radius:6px;font-size:12.5px;font-family:var(--font)" onchange="renderProdGroups()">
+    <input id="pg-q" type="text" value="${esc(q)}" placeholder="ค้นหา รหัส/ชื่อ..." style="width:150px;padding:5px 10px;border:1px solid var(--BD);border-radius:7px;font-size:12.5px;font-family:var(--font)" oninput="_pgPage=0;_pgSearchDebounced()">
+    <select id="pg-gf" style="padding:5px 9px;border:1px solid var(--BD);border-radius:6px;font-size:12.5px;font-family:var(--font)" onchange="_pgPage=0;_pgRenderContent()">
       <option value="">ทุกกลุ่ม</option>
       ${groupNames.map(g=>`<option value="${esc(g)}" ${gf===g?'selected':''}>${esc(g)}</option>`).join('')}
     </select>
   </div>
   <div class="tabs" style="margin-bottom:10px">
-    <div class="tab ${_pgItemTab==='items'?'act':''}" onclick="_pgItemTab='items';renderProdGroups()">📋 รายการสินค้าทั้งหมด</div>
+    <div class="tab ${_pgItemTab==='items'?'act':''}" onclick="_pgItemTab='items';_pgPage=0;renderProdGroups()">📋 รายการสินค้าทั้งหมด</div>
     <div class="tab ${_pgItemTab==='groups'?'act':''}" onclick="_pgItemTab='groups';renderProdGroups()">🏷️ จัดการกลุ่ม</div>
   </div>
   <div id="pg-content"></div>`;
+  _pgRenderContent();
+}
+// หน้าจัดกลุ่ม > กลุ่มสินค้า (2026-12-12): ค้นหา/กรอง/บันทึก re-render เฉพาะเนื้อหา (ไม่สร้างหัวใหม่ ช่องค้นหาไม่หลุด focus)
+// และแบ่งหน้าละ 100 แถว — เดิมสร้าง <select> ทุกกลุ่ม × 5,000+ SKU ในครั้งเดียว ทุกครั้งที่พิมพ์
+let _pgPage=0,_pgSearchT=null;
+const PG_PER=100;
+function _pgSearchDebounced(){clearTimeout(_pgSearchT);_pgSearchT=setTimeout(_pgRenderContent,250);}
+function _pgGo(p){_pgPage=p;_pgRenderContent();document.getElementById('pg-content')?.scrollIntoView({block:'start'});}
+function _pager(total,page,per,fn){
+  const pages=Math.max(1,Math.ceil(total/per));
+  if(pages<=1)return '';
+  const from=page*per+1,to=Math.min(total,(page+1)*per);
+  const nums=[...new Set([0,page-2,page-1,page,page+1,page+2,pages-1])].filter(p=>p>=0&&p<pages).sort((a,b)=>a-b);
+  let prev=-1;const btns=nums.map(p=>{const gap=p-prev>1?'<span style="padding:0 4px;color:var(--TX3)">…</span>':'';prev=p;
+    return gap+`<button class="btn btn-xs ${p===page?'btn-n':''}" ${p===page?'aria-current="page"':''} onclick="${fn}(${p})">${p+1}</button>`;}).join('');
+  return `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 4px 2px;font-size:12px;color:var(--TX3)">
+    <span>แสดง ${from.toLocaleString()}–${to.toLocaleString()} จาก ${total.toLocaleString()}</span>
+    <div style="display:flex;gap:4px;align-items:center"><button class="btn btn-xs" aria-label="หน้าก่อน" ${page<=0?'disabled':''} onclick="${fn}(${page-1})">‹</button>${btns}<button class="btn btn-xs" aria-label="หน้าถัดไป" ${page>=pages-1?'disabled':''} onclick="${fn}(${page+1})">›</button></div></div>`;
+}
+function _pgRenderContent(){
+  if(!document.getElementById('pg-content'))return;
+  const groups=productGroups(),skus=getSkusMerged();
+  const groupNames=Object.keys(groups).sort((a,b)=>a.localeCompare(b,'th'));
+  const skuGrpMap={};
+  Object.entries(groups).forEach(([g,items])=>(items||[]).forEach(c=>skuGrpMap[c]=g));
   const q2=(document.getElementById('pg-q')?.value||'').toLowerCase();
   const gf2=document.getElementById('pg-gf')?.value||'';
   if(_pgItemTab==='items'){
@@ -14981,12 +15174,15 @@ function renderProdGroups(){
       if(q2&&!s.code.toLowerCase().includes(q2)&&!(s.name||'').toLowerCase().includes(q2))return false;
       return true;
     });
+    const pages=Math.max(1,Math.ceil(rows.length/PG_PER));if(_pgPage>=pages)_pgPage=pages-1;
+    const pageRows=rows.slice(_pgPage*PG_PER,(_pgPage+1)*PG_PER);
+    const grpOpts=groupNames.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join('');
     document.getElementById('pg-content').innerHTML=`
     <div class="card">
       <div class="ch"><div class="ct2">รายการสินค้าทั้งหมด</div><div style="font-size:11px;color:var(--TX3)">${rows.length} รายการ</div></div>
       <div class="tw tw-scroll"><table>
         <thead><tr><th>รหัสสินค้า</th><th>ชื่อสินค้า</th><th>โรง</th><th style="min-width:240px">กลุ่มสินค้า</th><th>Action</th></tr></thead>
-        <tbody>${rows.map(s=>{
+        <tbody>${pageRows.map(s=>{
           const grp=skuGrpMap[s.code]||'';
           return `<tr>
             <td class="mono">${esc(s.code)}</td>
@@ -14994,15 +15190,17 @@ function renderProdGroups(){
             <td style="color:var(--TX3);font-size:12px">${esc(s.plant||'')}</td>
             <td><select onchange="saveSkuGroupMapping('${esc(s.code)}',this.value)" style="width:100%;padding:5px;border:1px solid var(--BD);border-radius:6px;font-size:12.5px;font-family:var(--font)">
               <option value="">— ไม่มีกลุ่ม —</option>
-              ${groupNames.map(g=>`<option value="${esc(g)}" ${grp===g?'selected':''}>${esc(g)}</option>`).join('')}
+              ${grp?grpOpts.replace(`<option value="${esc(grp)}">`,`<option value="${esc(grp)}" selected>`):grpOpts}
             </select></td>
             <td>${grp?`<button class="btn btn-xs btn-r" onclick="saveSkuGroupMapping('${esc(s.code)}','')">ลบออก</button>`:''}</td>
           </tr>`;
         }).join('')}</tbody>
       </table></div>
+      ${_pager(rows.length,_pgPage,PG_PER,'_pgGo')}
     </div>`;
   } else {
-    const memberships=groupNames.flatMap(g=>(groups[g]||[]).map(code=>({group:g,code,sku:skus.find(s=>s.code===code)||skuI(code)})))
+    const skuByCode=new Map(skus.map(s=>[s.code,s]));
+    const memberships=groupNames.flatMap(g=>(groups[g]||[]).map(code=>({group:g,code,sku:skuByCode.get(code)||skuI(code)})))
       .filter(r=>!q2 || r.group.toLowerCase().includes(q2) || r.code.toLowerCase().includes(q2) || (r.sku.name||'').toLowerCase().includes(q2));
     document.getElementById('pg-content').innerHTML=`
     <div class="card"><div class="ch"><div class="ct2">จัดการกลุ่มสินค้า</div><div style="font-size:11px;color:var(--TX3)">แก้ชื่อกลุ่ม ลบกลุ่ม เพิ่ม SKU และลบรายการสินค้าในกลุ่มได้</div></div>
@@ -15050,7 +15248,7 @@ function saveSkuGroupMapping(code,newGrp){
   saveProductGroupExclusions(ex);
   saveProductGroups(groups);audit('EDIT_SKU_GROUP',code,{grp:newGrp});
   toast(newGrp?`กำหนด ${code} → กลุ่ม ${newGrp}`:`นำ ${code} ออกจากกลุ่มแล้ว`);
-  renderProdGroups();
+  _pgRenderContent();
 }
 function removeSkuFromGroup(group,code){
   const groups=DB.get('product_groups')||{};
@@ -15296,65 +15494,66 @@ async function allCustomerRowsComplete(){
   }
   return allCustomerRows(codes instanceof Set?codes:null);
 }
-async function renderCustGroups(){
-  if(SB?.getCustomerProfiles){
-    try{await SB.getCustomerProfiles();}catch(e){console.warn('getCustomerProfiles:',e.message||e);}
-  }
-  const profs=customerProfiles();
-  const isLoaded=_cgExtraCodes instanceof Set;
-  _renderCustGroupsTable(allCustomerRows(isLoaded?_cgExtraCodes:null),profs,!isLoaded);
-  if(!isLoaded){
-    const codes=await ensureExtraCustCodes();
-    if(codes?.size>0) _renderCustGroupsTable(allCustomerRows(codes),profs,false);
-  }
+// ── จัดกลุ่ม > กลุ่มลูกค้า (เขียนใหม่ 2026-12-12) ──
+// เดิม: รอ SB.getCustomerProfiles() ก่อนแล้วค่อยรอรหัสจาก Sales History (VIEW 4.5 วิ) → render ตาราง 2 รอบ ทุกแถว
+// (~6,000) มีช่องกรอก 11 ช่อง + <select> ที่ copy ตัวเลือกทั้งหมดทุกแถว · กรองด้วยการซ่อน <tr>
+// ใหม่: โหลดสองอย่างพร้อมกัน render ครั้งเดียว · เก็บแถวเป็นข้อมูล (_cg.rows) กรองบนข้อมูลแล้ว render เฉพาะหน้าละ 100 แถว
+// โหมด 'sales' = เมนู "จัดกลุ่มลูกค้าของฉัน" (pgMyCustGroups) แก้ได้แค่ Corporate / Category (Sales) / กลุ่ม (Sales)
+//   ผ่าน POST /api/customer_profiles/sales_fields (server ตรวจ scope ลูกค้าเอง)
+let _cg={mode:'admin',rows:[],byCode:new Map(),list:[],page:0};
+const CG_PER=100;
+let _cgSearchT=null;
+async function renderCustGroups(mode){
+  _cg.mode=mode==='sales'?'sales':'admin';
+  const body=document.getElementById('grp-body');
+  if(body&&!body.innerHTML.trim()) body.innerHTML='<div class="card" style="padding:28px;text-align:center;color:var(--TX3)">⏳ กำลังโหลดรายชื่อลูกค้า…</div>';
+  const [,codes]=await Promise.all([
+    SB?.getCustomerProfiles?SB.getCustomerProfiles().catch(e=>console.warn('getCustomerProfiles:',e.message||e)):null,
+    ensureExtraCustCodes().catch(()=>new Set())
+  ]);
+  if(!document.getElementById('grp-body'))return; // ออกจากหน้าไปแล้ว
+  _renderCustGroupsTable(allCustomerRows(codes instanceof Set?codes:null),customerProfiles(),false);
 }
-function _cgFilter(){
-  const q=(document.getElementById('cg-q')?.value||'').toLowerCase().trim();
-  const corpF=document.getElementById('cg-corp')?.value||'';
-  const catF=document.getElementById('cg-cat')?.value||'';
-  const slmF=document.getElementById('cg-slm')?.value||'';
-  const statF=document.getElementById('cg-stat')?.value||'';
-  const bizF=document.getElementById('cg-biz')?.value||'';
-  const scatF=document.getElementById('cg-scat')?.value||'';
-  const sgrpF=document.getElementById('cg-sgrp')?.value||'';
-  const rows=[...document.querySelectorAll('#cg-tbody tr')];
-  rows.forEach(tr=>{
-    const d=tr.dataset;
-    const code=d['0']||'', name=d['1']||'', corp=d['2']||'', cat=d['3']||'', slm=d['4']||'', stat=d['5']||'', biz=d['6']||'';
-    let show=true;
-    if(q&&!`${code} ${name}`.toLowerCase().includes(q))show=false;
-    if(corpF&&corp!==corpF)show=false;
-    if(catF&&cat!==catF)show=false;
-    if(slmF&&slm!==slmF)show=false;
-    if(statF&&stat!==statF)show=false;
-    if(bizF&&biz!==bizF)show=false;
-    // Category / กลุ่ม ฝั่ง Sales (2026-10-12) — data-7 / data-8 · '__none' = ยังไม่มี · '__has' = มีกลุ่ม
-    const scat=d['7']||'', sgrp=d['8']||'';
-    if(scatF&&(scatF==='__none'?scat:scat!==scatF))show=false;
-    if(sgrpF&&(sgrpF==='__none'?sgrp:sgrpF==='__has'?!sgrp:sgrp!==sgrpF))show=false;
-    tr.style.display=show?'':'none';
-  });
-  const vis=rows.filter(r=>r.style.display!=='none').length;
-  const el=document.getElementById('cg-count');if(el)el.textContent=vis+' ลูกค้า';
+function _cgReload(){_cgExtraCodes=null;_cgExtraCodesPromise=null;renderCustGroups(_cg.mode);}
+function _cgMeta(c,profs){
+  const p=profs[c.c]||{};
+  // p.code มีเฉพาะลูกค้าที่มีแถวใน customer_profiles จริง — c.corp ของลูกค้าที่ยังไม่มีเป็นค่าสำรอง ไม่ถือว่ายืนยันแล้ว
+  const hasProfile=!!p.code;
+  const isConfirmed=hasProfile&&(p.corp_confirmed===undefined||p.corp_confirmed===null||p.corp_confirmed===1||p.corp_confirmed===true);
+  return {c:c.c,n:c.n||'',corp:c.corp||'',branch:c.branch||'',category:c.category||'',slm:c.slm||'',gpPct:c.gpPct,
+    stat:isConfirmed?'confirmed':(hasProfile?'review':'none'),conf:p.corp_confidence,
+    biz:p.business_type||'',bizSrc:p.business_type_source||'',exec:p.exec_channel||'',execSrc:p.exec_channel_source||'',
+    scat:String(p.sales_category||'').trim(),sgrp:String(p.sales_group||'').trim(),sgrpBy:p.sales_group_by||'',edBy:p.edited_by||''};
+}
+function _cgSel(id,opts,prev,extra=''){
+  return `<select id="${id}" onchange="_cgFilter()" style="padding:5px 8px;border:1px solid var(--BD);border-radius:6px;font-size:12.5px;font-family:var(--font);${extra}">${opts.map(([v,l])=>`<option value="${esc(v)}"${prev===v?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
 }
 function _renderCustGroupsTable(rows,profs,loading){
-  const corps=[...new Set(rows.map(c=>c.corp||'อื่นๆ'))].sort((a,b)=>a.localeCompare(b,'th'));
-  // เพิ่ม 3 ค่าแนะนำเริ่มต้น (ตู้สด/ฝากขาย/ขายขาด) เข้า datalist เสมอ แม้ยังไม่มีลูกค้ารายไหนกรอกไว้เลย —
-  // ใช้กับตัวเลือก "ประเภทลูกค้า" ของหน้าสร้างใบโปรใหม่ (bucket ตาม customer_profiles.category)
-  const cats=[...new Set([...rows.map(c=>c.category||'ไม่ระบุ'),'ตู้สด','ฝากขาย','ขายขาด'])].sort((a,b)=>a.localeCompare(b,'th'));
+  const sales=_cg.mode==='sales';
+  const val=id=>document.getElementById(id)?.value||'';
+  const prev={q:val('cg-q'),corp:val('cg-corp'),cat:val('cg-cat'),slm:val('cg-slm'),stat:val('cg-stat'),biz:val('cg-biz'),scat:val('cg-scat'),sgrp:val('cg-sgrp'),
+    todo:document.getElementById('cg-todo')?document.getElementById('cg-todo').checked:sales};
+  _cg.rows=rows.map(c=>_cgMeta(c,profs));
+  _cg.byCode=new Map(_cg.rows.map(r=>[r.c,r]));
+  const uniq=a=>[...new Set(a.filter(Boolean))].sort((x,y)=>x.localeCompare(y,'th'));
+  const corps=uniq(_cg.rows.map(r=>r.corp||'อื่นๆ'));
+  // 3 ค่าแนะนำเริ่มต้น (ตู้สด/ฝากขาย/ขายขาด) อยู่ใน datalist เสมอ — ใบโปรใหม่ใช้แบ่ง "ประเภทลูกค้า"
+  const cats=uniq([..._cg.rows.map(r=>r.category||'ไม่ระบุ'),'ตู้สด','ฝากขาย','ขายขาด']);
   const slms=salesMaster().filter(s=>s.active!==false);
-  const prevQ=document.getElementById('cg-q')?.value||'';
-  const prevCorp=document.getElementById('cg-corp')?.value||'';
-  const prevCat=document.getElementById('cg-cat')?.value||'';
-  const prevSlm=document.getElementById('cg-slm')?.value||'';
-  const prevStat=document.getElementById('cg-stat')?.value||'';
-  const prevBiz=document.getElementById('cg-biz')?.value||'';
-  const prevScat=document.getElementById('cg-scat')?.value||'';
-  const prevSgrp=document.getElementById('cg-sgrp')?.value||'';
-  // กลุ่มลูกค้าฝั่ง Sales (2026-10-12) — แยกจาก Corporate/Category/หมวดผู้บริหาร
-  const scats=[...new Set(Object.values(profs).map(p=>String(p.sales_category||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'th'));
-  const sgrps=[...new Set(Object.values(profs).map(p=>String(p.sales_group||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'th'));
-  document.getElementById('grp-body').innerHTML=`
+  // ตัวเลือก Category/กลุ่ม (Sales) มาจากทุกโปรไฟล์ที่เห็น ให้เซลส์ใช้ชื่อเดียวกับที่คนอื่นตั้งไว้
+  const scats=uniq(Object.values(profs).map(p=>String(p.sales_category||'').trim()));
+  const sgrps=uniq(Object.values(profs).map(p=>String(p.sales_group||'').trim()));
+  const L=t=>`<label style="font-size:12px;font-weight:600;color:var(--TX2)">${t}</label>`;
+  const all=[['','ทั้งหมด']];
+  const search=`<input id="cg-q" type="search" value="${esc(prev.q)}" placeholder="ค้นหารหัส / ชื่อลูกค้า..." aria-label="ค้นหาลูกค้า" style="width:220px" oninput="clearTimeout(_cgSearchT);_cgSearchT=setTimeout(_cgFilter,250)">`;
+  const toolbar=sales?`
+  <div class="al ali" style="margin-bottom:10px">ใส่ Corporate group, Category (Sales) และกลุ่ม (Sales) ให้ลูกค้าที่คุณดูแล · Dashboard ของทีมขายแยกหมวดตาม Category (Sales) ที่ใส่ไว้ที่นี่ · บันทึกทันทีเมื่อออกจากช่อง</div>
+  <div class="frow" style="margin-bottom:8px;flex-wrap:wrap;gap:8px">
+    ${search}
+    ${L('Category (Sales):')}${_cgSel('cg-scat',[...all,['__none','— ยังไม่ระบุ —'],...scats.map(g=>[g,g])],prev.scat,'background:var(--LY)')}
+    <label style="font-size:12.5px;display:flex;gap:6px;align-items:center;background:var(--LY);padding:5px 10px;border-radius:6px"><input type="checkbox" id="cg-todo" ${prev.todo?'checked':''} onchange="_cgFilter()"> เฉพาะที่ยังไม่ใส่ Category (Sales)</label>
+    <button class="btn btn-sm" onclick="_cgReload()">🔄 Reload</button>
+  </div>`:`
   <div class="frow" style="flex-wrap:wrap;gap:8px">
     <input type="file" id="cg-file" accept=".xlsx,.xls,.csv" style="display:none" onchange="importCustomerGroupsFile()">
     <button class="btn btn-sm btn-n" onclick="document.getElementById('cg-file').click()">📁 Import Excel</button>
@@ -15363,93 +15562,134 @@ function _renderCustGroupsTable(rows,profs,loading){
     <button class="btn btn-sm btn-t" onclick="runAiCorporateGrouping()">🤖 ให้ AI ช่วยจัดกลุ่ม</button>
     <button class="btn btn-sm btn-g" onclick="autofillExecChannels()" title="เดาหมวดผู้บริหารจาก Category/Corporate ให้ลูกค้าที่ยังไม่ได้ตั้งเอง (ไม่ทับค่าที่ตั้งเองแล้ว)">🏷️ เดาหมวดผู้บริหาร</button>
     <button class="btn btn-sm btn-g" onclick="autofillBusinessTypes()" title="เดาประเภทธุรกิจ (ร้านอาหาร / Modern Trade / โรงแรม …) จากชื่อ/Category/Corporate ให้ลูกค้าที่ยังไม่ได้ตั้งเอง (ไม่ทับค่าที่ตั้งเองแล้ว)">🍽️ เดาประเภทธุรกิจ</button>
-    <button class="btn btn-sm" onclick="_cgExtraCodes=null;_cgExtraCodesPromise=null;renderCustGroups()">🔄 Reload</button>
+    <button class="btn btn-sm" onclick="_cgReload()">🔄 Reload</button>
     <span style="font-size:12px;color:var(--TX3)">แก้ไขช่อง Corporate group / สาขา / Category / ประเภทธุรกิจ / Category·กลุ่ม (Sales) แล้วระบบจะบันทึกทันที</span>
   </div>
-  <div class="frow" style="margin-bottom:8px">
-    <input id="cg-q" type="text" value="${esc(prevQ)}" placeholder="ค้นหารหัส / ชื่อลูกค้า..." style="width:220px" oninput="_cgFilter()">
-    <label style="font-size:12px;font-weight:600;color:var(--TX2)">Corporate:</label>
-    <select id="cg-corp" onchange="_cgFilter()" style="padding:5px 8px;border:1px solid var(--BD);border-radius:6px;font-size:12.5px;font-family:var(--font)">
-      <option value="">ทั้งหมด</option>${corps.map(g=>`<option value="${esc(g)}" ${prevCorp===g?'selected':''}>${esc(g)}</option>`).join('')}
-    </select>
-    <label style="font-size:12px;font-weight:600;color:var(--TX2)">Category:</label>
-    <select id="cg-cat" onchange="_cgFilter()" style="padding:5px 8px;border:1px solid var(--BD);border-radius:6px;font-size:12.5px;font-family:var(--font)">
-      <option value="">ทั้งหมด</option>${cats.map(g=>`<option value="${esc(g)}" ${prevCat===g?'selected':''}>${esc(g)}</option>`).join('')}
-    </select>
-    <label style="font-size:12px;font-weight:600;color:var(--TX2)">ประเภทธุรกิจ:</label>
-    <select id="cg-biz" onchange="_cgFilter()" style="padding:5px 8px;border:1px solid var(--BD);border-radius:6px;font-size:12.5px;font-family:var(--font)">
-      <option value="">ทั้งหมด</option><option value="none" ${prevBiz==='none'?'selected':''}>— ยังไม่ระบุ —</option>${BIZ_TYPES.map(([k,l])=>`<option value="${k}" ${prevBiz===k?'selected':''}>${esc(l)}</option>`).join('')}
-    </select>
-    <label style="font-size:12px;font-weight:600;color:var(--TX2)">Category (Sales):</label>
-    <select id="cg-scat" onchange="_cgFilter()" style="padding:5px 8px;border:1px solid var(--BD);border-radius:6px;font-size:12.5px;font-family:var(--font);background:var(--LY)">
-      <option value="">ทั้งหมด</option><option value="__none" ${prevScat==='__none'?'selected':''}>— ยังไม่ระบุ —</option>${scats.map(g=>`<option value="${esc(g)}" ${prevScat===g?'selected':''}>${esc(g)}</option>`).join('')}
-    </select>
-    <label style="font-size:12px;font-weight:600;color:var(--TX2)">กลุ่ม (Sales):</label>
-    <select id="cg-sgrp" onchange="_cgFilter()" style="padding:5px 8px;border:1px solid var(--BD);border-radius:6px;font-size:12.5px;font-family:var(--font);background:var(--LY);max-width:220px">
-      <option value="">ทั้งหมด</option><option value="__has" ${prevSgrp==='__has'?'selected':''}>มีกลุ่ม</option><option value="__none" ${prevSgrp==='__none'?'selected':''}>ไม่มีกลุ่ม</option>${sgrps.map(g=>`<option value="${esc(g)}" ${prevSgrp===g?'selected':''}>${esc(g)}</option>`).join('')}
-    </select>
-    <label style="font-size:12px;font-weight:600;color:var(--TX2)">Sales:</label>
-    <select id="cg-slm" onchange="_cgFilter()" style="padding:5px 8px;border:1px solid var(--BD);border-radius:6px;font-size:12.5px;font-family:var(--font)">
-      <option value="">ทั้งหมด</option>${slms.map(s=>`<option value="${esc(s.code)}" ${prevSlm===s.code?'selected':''}>${esc(s.code+(s.name?' - '+s.name:''))}</option>`).join('')}
-    </select>
-    <label style="font-size:12px;font-weight:600;color:var(--TX2)">สถานะ:</label>
-    <select id="cg-stat" onchange="_cgFilter()" style="padding:5px 8px;border:1px solid var(--BD);border-radius:6px;font-size:12.5px;font-family:var(--font)">
-      <option value="">ทั้งหมด</option>
-      <option value="none" ${prevStat==='none'?'selected':''}>ยังไม่ระบุ</option>
-      <option value="review" ${prevStat==='review'?'selected':''}>🤖 รอตรวจสอบ</option>
-      <option value="confirmed" ${prevStat==='confirmed'?'selected':''}>✓ ยืนยันแล้ว</option>
-    </select>
-  </div>
+  <div class="frow" style="margin-bottom:8px;flex-wrap:wrap;gap:8px">
+    ${search}
+    ${L('Corporate:')}${_cgSel('cg-corp',[...all,...corps.map(g=>[g,g])],prev.corp)}
+    ${L('Category:')}${_cgSel('cg-cat',[...all,...cats.map(g=>[g,g])],prev.cat)}
+    ${L('ประเภทธุรกิจ:')}${_cgSel('cg-biz',[...all,['none','— ยังไม่ระบุ —'],...BIZ_TYPES.map(([k,l])=>[k,l])],prev.biz)}
+    ${L('Category (Sales):')}${_cgSel('cg-scat',[...all,['__none','— ยังไม่ระบุ —'],...scats.map(g=>[g,g])],prev.scat,'background:var(--LY)')}
+    ${L('กลุ่ม (Sales):')}${_cgSel('cg-sgrp',[...all,['__has','มีกลุ่ม'],['__none','ไม่มีกลุ่ม'],...sgrps.map(g=>[g,g])],prev.sgrp,'background:var(--LY);max-width:220px')}
+    ${L('Sales:')}${_cgSel('cg-slm',[...all,...slms.map(s=>[s.code,s.code+(s.name?' - '+s.name:'')])],prev.slm)}
+    ${L('สถานะ:')}${_cgSel('cg-stat',[...all,['none','ยังไม่ระบุ'],['review','🤖 รอตรวจสอบ'],['confirmed','✓ ยืนยันแล้ว']],prev.stat)}
+  </div>`;
+  const head=sales
+    ?`<th>รหัสลูกค้า</th><th>ลูกค้า / สาขา</th><th>หมวดผู้บริหาร</th><th style="min-width:200px;background:var(--LY)">Corporate group</th><th style="min-width:180px;background:var(--LY)">Category (Sales)</th><th style="min-width:190px;background:var(--LY)">กลุ่ม (Sales)</th><th>สถานะ</th>`
+    :`<th>รหัสลูกค้า</th><th>ลูกค้า</th><th style="min-width:200px">Corporate group</th><th style="min-width:160px">สาขา</th><th style="min-width:160px" title="ข้อความอิสระเดิม (ใบเคาะราคาใช้แยกประเภทลูกค้า)">Category</th><th style="min-width:170px" title="ร้านอาหาร / Modern Trade / โรงแรม … — เลือกจากรายการ">ประเภทธุรกิจ</th><th style="min-width:150px" title="ใช้แบ่งยอดขายใน Dashboard ผู้บริหาร">หมวดผู้บริหาร</th><th style="min-width:170px;background:var(--LY)" title="Category ที่เซลล์ใช้ดูงาน (แยกจากของผู้บริหาร)">Category (Sales)</th><th style="min-width:190px;background:var(--LY)" title="กลุ่มลูกค้าที่เซลล์ใช้ดูงาน (ว่าง = ไม่มีกลุ่ม)">กลุ่ม (Sales)</th><th style="min-width:200px">Sales</th><th style="min-width:80px">GP% (ใบเคาะราคา)</th><th>สถานะ</th><th>แก้ไขโดย</th>`;
+  document.getElementById('grp-body').innerHTML=`${toolbar}
   <div class="card">
     <div class="ch">
-      <div class="ct2">Customer Group Mapping</div>
+      <div class="ct2">${sales?'ลูกค้าของฉัน':'Customer Group Mapping'}</div>
       <div style="display:flex;align-items:center;gap:10px">
-        <span id="cg-count" style="font-size:11px;color:var(--TX3)">${rows.length} ลูกค้า</span>
+        <span id="cg-count" style="font-size:11px;color:var(--TX3)"></span>
         ${loading?`<span style="font-size:11px;color:var(--BL)">⏳ กำลังโหลดลูกค้าจาก Sales History...</span>`:''}
       </div>
     </div>
     <div class="tw tw-scroll"><table>
-      <thead><tr><th>รหัสลูกค้า</th><th>ลูกค้า</th><th style="min-width:200px">Corporate group</th><th style="min-width:160px">สาขา</th><th style="min-width:160px" title="ข้อความอิสระเดิม (ใบเคาะราคาใช้แยกประเภทลูกค้า)">Category</th><th style="min-width:170px" title="ร้านอาหาร / Modern Trade / โรงแรม … — เลือกจากรายการ">ประเภทธุรกิจ</th><th style="min-width:150px" title="ใช้แบ่งยอดขายใน Dashboard ผู้บริหาร">หมวดผู้บริหาร</th><th style="min-width:170px;background:var(--LY)" title="Category ที่เซลล์ใช้ดูงาน (แยกจากของผู้บริหาร)">Category (Sales)</th><th style="min-width:190px;background:var(--LY)" title="กลุ่มลูกค้าที่เซลล์ใช้ดูงาน (ว่าง = ไม่มีกลุ่ม)">กลุ่ม (Sales)</th><th style="min-width:200px">Sales</th><th style="min-width:80px">GP% (ใบเคาะราคา)</th><th>สถานะ</th><th>แก้ไขโดย</th></tr></thead>
-      <tbody id="cg-tbody">${rows.map(c=>{
-        const p=profs[c.c]||{};
-        // p.code only exists when this customer has a real customer_profiles row (from
-        // SB.getCustomerProfiles()) — most customers have none yet, and c.corp for those is
-        // just a fallback (raw Express cust_group, or 'อื่นๆ'), not an actual corporate
-        // assignment, so it must not read as "confirmed".
-        const hasProfile=!!p.code;
-        const isConfirmed=hasProfile&&(p.corp_confirmed===undefined||p.corp_confirmed===null||p.corp_confirmed===1||p.corp_confirmed===true);
-        const needsReview=hasProfile&&!isConfirmed;
-        const statVal=isConfirmed?'confirmed':(needsReview?'review':'none');
-        const confPct=p.corp_confidence!=null?Math.round(Number(p.corp_confidence)*100)+'%':'';
-        const statCell=isConfirmed
-          ? `<span class="badge bbg">✓ ยืนยันแล้ว</span>`
-          : needsReview
-            ? `<span class="badge bba">🤖 AI แนะนำ${confPct?' ('+confPct+')':''}</span> <button class="btn btn-xs btn-g" onclick="confirmCustomerGroup('${esc(c.c)}')">✓ ยืนยัน</button>`
-            : `<span class="badge bbgr">ยังไม่ระบุ</span>`;
-        return `<tr data-0="${esc(c.c)}" data-1="${esc(c.n)}" data-2="${esc(c.corp||'อื่นๆ')}" data-3="${esc(c.category||'ไม่ระบุ')}" data-4="${esc(c.slm||'')}" data-5="${statVal}" data-6="${esc(p.business_type||'none')}" data-7="${esc(p.sales_category||'')}" data-8="${esc(p.sales_group||'')}">
-        <td class="mono">${esc(c.c)}</td>
-        <td><input class="inp-cell" value="${esc(c.n)}" onchange="saveCustomerGroup('${esc(c.c)}','name',this.value)"></td>
-        <td><input class="inp-cell" list="corp-list" value="${esc(c.corp||'')}" onchange="saveCustomerGroup('${esc(c.c)}','corporate',this.value);this.closest('tr').dataset['2']=this.value;_cgFilter()"></td>
-        <td><input class="inp-cell" placeholder="เช่น สาขาพัทยา" value="${esc(c.branch||'')}" onchange="saveCustomerGroup('${esc(c.c)}','branch',this.value)"></td>
-        <td><input class="inp-cell" list="cat-list" value="${esc(c.category||'')}" onchange="saveCustomerGroup('${esc(c.c)}','category',this.value);this.closest('tr').dataset['3']=this.value;_cgFilter()"></td>
-        <td><select class="inp-cell" title="${p.business_type_source==='auto'?'ระบบเดาให้ — เลือกใหม่เพื่อยืนยันเอง':''}" onchange="saveCustomerGroup('${esc(c.c)}','business_type',this.value);this.closest('tr').dataset['6']=this.value||'none';_cgFilter()" style="${p.business_type_source==='auto'?'color:var(--TX3)':''}"><option value="">— ยังไม่ระบุ —</option>${BIZ_TYPES.map(([k,l])=>`<option value="${k}"${p.business_type===k?' selected':''}>${esc(l)}${p.business_type===k&&p.business_type_source==='auto'?' (ระบบเดา)':''}</option>`).join('')}</select></td>
-        <td><select class="inp-cell" title="${p.exec_channel_source==='auto'?'ระบบเดาให้ — เลือกใหม่เพื่อยืนยันเอง':''}" onchange="saveCustomerGroup('${esc(c.c)}','exec_channel',this.value)" style="${p.exec_channel_source==='auto'?'color:var(--TX3)':''}"><option value="">— ยังไม่ระบุ —</option>${DX_CHANNELS.map(([k,l])=>`<option value="${k}"${p.exec_channel===k?' selected':''}>${esc(l)}${p.exec_channel===k&&p.exec_channel_source==='auto'?' (ระบบเดา)':''}</option>`).join('')}</select></td>
-        <td style="background:var(--LY)"><input class="inp-cell" list="scat-list" placeholder="—" value="${esc(p.sales_category||'')}" onchange="saveCustomerGroup('${esc(c.c)}','sales_category',this.value.trim());this.closest('tr').dataset['7']=this.value.trim();_cgFilter()"></td>
-        <td style="background:var(--LY)"><input class="inp-cell" list="sgrp-list" placeholder="ไม่มีกลุ่ม" value="${esc(p.sales_group||'')}" title="${esc(p.sales_group_by?'จากไฟล์ของ '+p.sales_group_by:'')}" onchange="saveCustomerGroup('${esc(c.c)}','sales_group',this.value.trim());this.closest('tr').dataset['8']=this.value.trim();_cgFilter()"></td>
-        <td><input class="inp-cell" list="slm-list" value="${esc(c.slm||'')}" onchange="saveCustomerGroup('${esc(c.c)}','slm',this.value);this.closest('tr').dataset['4']=this.value;_cgFilter()"></td>
-        <td><input class="inp-cell" type="number" step="0.01" min="0" max="100" placeholder="เช่น 18" value="${c.gpPct!=null?esc(String(c.gpPct)):''}" onchange="saveCustomerGroup('${esc(c.c)}','gp_pct',this.value)" style="width:70px"></td>
-        <td>${statCell}</td>
-        <td><span class="edby">${esc(p.edited_by||'—')}</span></td>
-      </tr>`;}).join('')}</tbody>
+      <thead><tr>${head}</tr></thead>
+      <tbody id="cg-tbody"></tbody>
     </table></div>
+    <div id="cg-pager"></div>
     <datalist id="corp-list">${corps.map(g=>`<option value="${esc(g)}"></option>`).join('')}</datalist>
     <datalist id="cat-list">${cats.map(g=>`<option value="${esc(g)}"></option>`).join('')}</datalist>
     <datalist id="scat-list">${scats.map(g=>`<option value="${esc(g)}"></option>`).join('')}</datalist>
     <datalist id="sgrp-list">${sgrps.map(g=>`<option value="${esc(g)}"></option>`).join('')}</datalist>
     <datalist id="slm-list">${slms.map(s=>`<option value="${esc(s.code)}" label="${esc(s.code+' - '+(s.name||s.code))}"></option>`).join('')}</datalist>
   </div>`;
-  // re-apply filter ถ้ามี
-  if(prevQ||prevCorp||prevCat||prevSlm||prevStat||prevBiz||prevScat||prevSgrp) _cgFilter();
+  _cgFilter(true);
+}
+// กรองบนข้อมูล (ไม่ใช่ DOM) แล้ว render หน้าปัจจุบัน · keepPage=true ใช้ตอน render ใหม่หลังบันทึก/ยืนยัน
+function _cgFilter(keepPage){
+  const val=id=>document.getElementById(id)?.value||'';
+  const q=val('cg-q').toLowerCase().trim(),corpF=val('cg-corp'),catF=val('cg-cat'),slmF=val('cg-slm'),statF=val('cg-stat'),bizF=val('cg-biz'),scatF=val('cg-scat'),sgrpF=val('cg-sgrp');
+  const todo=!!document.getElementById('cg-todo')?.checked;
+  _cg.list=_cg.rows.filter(r=>{
+    if(q&&!`${r.c} ${r.n} ${r.branch}`.toLowerCase().includes(q))return false;
+    if(corpF&&(r.corp||'อื่นๆ')!==corpF)return false;
+    if(catF&&(r.category||'ไม่ระบุ')!==catF)return false;
+    if(slmF&&r.slm!==slmF)return false;
+    if(statF&&r.stat!==statF)return false;
+    if(bizF&&(r.biz||'none')!==bizF)return false;
+    if(scatF&&(scatF==='__none'?r.scat:r.scat!==scatF))return false;
+    if(sgrpF&&(sgrpF==='__none'?r.sgrp:sgrpF==='__has'?!r.sgrp:r.sgrp!==sgrpF))return false;
+    if(todo&&r.scat&&!r._justSet)return false;
+    return true;
+  });
+  if(keepPage!==true)_cg.page=0;
+  _cgRenderPage();
+}
+function _cgGo(p){_cg.page=p;_cgRenderPage();document.getElementById('cg-tbody')?.closest('.card')?.scrollIntoView({block:'start'});}
+function _cgRenderPage(){
+  const tb=document.getElementById('cg-tbody');if(!tb)return;
+  const sales=_cg.mode==='sales';
+  const pages=Math.max(1,Math.ceil(_cg.list.length/CG_PER));if(_cg.page>=pages)_cg.page=pages-1;
+  const rows=_cg.list.slice(_cg.page*CG_PER,(_cg.page+1)*CG_PER);
+  const cnt=document.getElementById('cg-count');
+  if(cnt)cnt.textContent=_cg.list.length===_cg.rows.length?`${_cg.rows.length.toLocaleString()} ลูกค้า`:`${_cg.list.length.toLocaleString()} จาก ${_cg.rows.length.toLocaleString()} ลูกค้า`;
+  const execLbl=k=>(DX_CHANNELS.find(([x])=>x===k)||[])[1]||'';
+  const bizOpts=BIZ_TYPES.map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join('');
+  const execOpts=DX_CHANNELS.map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join('');
+  const pick=(opts,v,auto)=>v?opts.replace(`<option value="${v}">`,`<option value="${v}" selected>`).replace(new RegExp(`(<option value="${v}" selected>[^<]*)`),auto?'$1 (ระบบเดา)':'$1'):opts;
+  const inp=(r,field,v,extra='')=>`<input class="inp-cell" value="${esc(v)}" ${extra} onchange="_cgSave(this,'${esc(r.c)}','${field}')">`;
+  tb.innerHTML=rows.map(r=>{
+    const code=esc(r.c);
+    if(sales) return `<tr data-0="${code}">
+      <td class="mono">${code}</td>
+      <td>${esc(r.n)}${r.branch?`<div style="font-size:11px;color:var(--TX3)">${esc(r.branch)}</div>`:''}</td>
+      <td style="font-size:12px;color:var(--TX3)">${esc(execLbl(r.exec)||'—')}</td>
+      <td style="background:var(--LY)">${inp(r,'corporate',r.corp,'list="corp-list" aria-label="Corporate group"')}</td>
+      <td style="background:var(--LY)">${inp(r,'sales_category',r.scat,'list="scat-list" placeholder="— เลือก —" aria-label="Category (Sales)"')}</td>
+      <td style="background:var(--LY)">${inp(r,'sales_group',r.sgrp,'list="sgrp-list" placeholder="ไม่มีกลุ่ม" aria-label="กลุ่ม (Sales)"')}</td>
+      <td data-st>${_cgStatSales(r)}</td></tr>`;
+    const confPct=r.conf!=null?Math.round(Number(r.conf)*100)+'%':'';
+    const statCell=r.stat==='confirmed'?`<span class="badge bbg">✓ ยืนยันแล้ว</span>`
+      :r.stat==='review'?`<span class="badge bba">🤖 AI แนะนำ${confPct?' ('+confPct+')':''}</span> <button class="btn btn-xs btn-g" onclick="confirmCustomerGroup('${code}')">✓ ยืนยัน</button>`
+      :`<span class="badge bbgr">ยังไม่ระบุ</span>`;
+    return `<tr data-0="${code}">
+      <td class="mono">${code}</td>
+      <td>${inp(r,'name',r.n)}</td>
+      <td>${inp(r,'corporate',r.corp,'list="corp-list"')}</td>
+      <td>${inp(r,'branch',r.branch,'placeholder="เช่น สาขาพัทยา"')}</td>
+      <td>${inp(r,'category',r.category,'list="cat-list"')}</td>
+      <td><select class="inp-cell" title="${r.bizSrc==='auto'?'ระบบเดาให้ — เลือกใหม่เพื่อยืนยันเอง':''}" style="${r.bizSrc==='auto'?'color:var(--TX3)':''}" onchange="_cgSave(this,'${code}','business_type')"><option value="">— ยังไม่ระบุ —</option>${pick(bizOpts,r.biz,r.bizSrc==='auto')}</select></td>
+      <td><select class="inp-cell" title="${r.execSrc==='auto'?'ระบบเดาให้ — เลือกใหม่เพื่อยืนยันเอง':''}" style="${r.execSrc==='auto'?'color:var(--TX3)':''}" onchange="_cgSave(this,'${code}','exec_channel')"><option value="">— ยังไม่ระบุ —</option>${pick(execOpts,r.exec,r.execSrc==='auto')}</select></td>
+      <td style="background:var(--LY)">${inp(r,'sales_category',r.scat,'list="scat-list" placeholder="—"')}</td>
+      <td style="background:var(--LY)">${inp(r,'sales_group',r.sgrp,`list="sgrp-list" placeholder="ไม่มีกลุ่ม" title="${esc(r.sgrpBy?'ตั้งโดย '+r.sgrpBy:'')}"`)}</td>
+      <td>${inp(r,'slm',r.slm,'list="slm-list"')}</td>
+      <td><input class="inp-cell" type="number" step="0.01" min="0" max="100" placeholder="เช่น 18" value="${r.gpPct!=null?esc(String(r.gpPct)):''}" onchange="_cgSave(this,'${code}','gp_pct')" style="width:70px"></td>
+      <td>${statCell}</td>
+      <td><span class="edby">${esc(r.edBy||'—')}</span></td>
+    </tr>`;
+  }).join('')||`<tr><td colspan="13" style="text-align:center;color:var(--TX3);padding:22px">${_cg.rows.length?'ไม่มีลูกค้าตรงกับตัวกรอง':'ไม่พบลูกค้า'}</td></tr>`;
+  const pg=document.getElementById('cg-pager');if(pg)pg.innerHTML=_pager(_cg.list.length,_cg.page,CG_PER,'_cgGo');
+}
+function _cgStatSales(r){return r.scat?`<span class="badge bbg">จัดแล้ว</span>`:`<span class="badge bba">ยังไม่จัด</span>`;}
+const _CG_FIELD_KEY={name:'n',corporate:'corp',branch:'branch',category:'category',slm:'slm',gp_pct:'gpPct',business_type:'biz',exec_channel:'exec',sales_category:'scat',sales_group:'sgrp'};
+// แก้ช่องในตาราง: อัปเดตแถวในหน่วยความจำ (ตัวกรองยังใช้ค่าล่าสุด) แล้วบันทึก · แถวไม่หายจากหน้าขณะแก้แม้ไม่ตรงตัวกรองแล้ว
+async function _cgSave(el,code,field){
+  let v=el.value;if(field==='sales_category'||field==='sales_group'||field==='corporate')v=v.trim();
+  const r=_cg.byCode.get(code);
+  if(r){r[_CG_FIELD_KEY[field]||field]=v;if(field==='business_type')r.bizSrc=v?'manual':'';if(field==='exec_channel')r.execSrc=v?'manual':'';if(field==='sales_category')r._justSet=true;}
+  if(_cg.mode==='sales'){
+    const ok=await _cgSaveSales(code,field,v);
+    const st=el.closest('tr')?.querySelector('[data-st]');if(st&&r)st.innerHTML=_cgStatSales(r);
+    return ok;
+  }
+  return saveCustomerGroup(code,field,v);
+}
+async function _cgSaveSales(code,field,value){
+  const {data,error}=await apiFetch('/api/customer_profiles/sales_fields',{method:'POST',body:JSON.stringify({code,field,value})});
+  if(error){toast('บันทึกไม่สำเร็จ: '+(error.message||error));return false;}
+  const profs=customerProfiles();
+  profs[code]={...(profs[code]||{}),...(data?.profile||{}),code};
+  DB.set('customer_profiles',profs);
+  invalidateCustomerGroupingCaches();
+  CACHE.clearPrefix('sales_rows_v');window._dashSalesHistCache=null;window._dxCache={};
+  refreshSalesOverviewGrouping();
+  toast('บันทึกแล้ว');
+  return true;
 }
 async function renderSalesMaster(){
   // FIXED (2026-09-16, /code-review): these two calls have no dependency on each other (different
@@ -15802,7 +16042,7 @@ function cfmGroupImport(mode){
     closeM(); pgGroupAdmin();
   }
 }
-function saveCustomerGroup(code,field,val){
+async function saveCustomerGroup(code,field,val){
   const profs=customerProfiles();if(!profs[code])profs[code]={};
   profs[code].code=code;
   profs[code][field]=val;profs[code].edited_by=UID;profs[code].edited_at=new Date().toISOString();
@@ -15819,11 +16059,14 @@ function saveCustomerGroup(code,field,val){
     profs[code].corp_confirmed_by=UID;
     profs[code].corp_confirmed_at=new Date().toISOString();
   }
-  DB.set('customer_profiles',profs);audit('EDIT_CUSTOMER_GROUP',code,{field,val});toast('บันทึกกลุ่มลูกค้าแล้ว');
-  SB?.upsertCustomerProfile?.(code,profs[code]);
+  DB.set('customer_profiles',profs);audit('EDIT_CUSTOMER_GROUP',code,{field,val});
   CACHE.clearPrefix('sales_rows_v');
   window._dashSalesHistCache=null;
   refreshSalesOverviewGrouping();
+  // รอผลจาก server ก่อนขึ้นข้อความ (2026-12-12) — เดิมขึ้น "บันทึกแล้ว" ทันทีแม้ server ตอบ 403/ล่ม
+  const ok=SB?.upsertCustomerProfile?await SB.upsertCustomerProfile(code,profs[code]):true;
+  toast(ok?'บันทึกกลุ่มลูกค้าแล้ว':'บันทึกไม่สำเร็จ — ลองใหม่อีกครั้ง');
+  return ok;
 }
 function confirmCustomerGroup(code){
   const profs=customerProfiles();if(!profs[code])profs[code]={};
@@ -15893,6 +16136,7 @@ const ALL_NAV_PAGES=[
   {id:'prodsummary',lbl:'📈 เปรียบเทียบผลิต'},
   {id:'custreg',lbl:'🏪 ข้อมูลลูกค้า'},
   {id:'sample',lbl:'🧪 ขอสินค้าตัวอย่าง'},
+  {id:'mycustgroups',lbl:'🗂️ จัดกลุ่มลูกค้าของฉัน'},
   {id:'npd',lbl:'✨ พัฒนาสินค้าใหม่ (NPD)'},
   {id:'skuadmin',lbl:'⚙️ SKU Settings'},
   {id:'groups',lbl:'🏷️ จัดการกลุ่มสินค้า/ลูกค้า'},
@@ -15932,9 +16176,9 @@ const DEFAULT_ROLES={
   superadmin:{label:'Super Admin',pages:(ALL_NAV_PAGES||[]).map(p=>p.id)},
   admin:{label:'Admin (IT)',pages:['dash','mysales','consi','promo_history','pricetiers','promocosts','quotation','mktpromo','forecast','planstock','po','planbook','booksummary','prodplan','prodsummary','custreg','sample','npd','skuadmin','groups','reports','auditlog']},
   // Sales department
-  sales_manager:{label:'Sales Manager',pages:['dash','mysales','consi','promo_history','pricetiers','quotation','mktpromo','forecast','custreg','sample','npd','reports']},
-  sales_officer:{label:'Sales Officer',pages:['dash','mysales','promo_history','pricetiers','quotation','forecast','custreg','sample','npd']},
-  sales_worker:{label:'Sales Worker',pages:['dash','mysales','promo_history','pricetiers','quotation','forecast','custreg','sample','npd']},
+  sales_manager:{label:'Sales Manager',pages:['dash','mysales','consi','promo_history','pricetiers','quotation','mktpromo','forecast','custreg','mycustgroups','sample','npd','reports']},
+  sales_officer:{label:'Sales Officer',pages:['dash','mysales','promo_history','pricetiers','quotation','forecast','custreg','mycustgroups','sample','npd']},
+  sales_worker:{label:'Sales Worker',pages:['dash','mysales','promo_history','pricetiers','quotation','forecast','custreg','mycustgroups','sample','npd']},
   // Marketing (2026-11-23)
   marketing_manager:{label:'Marketing Manager',pages:['mktpromo']},
   marketing:{label:'Marketing',pages:['mktpromo']},
@@ -15945,7 +16189,7 @@ const DEFAULT_ROLES={
   // ── Backward-compat roles เดิม ───────────────────────────────────────
   planning:{label:'Planning (เดิม)',pages:['dash','forecast','planstock','po','prodplan','sample','skuadmin','groups']},
   warehouse:{label:'Warehouse (เดิม)',pages:['dash','wms','po','sample']},
-  sales:{label:'Sales (เดิม)',pages:['dash','mysales','promo_history','pricetiers','quotation','forecast','custreg','sample','npd']},
+  sales:{label:'Sales (เดิม)',pages:['dash','mysales','promo_history','pricetiers','quotation','forecast','custreg','mycustgroups','sample','npd']},
   manager:{label:'Manager (เดิม)',pages:['dash','mysales','planstock','po','custreg','sample','groups','reports']},
 };
 function _getRoles(){

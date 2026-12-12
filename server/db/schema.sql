@@ -636,8 +636,9 @@ FROM reservations r
 JOIN products p ON p.code = r.sku;
 
 -- distinct customer codes that appear in real sales — used for "has this customer ever bought" lookups
-CREATE VIEW IF NOT EXISTS v_sc_sales_customer_codes AS
-SELECT DISTINCT cust_code FROM sales_transactions WHERE cust_code IS NOT NULL AND cust_code != '';
+-- ตารางจริง (2026-12-12): เดิมเป็น VIEW DISTINCT บน sales_transactions ~1M แถว วัดได้ 4.5 วิ/ครั้ง · เติมรหัสใหม่ทุกรอบใน
+-- refreshSalesRollups() · ฐานข้อมูลเก่าแปลงจาก VIEW ใน migrations.js
+CREATE TABLE IF NOT EXISTS v_sc_sales_customer_codes (cust_code TEXT PRIMARY KEY);
 
 -- ── MATERIALIZED sales rollups ──
 -- These 3 used to be plain SQL views computed live from sales_transactions (~1M rows). SQLite has no
