@@ -1001,6 +1001,7 @@ function runMigrations(db) {
   require('./customerProfilesV2').applySalesGroupsPoo20261105(db);
   require('./customerProfilesV2').applyModernTrade20261106(db);
   require('./customerProfilesV2').applyWeeklyChainFix20261201(db);
+  require('./customerProfilesV2').applyMasterGroups20261214(db);
 
   // สิทธิ์ดูยอดขาย = รหัสที่ติ๊กในหน้าจัดการผู้ใช้ (2026-12-07, ผู้ใช้สั่ง — lib/salesTeams.js scopeFor ไม่รวมรหัสลูกทีมเองแล้ว)
   // ติ๊กเพิ่มให้ตรงกับยอดที่แต่ละคนเห็นอยู่จริงก่อนเปลี่ยนกติกา (คำนวณจาก DB จริง 2026-12-07) + 110-2 ให้คุณเป็ดตามที่ผู้ใช้สั่ง

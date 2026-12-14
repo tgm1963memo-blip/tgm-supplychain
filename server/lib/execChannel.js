@@ -28,8 +28,10 @@ const MAKRO_RE = /makro|แม็คโคร|แม็กโคร|แมคโ
 const ONLINE_RE = /^online$|shopee|lazada|line\s*my\s*shop|face\s*book|facebook|ecommerce|e-commerce|tiktok/i;
 // ไดเร็คเซลส์ — Excel ฝ่ายขายรวมไว้ในหมวดเอเย่น (2026-10-08)
 const AGENT_RE = /เอเย่น|agent|ไดเร็คเซลส์/i;
-// ลูกค้า Bplus โรงงาน: ตัวท้ายรหัสคือกลุ่มลูกค้า — C = เอเย่น, D = โรงแรม (Excel ฝ่ายขายนับเป็นเอเย่น) เช่น TTN-01-QC, TVC-01-QD
-const BPLUS_AGENT_CODE_RE = /^[A-Z]{2,4}-\d{2}-[A-Z][CD]$/;
+// ลูกค้า Bplus โรงงาน (รูปแบบรหัส XXX-01-YY ไม่มีกลุ่มใน Express) → เอเย่นทั้งหมด (2026-12-14, รายงาน "สรุปยอดขายแยกตามกลุ่มลูกค้า"
+// ของ TGM จัดทุกรายเป็นเอเย่น ยกเว้น NSL-01-KK ที่เป็นร้านค้า — ตั้ง manual ไว้ใน applyMasterGroups20261214) · เดิมจับแค่ตัวท้าย C/D
+// ลูกค้าส่งออก (has_export) ถูกจับเป็น export_agent ก่อนถึงกฎนี้ · รหัส Express ที่ตรงรูปแบบนี้มีแค่ TSM-01-QD (เอเย่นอยู่แล้ว)
+const BPLUS_AGENT_CODE_RE = /^[A-Z]{2,4}-\d{2}-[A-Z]{2}$/;
 const GENERAL_CAT_RE = /^(ร้านค้าทั่วไป|เบเกอรี่|ร้านอาหาร|โรงแรม)$/;
 const EXPORT_RE = /export|ส่งออก|international|overseas/i;
 // Bplus โรงงานสะกด "ซุปเปอร์(สุธิดา)" (TG-IG-0001) — ตรวจกับข้อมูลจริง 2026-10-05

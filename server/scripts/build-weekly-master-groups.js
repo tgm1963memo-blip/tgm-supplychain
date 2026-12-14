@@ -1,6 +1,6 @@
 'use strict';
 
-// แปลง "ข้อมูลลูกค้า/มาสเตอร์ไฟล์.xlsx" (ชีตแรก: รหัสลูกค้า | ชื่อลูกค้า | กลุ่มลูกค้า | ประเภท) → db/data/weekly-report-master-groups.json
+// แปลง "ข้อมูลลูกค้า/มาสเตอร์ไฟล์.xlsx" (ชีตแรก: รหัสลูกค้า ... กลุ่มลูกค้า — หาคอลัมน์จากหัว เพราะฉบับ 2026-12-14 ย้ายจาก C ไป E) → db/data/weekly-report-master-groups.json
 // ใช้จัดแถว ร้านค้า / เอเย่น ของรายงาน LINE รายสัปดาห์ให้ตรง Excel ฝ่ายขาย (2026-11-25) — lib/weeklySalesReport.js
 // ฝ่ายขายแก้มาสเตอร์ไฟล์แล้ว รันใหม่: node scripts/build-weekly-master-groups.js [path.xlsx]  แล้ว restart service
 // ไม่มีไลบรารี xlsx ในโปรเจกต์ → แตก zip ด้วย PowerShell (Windows) แล้วอ่าน XML ตรง ๆ
@@ -30,18 +30,27 @@ try {
   const target = /Target="([^"]+)"/.exec(rel)[1].replace(/^\/?xl\//, '');
   const xml = fs.readFileSync(path.join(dir, target), 'utf8');
   const out = {};
-  let n = 0;
+  let n = 0, codeCol = 'A', groupCol = null;
   for (const r of xml.matchAll(/<row [^>]*>([\s\S]*?)<\/row>/g)) {
     const o = {};
     for (const c of r[1].matchAll(/<c r="([A-Z]+)\d+"([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
       const v = (c[3] || '').match(/<v>([\s\S]*?)<\/v>/) || (c[3] || '').match(/<t[^>]*>([\s\S]*?)<\/t>/);
       if (v) o[c[1]] = /t="s"/.test(c[2]) ? ss[Number(v[1])] : unxml(v[1]);
     }
-    const code = String(o.A || '').trim(), group = String(o.C || '').trim();
-    if (!code || code === 'รหัสลูกค้า' || !group) continue;
+    if (!groupCol) {
+      for (const [col, v] of Object.entries(o)) {
+        const t = String(v).trim();
+        if (t === 'รหัสลูกค้า') codeCol = col;
+        if (t === 'กลุ่มลูกค้า') groupCol = col;
+      }
+      continue;
+    }
+    const code = String(o[codeCol] || '').trim(), group = String(o[groupCol] || '').trim();
+    if (!code || !group) continue;
     out[code] = group;
     n++;
   }
+  if (!groupCol) throw new Error('ไม่พบหัวคอลัมน์ กลุ่มลูกค้า');
   fs.writeFileSync(OUT, JSON.stringify({ _source: path.basename(SRC), _built: new Date().toISOString().slice(0, 10), groups: out }, null, 0) + '\n');
   console.log(`wrote ${n} customers → ${OUT}`);
 } finally {

@@ -552,4 +552,45 @@ function applyWeeklyChainFix20261201(db) {
   }
 }
 
-module.exports = { applyWeeklyChainFix20261201, applyModernTrade20261106, migrateCustomerProfilesV2, applySalesGroups20261012, applySalesGroupsFix20261014, applyMinorGroup20261014, applySalesCategoryFill20261014, applyMinorSalesGroup20261014, applySalesCategoryGroup20261014, applySalesCategoryManual20261014, applySalesCategoryFill2_20261014, applySalesGroupsFix20261019, applyMeatSupplyCounted20261104, applySalesCategoryFix20261105, applySalesGroupsPoo20261105 };
+// มาสเตอร์ไฟล์ฝ่ายขายฉบับ 2026-12-14 (ข้อมูลลูกค้า/มาสเตอร์ไฟล์.xlsx คอลัมน์ "กลุ่มลูกค้า") + รายงาน TGM จาก Bplus — ตรวจหมวด Dashboard ผู้บริหาร
+//   1. เติม category ให้ลูกค้าที่ category ยังว่าง ตามกลุ่มในมาสเตอร์ไฟล์ (data/customer-master-category-20261214.json, 2,735 ราย)
+//      — ไม่ทับค่าที่มีอยู่ · ทำให้เอเย่น/ไดเร็คเซลส์ที่เคยถูกเดาเป็นร้านค้าทั่วไปเข้าหมวด Local Agent และ ออกบูธ/พนักงาน ไม่นับยอด (lib/nonSales.js)
+//   2. SA-LE-0009 เอ็มโพเรี่ยม ฟู้ด แกลเลอรี่ → ห้าง (ผู้ใช้เลือกตามมาสเตอร์ไฟล์ "เดอะมอลล์/เบเกอรี่" แทนค่าที่ตั้งเมื่อ 2026-12-01)
+//   3. NSL-01-KK เอ็นเอสแอล = ร้านค้าทั่วไป (manual) ส่วนลูกค้า Bplus อื่นเป็นเอเย่นตามกฎ BPLUS_AGENT_CODE_RE · SIN-O รหัสไม่เข้ารูปแบบ → Local Agent manual
+//   LA-30-0005 มีทซัพพลาย มาสเตอร์ไฟล์บอกร้านค้าทั่วไป แต่ผู้ใช้ให้คง Local Agent ตามที่ตั้งไว้ 2026-12-09
+function applyMasterGroups20261214(db) {
+  const id = '20261214_master_groups';
+  if (db.prepare('SELECT 1 FROM app_migrations WHERE id = ?').get(id)) return;
+  const by = 'master-2026-12-14';
+  const now = new Date().toISOString();
+  const items = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'customer-master-category-20261214.json'), 'utf8'));
+  const ensure = db.prepare(`INSERT INTO customer_profiles (code, name, edited_by, updated_at)
+    VALUES (?, (SELECT name FROM customers WHERE code = ?), ?, ?) ON CONFLICT(code) DO NOTHING`);
+  const fill = db.prepare(`UPDATE customer_profiles SET category = ?, edited_by = ?, updated_at = ?
+    WHERE code = ? AND COALESCE(TRIM(category), '') = ''`);
+  const setCh = db.prepare(`UPDATE customer_profiles SET exec_channel = ?, exec_channel_source = 'manual', edited_by = ?, updated_at = ? WHERE code = ?`);
+  let n = 0;
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    for (const [code, cat] of items) {
+      ensure.run(code, code, by, now);
+      n += fill.run(cat, by, now, code).changes;
+    }
+    ensure.run('SA-LE-0009', 'SA-LE-0009', by, now);
+    db.prepare(`UPDATE customer_profiles SET corporate = 'เดอะมอลล์/เบเกอรี่', category = 'เดอะมอลล์/เบเกอรี่', corp_source = 'manual',
+      corp_confirmed = 1, corp_confirmed_by = ?, corp_confirmed_at = ? WHERE code = 'SA-LE-0009'`).run('user-2026-12-14', now);
+    setCh.run('mall', 'user-2026-12-14', now, 'SA-LE-0009');
+    for (const [code, ch] of [['NSL-01-KK', 'general'], ['SIN-O', 'local_agent']]) {
+      ensure.run(code, code, by, now);
+      setCh.run(ch, 'user-2026-12-14', now, code);
+    }
+    db.prepare('INSERT INTO app_migrations(id) VALUES (?)').run(id);
+    db.exec('COMMIT');
+  } catch (e) {
+    db.exec('ROLLBACK');
+    throw e;
+  }
+  console.log(`[migrations] master groups 2026-12-14: filled category on ${n}/${items.length} customers`);
+}
+
+module.exports = { applyMasterGroups20261214, applyWeeklyChainFix20261201, applyModernTrade20261106, migrateCustomerProfilesV2, applySalesGroups20261012, applySalesGroupsFix20261014, applyMinorGroup20261014, applySalesCategoryFill20261014, applyMinorSalesGroup20261014, applySalesCategoryGroup20261014, applySalesCategoryManual20261014, applySalesCategoryFill2_20261014, applySalesGroupsFix20261019, applyMeatSupplyCounted20261104, applySalesCategoryFix20261105, applySalesGroupsPoo20261105 };
