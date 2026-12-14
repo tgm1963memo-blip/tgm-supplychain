@@ -7228,7 +7228,7 @@ function dxShowInvoices(i){
 }
 function _dxQuery(slmOverride){
   const r=_dxRange(),s=_dxState();
-  const qs=new URLSearchParams({from:r.from,to:r.to,consi:s.consi?'1':'0',makro_in_mall:s.makro?'1':'0',co:s.co||'all',no_nv:s.noNv?'1':'0',no_bakery:s.noBakery?'1':'0'});
+  const qs=new URLSearchParams({from:r.from,to:r.to,consi:s.consi?'1':'0',makro_in_mall:(s.makro||_dxView()==='sales')?'1':'0',co:s.co||'all',no_nv:s.noNv?'1':'0',no_bakery:s.noBakery?'1':'0'});
   const slm=slmOverride!=null?slmOverride:_dxSlm();if(slm)qs.set('slm',slm);
   return qs.toString();
 }
@@ -8043,8 +8043,10 @@ function _dxPillDiff(cur,prev,unit=''){
 }
 function _dxTop(d){
   const s=_dxState(),r=_dxRange(),yy=String((r.y+543)%100),lyy=String((r.y+542)%100);
-  const t=s.top,rows=d.top[t]||[];
-  const tabs=[['all','รวม'],['mall','ห้าง'],['shop','ร้านค้า']].map(([k,l])=>`<button type="button" class="${t===k?'on':''}" aria-pressed="${t===k}" onclick="dxSet('top','${k}')">${l}</button>`).join('');
+  // มุม Sales (2026-12-14, ผู้ใช้ขอ): แท็บรวมอย่างเดียว รวม Makro เสมอ — ไม่มีปุ่ม รวม/ห้าง/ร้านค้า / รวม Makro · ยอดยังตามแผนกที่เลือก
+  const sv=_dxView()==='sales',mk=sv||s.makro;
+  const t=sv?'all':s.top,rows=d.top[t]||[];
+  const tabs=sv?'':[['all','รวม'],['mall','ห้าง'],['shop','ร้านค้า']].map(([k,l])=>`<button type="button" class="${t===k?'on':''}" aria-pressed="${t===k}" onclick="dxSet('top','${k}')">${l}</button>`).join('');
   const sum=k=>rows.reduce((a,x)=>a+(x[k]||0),0);
   const cov=rows.filter(x=>x.kg_coverage!=null&&x.kg_coverage<0.9).length;
   let sub,head,body,foot;
@@ -8068,7 +8070,7 @@ function _dxTop(d){
   }else{
     const c=s.consi,v=(x,p)=>x[p+'_net']+(c?x[p+'_consi']:0),kg=(x,p)=>x['kg_'+p+'_net']+(c?x['kg_'+p+'_consi']:0);
     const grand=d.kpi.ty_net+(c?d.kpi.ty_consi:0)||1,mxs=Math.max(...rows.map(x=>v(x,'ty')/grand),0.0001);
-    sub=`ทุกหมวด${s.makro?'':' (ไม่รวม Makro)'} · ${c?'ขายจริง + ฝากขาย':'ขายจริง (Net)'} ·สัดส่วนเทียบยอดขายรวมทั้งหมด`;
+    sub=`ทุกหมวด${mk?'':' (ไม่รวม Makro)'} · ${c?'ขายจริง + ฝากขาย':'ขายจริง (Net)'} ·สัดส่วนเทียบยอดขายรวมทั้งหมด`;
     head=`<tr><th rowspan="2" style="width:36px"></th><th rowspan="2">ลูกค้า</th><th class="c dx-sep" colspan="2">25${lyy}</th><th class="c" colspan="2">25${yy}</th><th class="dx-n dx-sep" rowspan="2">${yy} vs ${lyy}</th><th class="dx-n" rowspan="2">สัดส่วน</th></tr>
       <tr><th class="dx-n dx-sep">บาท</th><th class="dx-n">KG</th><th class="dx-n">บาท</th><th class="dx-n">KG</th></tr>`;
     body=rows.map((x,i)=>`<tr>${_dxCust(x,i)}<td class="dx-n dx-sep mut">${_dxB(v(x,'ly'))}</td><td class="dx-n mut">${_dxKg(kg(x,'ly'),x.kg_coverage)}</td><td class="dx-n"><b>${_dxB(v(x,'ty'))}</b></td><td class="dx-n mut">${_dxKg(kg(x,'ty'),x.kg_coverage)}</td>
@@ -8077,9 +8079,9 @@ function _dxTop(d){
     foot=`<tr class="tot"><td></td><td>รวม Top ${rows.length}</td><td class="dx-n dx-sep">${_dxB(sv('ly'))}</td><td class="dx-n">${_dxB(sk('ly'))}</td><td class="dx-n">${_dxB(sv('ty'))}</td><td class="dx-n">${_dxB(sk('ty'))}</td><td class="dx-n dx-sep">${_dxPillDiff(sv('ty'),sv('ly'))}</td><td class="dx-n">${(sv('ty')/grand*100).toFixed(1)}%</td></tr>`;
   }
   // (2026-10-05) Makro นับเป็นห้างเสมอ (ไม่อยู่แท็บร้านค้า) · ปุ่มนี้เลือกแสดง/ซ่อน Makro ในแท็บรวมและแท็บห้าง
-  const makroCk=t==='shop'?'':`<label class="dx-sw"><input type="checkbox" ${s.makro?'checked':''} onchange="dxSet('makro',this.checked)"><span class="tr"></span>รวม Makro</label>`;
+  const makroCk=t==='shop'||sv?'':`<label class="dx-sw"><input type="checkbox" ${s.makro?'checked':''} onchange="dxSet('makro',this.checked)"><span class="tr"></span>รวม Makro</label>`;
   return `<div class="dx-card"><div class="dx-ch"><div><div class="t">Top 20 ลูกค้า</div><div class="s">${sub} · ${_dxLabel(r)} เทียบ ${_dxLabel(r,-1)}</div></div>
-      <div class="r"><div class="dx-seg" role="group" aria-label="กลุ่มลูกค้า">${tabs}</div>${makroCk}<button class="dx-btn" type="button" onclick="dxExportTop()">⬇ Excel</button></div></div>
+      <div class="r">${tabs?`<div class="dx-seg" role="group" aria-label="กลุ่มลูกค้า">${tabs}</div>`:''}${makroCk}<button class="dx-btn" type="button" onclick="dxExportTop()">⬇ Excel</button></div></div>
     ${rows.length?`<div class="dx-tw"><table class="dx-t"><thead>${head}</thead><tbody>${body}${foot}</tbody></table></div>`:'<div class="dx-empty">ไม่มีข้อมูลในช่วงนี้</div>'}
     ${(d.top_excluded||[]).length?`<div class="dx-foot" style="margin-top:8px">ไม่นับใน Top 20 (ยังรวมในยอดขายด้านบน): ${d.top_excluded.map(x=>`${esc(x.name)} ${_dxMil(x.ty)} ล.`).join(' · ')}</div>`:''}
     <div class="dx-foot">รวมลูกค้าตามเครือ (Makro TSS + TGM เป็นแถวเดียว, หลายสาขาเป็นแถวเดียว) · KG = จำนวนขาย × น้ำหนักต่อหน่วย (tgm-wms → ไม่มีใช้น้ำหนักในชื่อสินค้า / ชุดราคาพิเศษเฉลี่ยจากสินค้าในชุด · ใบสรุป Makro/EA ของโรงงานใช้รายการจาก Express TGM) ไม่หักใบรับคืน${cov?` · <span class="dx-warn">⚠</span> ${cov} รายการคำนวณน้ำหนักได้ไม่ถึง 90% ของยอด (สินค้าบางตัวยังหาน้ำหนักไม่ได้)`:''}${d.kg_synced_at?` · KG อัปเดต ${new Date(d.kg_synced_at).toLocaleString('th-TH')}`:''}</div>
@@ -8129,6 +8131,7 @@ async function dxExportTop(){
     ['Top20 ห้าง',['#','ลูกค้า',`Consi ${lyy} บาท`,`Consi ${lyy} KG`,`Consi ${yy} บาท`,`Consi ${yy} KG`,`Net ${lyy} บาท`,`Net ${lyy} KG`,`Net ${yy} บาท`,`Net ${yy} KG`],d.top.mall.map((x,i)=>[i+1,x.name,R(x.ly_consi),R(x.kg_ly_consi),R(x.ty_consi),R(x.kg_ty_consi),R(x.ly_net),R(x.kg_ly_net),R(x.ty_net),R(x.kg_ty_net)])],
     ['Top20 ร้านค้า',['#','ลูกค้า','หมวด',`Net ${lyy} บาท`,`Net ${lyy} KG`,`Net ${yy} บาท`,`Net ${yy} KG`],d.top.shop.map((x,i)=>[i+1,x.name,label(x.channel),R(x.ly_net),R(x.kg_ly_net),R(x.ty_net),R(x.kg_ty_net)])],
   ];
+  if(_dxView()==='sales')sheets.splice(1);
   await toXLSX(sheets,`Top20_ลูกค้า_${r.from}_${r.to}.xlsx`);
 }
 // ── การ์ดของมุม Sales (2026-12-12) ──
