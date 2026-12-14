@@ -7550,7 +7550,7 @@ function _dxKpis(d){
   return `<div class="dx-kpis${reprint?' dx-reprint':''}">
     ${lbl({band:'NET SALES',th:`ยอดขาย${s.consi?'รวม':' Net'}`,red:true,tip:`฿${_dxB(ty)}<br>${_dxLabel(r,-1)}: ฿${_dxB(ly)}`,value:_dxMil(ty),unit:'ล้านบาท',sub:`${_dxPill(_dxPct(ty,ly))} จาก ${_dxMil(ly)} ล้าน`,lot:lot('NS'),ticks:tickOf(tyM,lyM)})}
     ${lbl({band:'CONSIGNMENT',th:'ฝากขาย (Consi)',tip:`฿${_dxB(k.ty_consi)}<br>${_dxLabel(r,-1)}: ฿${_dxB(k.ly_consi)}`,value:_dxMil(k.ty_consi),unit:'ล้านบาท',sub:`${_dxPill(_dxPct(k.ty_consi,k.ly_consi))} ${share}% ของยอดรวม`,lot:lot('CSI'),ticks:tickOf(tyConsiM,lyConsiM)})}
-    ${lbl({band:'ACTIVE CUSTOMERS',th:'ลูกค้าที่มียอด',value:fmt(k.ty_active),unit:'ราย',sub:`<span class="dx-pill ${dAct>=0?'dx-pill-up':'dx-pill-dn'}">${dAct>=0?'▲':'▼'} ${fmt(Math.abs(dAct))} ราย</span> จาก ${fmt(k.ly_active)} ราย`,lot:lot('CUS')})}
+    ${lbl({band:'ACTIVE CUSTOMERS',th:'ลูกค้าที่มียอด',value:fmt(k.ty_active),unit:'ราย',sub:`<span class="dx-pill ${dAct>=0?'dx-pill-up':'dx-pill-dn'}">${dAct>=0?'▲':'▼'} ${fmt(Math.abs(dAct))} ราย</span> จาก ${fmt(k.ly_active)} ราย<span style="flex-basis:100%;font-size:11.5px;line-height:16px">มียอดใน ${_dxLabel(r)} · เทียบ ${_dxLabel(r,-1)} · นับรายสาขา</span>`,tip:`นับลูกค้าที่มียอดขายในช่วงที่เลือกเท่านั้น (ไม่ใช่ทั้งปี)<br>นับตามรหัสลูกค้า — ห้างหลายสาขานับสาขาละ 1<br>ไม่นับยอดในเครือ / Shop ของบริษัท / ขายพนักงาน`,lot:lot('CUS')})}
     ${k4}
     <div class="dx-rkey" aria-hidden="true"><span><i class="hit"></i>สูงกว่าเดือนเดียวกันปีก่อน</span><span><i class="miss"></i>ต่ำกว่าปีก่อน</span><span><i class="now"></i>เดือนปัจจุบัน (ยังไม่จบ)</span><span><i class="e"></i>เดือนถัดไป</span></div>
   </div>${k.ty_ic||k.ly_ic?`<div style="font-size:12px;color:var(--dx-mut);margin:-4px 2px 12px">ขายให้บริษัทในเครือ (โรงงาน→ไทยซอสเซสมาร์เก็ตติ้ง, TSS→ไทย-เยอรมัน) ${_dxMil(k.ty_ic)} ล้าน · ${_dxLabel(r,-1)} ${_dxMil(k.ly_ic)} ล้าน — <b>ไม่รวม</b>ในยอดขายด้านบน</div>`:''}${k.ty_shop||k.ly_shop?`<div style="font-size:12px;color:var(--dx-mut);margin:-8px 2px 12px">ยอด Shop ของบริษัท ${_dxMil(k.ty_shop)} ล้าน (Shop โรงงาน ${_dxMil(k.ty_shop_factory)} · Shop พระราม 3 ${_dxMil(k.ty_shop_rama3)}) · ${_dxLabel(r,-1)} ${_dxMil(k.ly_shop)} ล้าน — <b>ไม่รวม</b>ในยอดขายด้านบน</div>`:''}${d.tgm_daily_missing&&(s.co||'all')!=='tss'?`<div style="font-size:11.5px;color:#9A5200;margin:-6px 2px 12px">⚠ ยอดโรงงาน TGM ยังไม่มีข้อมูลรายวัน — ช่วงนี้ใช้ยอดทั้งเดือนของ TGM ชั่วคราว (ระบบสลับเป็นรายวันเองเมื่อดึงข้อมูลจากโรงงานได้)</div>`:''}`;
@@ -8179,9 +8179,9 @@ function dashExecRender(){
   }
   const d=window._dxData,r=_dxRange();
   let html=_dxHead();
-  // มุม Sales (2026-12-12): ไม่มีกำไร / Top 20 ลูกค้า-สินค้า (ซ้ำกับ Sales Overview) → ลูกค้ายอดตก + เตือนลูกค้าที่ยังไม่จัด Category
+  // มุม Sales (2026-12-12): ไม่มีกำไร → ลูกค้ายอดตก + เตือนลูกค้าที่ยังไม่จัด Category · Top 20 ลูกค้า/สินค้า เพิ่มกลับ (2026-12-14, ผู้ใช้ขอ)
   if(d&&d.from===r.from&&d.to===r.to&&(d.co||'all')===(_dxState().co||'all')) html+=_dxView()==='sales'
-    ?_dxUncatBanner(d)+_dxKpis(d)+_dxMonthly(d)+_dxChannels(d)+_dxDrops(d)
+    ?_dxUncatBanner(d)+_dxKpis(d)+_dxMonthly(d)+_dxChannels(d)+_dxTop(d)+_dxTopProd(d)+_dxDrops(d)
     :_dxKpis(d)+_dxMargin(d)+_dxMonthly(d)+_dxDeptCard(d)+_dxChannels(d)+_dxTop(d)+_dxTopProd(d);
   else if(window._dxErr&&!window._dxLoading) html+=`<div class="al ald">โหลดข้อมูล Dashboard ไม่สำเร็จ: ${esc(window._dxErr)} <button class="btn btn-sm" onclick="dxSet('mode',_dxState().mode)">ลองใหม่</button></div>`;
   else html+=`<div class="dx-card dx-empty">กำลังโหลดยอดขาย ${_dxLabel(r)}…</div>`;
