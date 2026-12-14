@@ -7499,7 +7499,7 @@ function _dxHead(){
   const viewSeg=_dxExecRole()?`<div class="dx-seg" role="group" aria-label="มุมมอง">${[['exec','ผู้บริหาร'],['sales','Sales']].map(([k,l])=>`<button type="button" class="${_dxView()===k?'on':''}" aria-pressed="${_dxView()===k}" onclick="dxSet('view','${k}')" title="${k==='sales'?'ดูแบบที่ทีมขายเห็น':'ภาพรวมบริษัท'}">${l}</button>`).join('')}</div>`:'';
   const deptSel=depts.length>1?`<select aria-label="แผนก" title="กรองยอดตามแผนกของพนักงานขาย" onchange="dxSet('dept',this.value)" style="${deptOn?'background:#FFF4E2;border-color:#E9A21B':''}"><option value="">ทุกแผนก</option>${depts.map(d=>`<option value="${esc(d)}"${s.dept===d?' selected':''}>${esc(d)}</option>`).join('')}</select>`:'';
   return `<div class="dx-head">
-    <div><div class="dx-title">${_dxView()==='sales'?'ยอดขายทีม':'ภาพรวมยอดขาย'}${s.co==='tss'?' · TSS':s.co==='tgm'?' · TGM (โรงงาน)':''}${deptOn?' · '+esc(s.dept):''}</div>
+    <div><div class="dx-title">ภาพรวมยอดขาย${s.co==='tss'?' · TSS':s.co==='tgm'?' · TGM (โรงงาน)':''}${deptOn?' · '+esc(s.dept):''}</div>
       <div class="dx-sub"><b>${_dxLabel(r)}</b> เทียบ ${_dxLabel(r,-1)} · ยอดใบกำกับก่อน VAT${s.noNv&&s.co!=='tgm'?' · ไม่รวม Non-VAT':''}${s.noBakery?' · ไม่รวมเบเกอรี่':''}${window._dxLoading?' · <span class="dx-load">กำลังโหลด…</span>':''}</div></div>
     <div class="dx-ctl">${viewSeg}${deptSel}<div class="dx-seg" role="group" aria-label="บริษัท">${coSeg}</div><div class="dx-seg" role="group" aria-label="ช่วงเวลา">${seg}</div>${yearSel}${monthSel}${qSel}${rangeSel}
       ${s.co==='tgm'?'':`<label class="dx-sw"><input type="checkbox" ${s.consi?'checked':''} onchange="dxSet('consi',this.checked)"><span class="tr"></span>รวมฝากขาย (Consi)</label>`}
