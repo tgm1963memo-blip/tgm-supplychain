@@ -12,7 +12,8 @@ const { loadCodeMap, ruleForCode } = require('./promoNumber');
 
 const PEOPLE_ENTITY = 'mt_assign_people';
 const MT_TEAM_ID = 'mt'; // ทีมห้าง (lib/salesTeams.js DEFAULT_TEAMS)
-const SALES_ROLES = new Set(['sales', 'sales_manager', 'sales_officer', 'sales_worker']);
+// sales_secretary = เลขาฝ่ายขาย (2026-12-14): เห็นเหมือนผู้จัดการ (ทั้งทีมร้านค้า+ค้าส่ง) แต่ไม่อยู่ในรายการ role ที่อนุมัติได้
+const SALES_ROLES = new Set(['sales', 'sales_manager', 'sales_officer', 'sales_worker', 'sales_secretary']);
 const parse = v => { try { return typeof v === 'string' ? JSON.parse(v) : v; } catch { return null; } };
 
 function loadPeople(db) {

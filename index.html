@@ -5522,6 +5522,13 @@ const RNAV={
     ['forecast','📝','Sales Forecast'],
     ['custreg','🏪','ข้อมูลลูกค้า'],['sample','🧪','ของตัวอย่าง'],['npd','✨','พัฒนาสินค้าใหม่ (NPD)'],['reports','📄','Reports']
   ],
+  // เลขาฝ่ายขาย (2026-12-14): เมนูเหมือนผู้จัดการ เห็นทั้งทีมร้านค้า+ค้าส่ง — แต่ไม่มีสิทธิ์อนุมัติ (server ไม่ได้ใส่ role นี้ในรายการผู้อนุมัติ)
+  sales_secretary:[
+    ['dash','📊','Dashboard'],['mysales','📈','ยอดขายทีม'],['consi','📦','ฝากขาย CONSI'],
+    ['promo_history','🎯','เอกสารโปรโมชัน'],['pricetiers','💰','ราคากลาง A–G'],['quotation','🧾','ใบเสนอราคา'],['mktpromo','📣','ใบเคาะราคา การตลาด'],
+    ['forecast','📝','Sales Forecast'],
+    ['custreg','🏪','ข้อมูลลูกค้า'],['sample','🧪','ของตัวอย่าง'],['npd','✨','พัฒนาสินค้าใหม่ (NPD)'],['reports','📄','Reports']
+  ],
   // officer: ทำงาน Sales ประจำวัน
   sales_officer:[
     ['dash','📊','Dashboard'],['mysales','📈','ยอดขายของฉัน'],
@@ -5576,7 +5583,7 @@ const PTITLES={dash:'Dashboard',mktpromo:'ใบเคาะราคา กา�
 // doLogin()/restoreSession() เทียบกับ window.APP_DEPT (inject ตอน build, ไม่มีค่าตอน dev/แอปเดิมรวม
 // ทุกแผนก — ฟังก์ชันนี้เรียกได้เฉยๆ ไม่มีผลอะไรถ้า window.APP_DEPT ไม่ถูกตั้งไว้)
 function _roleDeptExclusive(role){
-  if(role==='sales_manager'||role==='sales_officer'||role==='sales_worker'||role==='sales'||role==='marketing'||role==='marketing_manager') return 'sales';
+  if(role==='sales_manager'||role==='sales_officer'||role==='sales_worker'||role==='sales_secretary'||role==='sales'||role==='marketing'||role==='marketing_manager') return 'sales';
   if(role==='planning_manager'||role==='planning_officer'||role==='planning_worker'||role==='planning'||role==='warehouse') return 'planning';
   return null;
 }
@@ -5717,7 +5724,7 @@ function getRoleLabel(role, dept){
     officer:`Officer${deptLabel?' ('+deptLabel+')':''}`,
     worker:`Worker${deptLabel?' ('+deptLabel+')':''}`,
     // new dept-specific keys
-    sales_manager:'Sales Manager', sales_officer:'Sales Officer', sales_worker:'Sales Worker',
+    sales_manager:'Sales Manager', sales_officer:'Sales Officer', sales_worker:'Sales Worker', sales_secretary:'เลขาฝ่ายขาย',
     marketing_manager:'Marketing Manager', marketing:'Marketing',
     planning_manager:'Planning Manager', planning_officer:'Planning Officer', planning_worker:'Planning Worker',
     // backward-compat
@@ -5728,9 +5735,11 @@ function getRoleLabel(role, dept){
 
 // ── helper: ตรวจ department ของ user ปัจจุบัน ────────────────────────────
 function userDept(){return(CURRENT_USER?.department||'').toLowerCase();}
-function isSales(){return userDept()==='sales'||ROLE==='sales'||ROLE==='sales_manager'||ROLE==='sales_officer'||ROLE==='sales_worker';}
+function isSales(){return userDept()==='sales'||ROLE==='sales'||ROLE==='sales_manager'||ROLE==='sales_officer'||ROLE==='sales_worker'||ROLE==='sales_secretary';}
 function isPlanning(){return userDept()==='planning'||ROLE==='planning'||ROLE==='planning_manager'||ROLE==='planning_officer'||ROLE==='planning_worker';}
 function isManager(){return['superadmin','admin','manager','sales_manager','planning_manager'].includes(ROLE)||ROLE==='manager';}
+// มุมมองระดับผู้จัดการ (เห็นทั้งทีม) — รวมเลขาฝ่ายขาย (2026-12-14) · ใช้เฉพาะการ "เห็น" ส่วนปุ่มอนุมัติ/แก้ไขยังใช้ isManager()
+function isMgrView(){return isManager()||ROLE==='sales_secretary';}
 
 // ดึงสิทธิ์การใช้งาน/feature flags จาก server มาไว้ใน DB (localStorage) cache ก่อนเรียก buildSB()
 // เดิมค่าพวกนี้เก็บใน localStorage ล้วนๆ ทำให้ admin ตั้งค่าจากเครื่องหนึ่งไม่มีผลกับเครื่องอื่นเลย —
@@ -6115,7 +6124,7 @@ function myHist(){
   const slmOverride=window._dashSlmF||'';
   if(slmOverride) return SLM_HIST[slmOverride]||{};
   if(window._salesHistCache) return window._salesHistCache;
-  if(isManager()) return ALL_HIST;
+  if(isMgrView()) return ALL_HIST;
   const u=DB.get('users')||[];
   const me=u.find(x=>x.uid===UID);
   const slmId=me?.slm_id||UID;
@@ -6267,7 +6276,7 @@ function myScopeKey(){
   return (s.codes||[]).join(',')||'(ไม่มีรหัส)';
 }
 // ดูได้มากกว่าตัวเอง (ทั้งหมด/ทั้งทีม/ทั้งแผนก/ลูกทีม) → มี dropdown เลือกพนักงานขาย
-function _scopeMulti(){const s=_scopeNow();return s?(s.all||(s.uids||[]).length>1):isManager();}
+function _scopeMulti(){const s=_scopeNow();return s?(s.all||(s.uids||[]).length>1):isMgrView();}
 // ตัวเลือกกรองตามทีม/แผนก/คนในความดูแล: [{value, label}]
 function _scopeFilterOptions(){
   const s=_scopeNow();if(!s)return[];
@@ -8673,7 +8682,7 @@ function _sdLoadSlm(){return _scopeMulti()?'':myScopeKey();}
 function _sdEffSlm(){
   if(!_scopeMulti()) return ''; // ดูเฉพาะตัวเอง: server กรองตามรหัสตัวเองมาแล้ว
   if(_sd.slmF) return String(_sd.slmF);
-  if(isManager()&&!_sd.mgrView) return mySlmKey()||'(ไม่มีรหัส)';
+  if(isMgrView()&&!_sd.mgrView) return mySlmKey()||'(ไม่มีรหัส)';
   return myScopeKey(); // '' = ทั้งหมด
 }
 function _sdRowSlmMatch(r,s){return slmRowMatch(r,s);}
@@ -10247,7 +10256,7 @@ async function sdLoadCustom(){
 }
 
 function pgMySales(opts){
-  const isAll=isManager();
+  const isAll=isMgrView();
   document.getElementById('tb-r').innerHTML=`<button class="btn btn-sm btn-ai" onclick="aiSalesInsight()" style="margin-right:6px">🤖 AI วิเคราะห์</button><button class="btn btn-sm" onclick="sdBrOpen()" style="margin-right:6px" title="สร้างไฟล์ PowerPoint แบบ Business Review จากยอดขาย">📊 Business Review</button><button class="btn btn-sm btn-g" onclick="sdExport()">⬇ Export Excel</button>`;
   const now=new Date();
   const _pad=n=>String(n).padStart(2,'0');
@@ -10285,7 +10294,7 @@ function pgMySales(opts){
     ${isAll?`<div style="width:1px;background:var(--BD);align-self:stretch;margin:0 2px"></div>
     <span style="font-size:12px;color:var(--TX2);align-self:center">มุมมอง:</span>
     <button class="btn btn-sm" id="sd-rv" onclick="sdTogView()">${_sd.mgrView?'Manager':'Sales'}</button>`
-    :(isSales()&&!isManager())?`<div style="width:1px;background:var(--BD);align-self:stretch;margin:0 2px"></div>
+    :(isSales()&&!isMgrView())?`<div style="width:1px;background:var(--BD);align-self:stretch;margin:0 2px"></div>
     ${mySlmKey()?`<span class="badge bbl" style="font-size:11px;align-self:center" title="รหัส Sales: ${esc(slmKeyName(mySlmKey()))}">🔒 ข้อมูลของคุณเท่านั้น (${esc(mySlmKey())})</span>`:'<span class="badge" style="font-size:11px;align-self:center;background:var(--LA,#fff4e0);color:var(--A)">⚠️ บัญชียังไม่ได้ผูกรหัส Sales ใน Express — แสดงยอดรวมทั้งหมด</span>'}`:''}
   </div>
   <div id="sd-custom-range" style="display:${isCustom?'block':'none'};margin-bottom:10px;background:var(--LBL);padding:12px 14px;border-radius:8px;border:1px solid rgba(21,83,160,.2)">
@@ -11153,7 +11162,7 @@ function sdShowTop10(key){
 }
 function sdCust(){
   if(!document.getElementById('sd-ta')) return; // page navigated away while an async load was in flight
-  const isAll=isManager()&&_sd.mgrView;
+  const isAll=isMgrView()&&_sd.mgrView;
   const q=(_sd.q||'').toLowerCase().trim();
   const me=(DB.get('users')||[]).find(x=>x.uid===UID);
   const slmId=mySlmKey();
@@ -11341,7 +11350,7 @@ function sdProd(){
     const F=_sdFiltered();
     // Pivot ติ๊กเลือกมิติ (2026-10-12) — กำหนดเองแล้วใช้ตาราง pivot แทนมุมมองมาตรฐาน
     // กรองลูกค้า → ใช้ pivot จากบรรทัดใบกำกับจริงเสมอ (มุมมองมาตรฐานเป็นการปรับสัดส่วนจากออเดอร์ ไม่แม่นรายลูกค้า)
-    if((_sdPv.prod||(F&&F.cust))&&_sdApi.invoiceBased){_sdEnsureBuilt('cust');const isAllP=isManager()&&_sd.mgrView,me=mySlmKey();document.getElementById('sd-ta').innerHTML=_sdPivotBar('prod')+_sdPivotHtml('prod',F?F.custs:(isAllP?_sdApi.custs:_sdApi.custs.filter(c=>custHasSlm(c,me))),F?F.slm:'');return;}
+    if((_sdPv.prod||(F&&F.cust))&&_sdApi.invoiceBased){_sdEnsureBuilt('cust');const isAllP=isMgrView()&&_sd.mgrView,me=mySlmKey();document.getElementById('sd-ta').innerHTML=_sdPivotBar('prod')+_sdPivotHtml('prod',F?F.custs:(isAllP?_sdApi.custs:_sdApi.custs.filter(c=>custHasSlm(c,me))),F?F.slm:'');return;}
     const T=(F?F.total:_sdApi.total)||1;
     const yoyM=_sdYoYMaps();
     const _vc=(cur,prev)=>_sd.showYoY?(_sdApi.yoyLoading?'<span style="color:var(--TX3);font-size:11px">⏳</span>':_yoyPct(cur,prev||0)):'—';
@@ -11362,7 +11371,7 @@ function sdProd(){
     // (/api/invoice_detail/pivot ชุดเดียวกับ pivot) แยกตามหน่วย ไม่บวกต่างหน่วยรวมกัน · ยอดเงินยังเป็นแบบประมาณเหมือนเดิม
     let QC=()=>'',MC=()=>'',MT=()=>'',ML=()=>false;
     if(_sdApi.invoiceBased){
-      const isAllQ=isManager()&&_sd.mgrView,meQ=mySlmKey();
+      const isAllQ=isMgrView()&&_sd.mgrView,meQ=mySlmKey();
       const pv=_sdPvLoad(F?F.slm:'');
       if(pv.loading){QC=()=>'<td class="r" style="color:var(--TX3);font-size:11px">⏳</td>';MC=()=>_sdCostCells(null,{loading:1});}
       else{
@@ -11738,7 +11747,7 @@ async function sdExport(){
       const slmId=mySlmKey();
       // corp groups can span >1 customer code/salesperson, so filter by membership (_slms) rather
       // than equality on the single .slm field — see the matching note in sdCust().
-      let custs=F?[...F.custs]:(isManager()&&_sd.mgrView)?[...(_sdApi.custs||[])]:(_sdApi.custs||[]).filter(c=>custHasSlm(c,slmId));
+      let custs=F?[...F.custs]:(isMgrView()&&_sd.mgrView)?[...(_sdApi.custs||[])]:(_sdApi.custs||[]).filter(c=>custHasSlm(c,slmId));
       if(q) custs=_sdCustSearch(custs,q);
       if(_sd.sort.col==='val') custs=_sdByValue(custs);
       // บรรทัดสินค้าต่อสาขาจากใบกำกับ (ชุดเดียวกับ Pivot) — ยอดตามบรรทัดสินค้า (ก่อนหักลดหนี้ระดับใบ) + ปริมาณตามหน่วย
@@ -11769,7 +11778,7 @@ async function sdExport(){
       });
       return toXLSX([['รายลูกค้า', cols, rows]], `Sales_${period}_รายลูกค้า.xlsx`);
     }
-    const isAll=isManager()&&_sd.mgrView;
+    const isAll=isMgrView()&&_sd.mgrView;
     const q=(_sd.q||'').toLowerCase().trim();
     const allCusts=salesCustomers();
     const me=(DB.get('users')||[]).find(x=>x.uid===UID);
@@ -13459,7 +13468,7 @@ function crVisibleCustomerRows(){
   if(_scopeNow()?.restricted) return rows; // server ส่งเฉพาะลูกค้าที่มีสิทธิ์เห็นมาแล้ว (2026-10-06)
   const me=(DB.get('users')||[]).find(u=>u.uid===UID)||{};
   const mySlm=mySlmKey();
-  if(isManager()) return rows;
+  if(isMgrView()) return rows;
   if(isSales() && mySlm) return rows.filter(c=>slmKeySet(mySlm).has(String(c.slm||'')));
   return rows.filter(c=>String(c.slm||'')==='' || String(c.slm||'')===String(UID));
 }
@@ -13494,7 +13503,7 @@ function crRenderCustomerHome(){
     <div class="kpi b"><div class="kl">ลูกค้าในสิทธิ์</div><div class="kv">${fmt(scopeRows.length)}</div><div class="kh">บัญชี</div></div>
     <div class="kpi a"><div class="kl">คำขอรออนุมัติ</div><div class="kv">${pending}</div><div class="kh">รายการ</div></div>
     <div class="kpi g"><div class="kl">อนุมัติแล้ว</div><div class="kv">${approved}</div><div class="kh">รายการ</div></div>
-    <div class="kpi p"><div class="kl">Sales owner</div><div class="kv">${(isSales()&&!isManager())?esc((DB.get('users')||[]).find(u=>u.uid===UID)?.slm_id||UID):'All'}</div><div class="kh">${esc(getRoleLabel(ROLE,userDept()))}</div></div>
+    <div class="kpi p"><div class="kl">Sales owner</div><div class="kv">${(isSales()&&!isMgrView())?esc((DB.get('users')||[]).find(u=>u.uid===UID)?.slm_id||UID):'All'}</div><div class="kh">${esc(getRoleLabel(ROLE,userDept()))}</div></div>
   </div>
   <div class="frow" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
@@ -13646,7 +13655,7 @@ function crLoadExistingCustomer(code){
 }
 function crVisibleSubs(){
   const subs=DB.get('custreg_subs')||[];
-  if(isManager())return subs;
+  if(isMgrView())return subs;
   return subs.filter(s=>s.salesUid===UID||s.ownerSalesUid===UID||s.createdByUid===UID);
 }
 // ไฟล์แนบย้ายไป custreg_attachments แล้ว (2026-09) — ไม่มี sub.docs อีกต่อไป ระบุจำนวนไฟล์แนบต่อ slot
@@ -13676,7 +13685,7 @@ function crRenderSummary(){
   const stLbl={pending:'รออนุมัติ',approved:'อนุมัติแล้ว',rejected:'ไม่อนุมัติ'};
   el.innerHTML=`<div class="krow" style="margin-bottom:10px"><div class="kpi b"><div class="kl">ทั้งหมด</div><div class="kv">${counts.all}</div></div><div class="kpi g"><div class="kl">เปิดบัญชีใหม่</div><div class="kv">${counts.newOpen}</div></div><div class="kpi a"><div class="kl">แก้ไขเปลี่ยนแปลง</div><div class="kv">${counts.changes}</div></div><div class="kpi r"><div class="kl">รออนุมัติ</div><div class="kv">${counts.pending}</div></div></div>
   <div class="frow" style="gap:8px;margin-bottom:10px"><input id="cr-sum-q" placeholder="ค้นหาเอกสาร/ลูกค้า/Sales" value="${esc(q)}" oninput="crRenderSummary()" style="width:260px;padding:7px 10px;border:1px solid var(--BD);border-radius:7px"><select id="cr-sum-st" class="btn btn-sm" onchange="crRenderSummary()"><option value="">ทุกสถานะ</option><option value="pending" ${st==='pending'?'selected':''}>รออนุมัติ</option><option value="approved" ${st==='approved'?'selected':''}>อนุมัติแล้ว</option><option value="rejected" ${st==='rejected'?'selected':''}>ไม่อนุมัติ</option></select></div>
-  <div class="card"><div class="ch"><div class="ct2">สรุปตาม Sales</div><div style="font-size:11px;color:var(--TX3)">${(isSales()&&!isManager())?'เฉพาะรายการของคุณ':'รวมทุก Sales ที่มีสิทธิ์เห็น'}</div></div><div class="tw"><table><thead><tr><th>Sales</th><th>เปิดบัญชีใหม่</th><th>แก้ไขเปลี่ยนแปลง</th><th>รวม</th></tr></thead><tbody>${bySales.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.newOpen}</td><td>${r.changes}</td><td>${r.total}</td></tr>`).join('')||'<tr><td colspan="4" style="text-align:center;color:var(--TX3);padding:14px">ไม่มีข้อมูล</td></tr>'}</tbody></table></div></div>
+  <div class="card"><div class="ch"><div class="ct2">สรุปตาม Sales</div><div style="font-size:11px;color:var(--TX3)">${(isSales()&&!isMgrView())?'เฉพาะรายการของคุณ':'รวมทุก Sales ที่มีสิทธิ์เห็น'}</div></div><div class="tw"><table><thead><tr><th>Sales</th><th>เปิดบัญชีใหม่</th><th>แก้ไขเปลี่ยนแปลง</th><th>รวม</th></tr></thead><tbody>${bySales.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.newOpen}</td><td>${r.changes}</td><td>${r.total}</td></tr>`).join('')||'<tr><td colspan="4" style="text-align:center;color:var(--TX3);padding:14px">ไม่มีข้อมูล</td></tr>'}</tbody></table></div></div>
   <div class="card"><div class="ch"><div class="ct2">รายการลงทะเบียนลูกค้า</div><div style="font-size:11px;color:var(--TX3)">${(isSales()&&!isManager())?'เฉพาะรายการของคุณ':'ดูได้ทุก Sales'}</div></div><div class="tw"><table><thead><tr><th>เลขที่</th><th>ลูกค้า</th><th>ประเภทคำขอ</th><th>Sales เจ้าของงาน</th><th>ผู้กรอก</th><th>สถานะ</th><th>เอกสาร</th><th>วันที่</th><th>Action</th></tr></thead><tbody>${rows.map(s=>`<tr><td class="mono">${esc(s.docNo)}</td><td>${esc(s.shop||'')}</td><td>${esc(s.requestType||'—')}</td><td>${esc(s.ownerSalesName||s.sales||'')}</td><td>${esc(s.sales||'')}</td><td>${stLbl[s.status]||s.status}</td><td><button class="btn btn-xs" onclick="crShowSummaryDetail('${s.id}')" style="font-size:10px">ดูเอกสาร</button></td><td style="font-size:11px;color:var(--TX3)">${esc(s.date||'')}</td><td><button class="btn btn-xs" onclick="crShowSummaryDetail('${s.id}')">ดู</button></td></tr>`).join('')||'<tr><td colspan="9" style="text-align:center;color:var(--TX3);padding:18px">ไม่มีข้อมูล</td></tr>'}</tbody></table></div></div>`;
 }
 function crShowSummaryDetail(id){_cr.view='approve';_cr.viewSubId=id;pgCustReg();}
@@ -13707,7 +13716,7 @@ function crSec0(){
 <div class="card">
   <div style="font-size:13px;font-weight:700;color:var(--TX);margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--BD)">👥 ลูกค้าและ Sales เจ้าของงาน</div>
   <div class="cr-r2">
-    <div class="field"><label>Sales เจ้าของงาน</label>${isSales()&&!isManager()
+    <div class="field"><label>Sales เจ้าของงาน</label>${isSales()&&!isMgrView()
       ?`<div style="padding:8px 10px;border:1px solid var(--BD);border-radius:7px;background:var(--bg2);color:var(--TX);font-size:13px">${esc(UNAME)} <span class="badge bbl" style="font-size:10px">🔒 คุณ</span></div><input type="hidden" id="cr-sales-owner" value="${esc(UID)}">`
       :`<select id="cr-sales-owner">${crSalesUsers().map(u=>`<option value="${esc(u.uid)}" ${(_crV('cr-sales-owner')||UID)===u.uid?'selected':''}>${esc(u.name)} (${esc(u.role||'')})</option>`).join('')}</select>`
     }</div>
@@ -16149,11 +16158,11 @@ const ALL_NAV_PAGES=[
   {id:'auditlog',lbl:'🔍 Audit Log'},
 ];
 // role keys สำหรับหน้า Permissions (5-level hierarchy)
-const ALL_ROLES_PERM=['superadmin','admin','manager','officer','worker','sales_manager','sales_officer','sales_worker','marketing_manager','marketing','planning_manager','planning_officer','planning_worker'];
+const ALL_ROLES_PERM=['superadmin','admin','manager','officer','worker','sales_manager','sales_secretary','sales_officer','sales_worker','marketing_manager','marketing','planning_manager','planning_officer','planning_worker'];
 const ROLE_LBL_P={
   superadmin:'Super Admin', admin:'Admin',
   manager:'Manager', officer:'Officer', worker:'Worker',
-  sales_manager:'Sales Manager', sales_officer:'Sales Officer', sales_worker:'Sales Worker',
+  sales_manager:'Sales Manager', sales_secretary:'เลขาฝ่ายขาย', sales_officer:'Sales Officer', sales_worker:'Sales Worker',
   planning_manager:'Planning Manager', planning_officer:'Planning Officer', planning_worker:'Planning Worker',
   // backward-compat
   planning:'Planning (เดิม)', warehouse:'Warehouse (เดิม)', sales:'Sales (เดิม)',
@@ -16180,6 +16189,7 @@ const DEFAULT_ROLES={
   admin:{label:'Admin (IT)',pages:['dash','mysales','consi','promo_history','pricetiers','promocosts','quotation','mktpromo','forecast','planstock','po','planbook','booksummary','prodplan','prodsummary','custreg','sample','npd','skuadmin','groups','reports','auditlog']},
   // Sales department
   sales_manager:{label:'Sales Manager',pages:['dash','mysales','consi','promo_history','pricetiers','quotation','mktpromo','forecast','custreg','mycustgroups','sample','npd','reports']},
+  sales_secretary:{label:'เลขาฝ่ายขาย',pages:['dash','mysales','consi','promo_history','pricetiers','quotation','mktpromo','forecast','custreg','mycustgroups','sample','npd','reports']},
   sales_officer:{label:'Sales Officer',pages:['dash','mysales','promo_history','pricetiers','quotation','forecast','custreg','mycustgroups','sample','npd']},
   sales_worker:{label:'Sales Worker',pages:['dash','mysales','promo_history','pricetiers','quotation','forecast','custreg','mycustgroups','sample','npd']},
   // Marketing (2026-11-23)
@@ -24475,7 +24485,7 @@ const SR_DOCNO_SINCE = Date.parse('2026-10-05T00:00:00+07:00');
 // สิทธิ์ (2026-10-05): เดิมเช็คชื่อ role แบบเก่า (sales/manager/planning/warehouse) อย่างเดียว ผู้ใช้ role ใหม่
 // (sales_manager, planning_officer …) จึงไม่เห็นปุ่ม — ต้องอยู่ใน SR_WRITE_ROLES (ตรงกับ SAMPLE_REQUEST_ROLES
 // ใน server/app.js) ก่อนเสมอ ไม่งั้น server ปฏิเสธการบันทึก · ยังไม่มี role R&D ในระบบ ใช้ฝ่ายผลิต/แผนแทน
-const SR_WRITE_ROLES = ['superadmin', 'admin', 'manager', 'sales', 'sales_manager', 'sales_officer', 'sales_worker',
+const SR_WRITE_ROLES = ['superadmin', 'admin', 'manager', 'sales', 'sales_manager', 'sales_officer', 'sales_worker', 'sales_secretary',
   'planning', 'planning_manager', 'planning_officer', 'planning_worker', 'warehouse'];
 function _srCanWrite()    { return SR_WRITE_ROLES.includes(ROLE); }
 function srCanCreate()   { return _srCanWrite() && (isSales() || ['manager', 'superadmin', 'admin'].includes(ROLE)); }
@@ -24519,7 +24529,7 @@ function pgSampleEntry() {
 // ── ตัวกรองประวัติ (ใช้ร่วมกันระหว่างตารางหน้าแรกและรายงาน PDF) ─────────────
 function _srFilteredRows() {
   const all = getSR().filter(r => srType(r) === _sr.type);
-  const mineOnly = isSales() && !isManager();
+  const mineOnly = isSales() && !isMgrView();
   const tabSrc = _sr.tab === 'pending'  ? all.filter(r => r.status === 'pending') :
                  _sr.tab === 'rd'       ? all.filter(r => ['approved', 'rd_developing'].includes(r.status)) :
                  _sr.tab === 'dispatch' ? all.filter(r => (_sr.type === 'new' ? ['rd_ready'] : ['approved', 'preparing']).includes(r.status)) :
@@ -24810,7 +24820,7 @@ function pgSample() {
   const isNew = _sr.type === 'new';
   const allSR = getSR();
   const all = allSR.filter(r => srType(r) === _sr.type);
-  const myReqs = (isSales() && !isManager()) ? all.filter(r => r.by === UID) : all;
+  const myReqs = (isSales() && !isMgrView()) ? all.filter(r => r.by === UID) : all;
   const cnt = st => all.filter(r => (Array.isArray(st) ? st : [st]).includes(r.status)).length;
   const cntPending = cnt('pending');
   const cntRD = cnt(['approved', 'rd_developing']);
@@ -24836,7 +24846,7 @@ function pgSample() {
     <div class="kpi t"><div class="kl">${isNew ? 'รอจัดส่ง/ส่งแล้ว' : 'กำลังเตรียม/ส่ง'}</div><div class="kv">${cntDispatch + cnt('dispatched') - (isNew ? 0 : cnt('approved'))}</div></div>
   </div>
   <div class="tabs" style="margin-bottom:10px">
-    ${tTab('all', (isSales() && !isManager()) ? '📋 รายการของฉัน' : '📋 ประวัติทั้งหมด', 0)}
+    ${tTab('all', (isSales() && !isMgrView()) ? '📋 รายการของฉัน' : '📋 ประวัติทั้งหมด', 0)}
     ${canApprove ? tTab('pending', '✅ รออนุมัติ', cntPending) : ''}
     ${isNew && canRD ? tTab('rd', '🧑‍🔬 งาน R&D', cntRD) : ''}
     ${canDispatch ? tTab('dispatch', '📦 รอเตรียม/จัดส่ง', cntDispatch) : ''}

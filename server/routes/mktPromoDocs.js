@@ -17,7 +17,7 @@ const { sendMail, escapeHtml } = require('../lib/mailer');
 //   · ขั้นอนุมัติเรียงตามลำดับ แต่ละขั้นมีผู้อนุมัติได้หลายคน (คนใดคนหนึ่งอนุมัติ = ผ่านขั้น) · ผู้เสนออนุมัติเองไม่ได้
 //   · อนุมัติครบ = ออกเลข M + ส่งอีเมลแจ้ง CC (แทนการถ่ายสำเนากระดาษ)
 const MKT_SEED = 44, PRO_SEED = 232;
-const CREATE_ROLES = ['superadmin', 'admin', 'marketing', 'marketing_manager', 'sales_manager'];
+const CREATE_ROLES = ['superadmin', 'admin', 'marketing', 'marketing_manager', 'sales_manager', 'sales_secretary']; // เลขาฝ่ายขายเตรียมเอกสารแทนผู้จัดการได้ (ไม่อนุมัติ)
 const ALL_ROLES = ['superadmin', 'admin', 'marketing_manager'];
 const ADMIN_ROLES = ['superadmin', 'admin'];
 const CHANNELS = [

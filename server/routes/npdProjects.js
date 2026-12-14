@@ -19,7 +19,7 @@ const { sendMail, escapeHtml } = require('../lib/mailer');
 //   ⑯ บัญชีต้นทุนคิดทุนจริง → ⑰ Sales เสนอราคา คุณโอ: อนุมัติ / คุยราคาใหม่ / ปรับ spec (⑭) / ยุติ → ⑱ บัญชีโรงงานเปิดรหัส
 // ผู้รับผิดชอบ lin/o/rd/cost_acct/factory_acct มาจาก npd_settings (แอดมินตั้ง) · แอดมินทำแทนทุกขั้นได้ (log ระบุ)
 // ข้อมูลทุน (cost_json: prelim/final) เห็นเฉพาะ RD / บัญชีต้นทุน / คุณโอ / พี่หลิน (ผู้ใช้สั่ง 2026-11-25) / แอดมิน
-const CREATE_ROLES = ['superadmin', 'admin', 'manager', 'sales', 'sales_manager', 'sales_officer', 'sales_worker'];
+const CREATE_ROLES = ['superadmin', 'admin', 'manager', 'sales', 'sales_manager', 'sales_officer', 'sales_worker', 'sales_secretary'];
 const HEAD_ROLES = ['superadmin', 'admin', 'manager', 'sales_manager'];
 const ADMIN_ROLES = ['superadmin', 'admin'];
 const SETTING_KEYS = { lin: 'พี่หลิน (บันทึกผลคุณอ้อย)', o: 'คุณโอ', rd: 'ทีม RD', cost_acct: 'บัญชีต้นทุนโรงงาน', factory_acct: 'บัญชีโรงงาน (เปิดรหัสสินค้า)' };

@@ -124,17 +124,17 @@ function buildApp(db, opts = {}) {
   app.use('/api/sales_teams', require('./routes/salesTeams')(db)); // ทีมขาย + สิทธิ์ดูยอด (2026-10-03)
   // สิทธิ์เขียนใบโปรร่าง (promo_drafts, 2026-09-03) — ให้ตรงกับ role ที่เข้าหน้า promo_history ได้อยู่แล้ว
   // (MASTER_DATA_ROLES ด้านบนไม่มี role ฝ่ายขายเลย ใช้ไม่ได้กับฟีเจอร์นี้)
-  const PROMO_DRAFT_ROLES = ['superadmin', 'admin', 'sales_manager', 'sales_officer', 'sales_worker', 'sales'];
+  const PROMO_DRAFT_ROLES = ['superadmin', 'admin', 'sales_manager', 'sales_officer', 'sales_worker', 'sales', 'sales_secretary'];
   // สิทธิ์เขียนของตัวอย่าง (sample_requests, 2026-09) — หน้านี้ให้ทั้งฝ่ายขาย (สร้าง/อนุมัติ) และฝ่าย
   // planning/warehouse (เตรียม/จัดส่ง) เขียนได้ ต้องรวม role ทั้งสองฝั่ง (MASTER_DATA_ROLES ไม่มี role
   // ฝ่ายขาย/คลังเลย ใช้ไม่ได้กับฟีเจอร์นี้เหมือนกับ PROMO_DRAFT_ROLES ด้านบน)
   const SAMPLE_REQUEST_ROLES = ['superadmin', 'admin', 'manager',
-    'sales', 'sales_manager', 'sales_officer', 'sales_worker',
+    'sales', 'sales_manager', 'sales_officer', 'sales_worker', 'sales_secretary',
     'planning', 'planning_manager', 'planning_officer', 'planning_worker', 'warehouse'];
   // สิทธิ์เขียนข้อมูลลูกค้า/ไฟล์แนบ (custreg_subs, custreg_attachments, 2026-09) — ตรงกับ canCreate ใน
   // pgSample()-style gate ของหน้านี้เอง (index.html: sales/manager/superadmin สร้างได้ — ไม่มี planning/
   // warehouse เกี่ยวข้องกับฟีเจอร์นี้ ต่างจาก sample_requests)
-  const CUSTREG_ROLES = ['superadmin', 'admin', 'manager', 'sales', 'sales_manager', 'sales_officer', 'sales_worker'];
+  const CUSTREG_ROLES = ['superadmin', 'admin', 'manager', 'sales', 'sales_manager', 'sales_officer', 'sales_worker', 'sales_secretary'];
   // แก้ workflow config (pgCrWorkflowSettings) เป็นงาน admin ล้วนๆ แยกจากสิทธิ์สร้างคำขอปกติ
   const APPROVAL_WORKFLOW_ROLES = ['superadmin', 'admin', 'manager'];
 
@@ -354,7 +354,7 @@ function buildApp(db, opts = {}) {
   // เมนู "จัดกลุ่มลูกค้าของฉัน" (2026-12-12): เซลส์แก้ได้ 3 ช่อง — Corporate group / Category (Sales) / กลุ่ม (Sales)
   // ของลูกค้าที่ตัวเองเห็นเท่านั้น (canSeeCust) · CRUD ด้านล่างยังจำกัดเขียนเฉพาะ MASTER_DATA_ROLES เหมือนเดิม
   // ไม่แตะช่องอื่น (หมวดผู้บริหาร / Category เดิม / Sales) และบันทึกลง audit_log ฝั่ง server
-  const SALES_FIELD_ROLES = [...new Set([...MASTER_DATA_ROLES, 'manager', 'sales', 'sales_manager', 'sales_officer', 'sales_worker'])];
+  const SALES_FIELD_ROLES = [...new Set([...MASTER_DATA_ROLES, 'manager', 'sales', 'sales_manager', 'sales_officer', 'sales_worker', 'sales_secretary'])];
   app.post('/api/customer_profiles/sales_fields', authed, requireRole(...SALES_FIELD_ROLES), (req, res) => {
     const { code, field } = req.body || {};
     const c = String(code || '').trim();

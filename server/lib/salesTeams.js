@@ -62,6 +62,8 @@ function defaultScope(u, teams) {
   if (/sales\s*director|sales\s*manager/.test(pos)) return 'dept';
   // role ผู้จัดการฝ่ายขาย แต่ตำแหน่งในระบบไม่ใช่ Manager (เช่น ผจก.ธุรกิจค้าส่ง ตำแหน่ง "Sales") = ทั้งแผนก
   if (u.role === 'sales_manager') return 'dept';
+  // เลขาฝ่ายขาย (2026-12-14, ผู้ใช้เลือก "เห็นทั้งสองแผนก") = ทั้งทีม (ร้านค้า + ค้าส่ง)
+  if (u.role === 'sales_secretary') return 'team';
   return 'self';
 }
 
@@ -91,7 +93,8 @@ function scopeFor(db, uid, cfg = loadConfig(db), users = usersOf(db)) {
   // รหัสที่ดูยอดได้ = รหัสที่ติ๊กไว้ในหน้าจัดการผู้ใช้ของคนนั้นเท่านั้น (2026-12-07, ผู้ใช้สั่ง "ปรับสิทธิการมองเห็นยอดขายให้ตรงกับ
   // ที่ตั้งค่า") — เดิมรวมรหัสของทุกคนในทีม/ลูกทีม (pool) ทำให้คุณเป็ดเห็นยอดทั้งฝ่ายร้านค้าทั้งที่ในฟอร์มติ๊กแค่ 500,108
   // ทีม/ลูกทีม (pool → uids) ยังใช้กับรายชื่อในตัวกรอง และลูกค้าเจ้า MT ของลูกทีม (lib/customerScope.js) ตามเดิม
-  const codes = pool ? codesOf(me) : [];
+  // เลขาฝ่ายขาย (sales_secretary) ไม่มีรหัสขายของตัวเอง → เห็นรหัสของทุกคนในขอบเขต (ทั้งทีม) · ถ้าติ๊กรหัสเองไว้ ใช้ที่ติ๊ก
+  const codes = !pool ? [] : me.role === 'sales_secretary' && !codesOf(me).length ? [...new Set(pool.flatMap(codesOf))] : codesOf(me);
   return {
     scope, source: set?.scope ? 'set' : 'default', all: !pool, scope_teams: scope === 'teams' ? (set?.teams || []) : [], team: team ? { id: team.id, name: team.name } : null,
     uids: pool ? pool.map(u => u.uid) : [], codes,

@@ -535,7 +535,7 @@ module.exports = function salesForecastRoutes(db) {
 
   // ── ภาพรวม (planner / ผู้บริหาร) ─────────────────────────────────────────────────────────
   // GET /consolidated?ym=&grain=month|week|half — ยอดสุดท้าย (v_fc_final) ราย sku × ช่วง + แยกแหล่ง
-  router.get('/consolidated', requireRole(...PLANNER_ROLES, 'manager', 'sales_manager'), (req, res) => {
+  router.get('/consolidated', requireRole(...PLANNER_ROLES, 'manager', 'sales_manager', 'sales_secretary'), (req, res) => {
     const ym = String(req.query.ym || ''), grain = ['month', 'week', 'half'].includes(req.query.grain) ? req.query.grain : 'half';
     if (!ymOk(ym)) return bad(res, 'ym (YYYY-MM) is required');
     const col = grain === 'month' ? `'${ym}'` : grain === 'week' ? "substr(bucket, 1, length(bucket) - 1)" : 'bucket';
@@ -598,7 +598,7 @@ module.exports = function salesForecastRoutes(db) {
   // GET /accuracy?ym= → แถวราย หน่วยวางแผน × SKU (แถว sales) + แถวยอดรวมบริษัท (planner) · สรุปรายผู้กรอก
   //   WAPE = Σ|forecast − จริง| ÷ Σจริง (รายเดือน และรายครึ่งสัปดาห์) · bias = Σ(forecast − จริง) ÷ Σจริง (+ = forecast สูงไป)
   //   เดือนที่ยังไม่จบ: ใช้เฉพาะครึ่งสัปดาห์ที่ผ่านไปครบแล้ว ทั้งฝั่ง forecast และฝั่งจริง
-  router.get('/accuracy', requireRole(...PLANNER_ROLES, 'manager', 'sales_manager'), (req, res) => {
+  router.get('/accuracy', requireRole(...PLANNER_ROLES, 'manager', 'sales_manager', 'sales_secretary'), (req, res) => {
     const ym = String(req.query.ym || '');
     if (!ymOk(ym)) return bad(res, 'ym (YYYY-MM) is required');
     const t = today();
@@ -649,7 +649,7 @@ module.exports = function salesForecastRoutes(db) {
   });
 
   // ติดตามการส่ง: ต่อผู้กรอก นับแถวตามสถานะ
-  router.get('/progress', requireRole(...PLANNER_ROLES, 'manager', 'sales_manager'), (req, res) => {
+  router.get('/progress', requireRole(...PLANNER_ROLES, 'manager', 'sales_manager', 'sales_secretary'), (req, res) => {
     const ym = String(req.query.ym || '');
     if (!ymOk(ym)) return bad(res, 'ym (YYYY-MM) is required');
     res.json({ ym, period: period(ym), rows: db.prepare(`SELECT l.created_by AS uid, u.name, u.department, l.role_src,
