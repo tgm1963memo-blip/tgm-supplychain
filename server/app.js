@@ -81,6 +81,7 @@ function buildApp(db, opts = {}) {
   const lineReport = require('./routes/lineReport');
   app.use('/api/line/webhook', lineReport.webhookRouter(db));
   app.get('/public/line-reports/:token/:n.png', lineReport.publicImage);
+  app.get('/public/line-reports/file/:token', lineReport.publicFile(db));
   app.use(express.json({ limit: '5mb' }));
 
   // tss-wms local backend (Supabase-compatible, /wms/*) — off until WMS_DB_PATH/WMS_JWT_SECRET are set. See wms/index.js.

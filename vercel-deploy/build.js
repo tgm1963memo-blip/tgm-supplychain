@@ -129,6 +129,9 @@ async function build() {
 
   fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(outPath, html, 'utf8');
+  // หน้าโหลด Excel สิ้นเดือนจากลิงก์ใน LINE (2026-12-16, server/lib/monthlyReportFiles.js fileUrl)
+  const dl = fs.readFileSync(path.join(__dirname, '../deploy-shared/report-download.html'), 'utf8');
+  fs.writeFileSync(path.join(outDir, 'report.html'), dl.replace('__API_BASE__', API_BASE_URL), 'utf8');
 
   const gzipSize = zlib.gzipSync(html).length;
   console.log(`Built ${outPath} (${(html.length / 1024).toFixed(0)} KB raw, ${(gzipSize / 1024).toFixed(0)} KB gzipped), API_BASE=${API_BASE_URL}`);

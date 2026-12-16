@@ -4,7 +4,8 @@
 // รายสัปดาห์ (2026-11-13, ผู้ใช้ขอ — ทุกวันจันทร์ ยอดรวมบิลลงวันจันทร์นั้น ตั้งแต่ 2026-11-25)
 // ลำดับ: สร้างข้อมูล (lib/weeklySalesReport.js) → วาดรูป 4 รูป (lib/renderReportImage.js) → เก็บรูปไว้ให้ LINE ดึงทาง
 // GET /public/line-reports/<token>/<n>.png → push ข้อความสรุป + รูป 4 รูป (รวม 5 ข้อความ = เพดานต่อครั้งของ LINE)
-// แต่ละกลุ่มเลือกรับรายงานได้แยกกัน: line_targets.active = รายสัปดาห์ · daily_active = รายวัน · บันทึกผลใน line_report_runs
+// สิ้นเดือน (2026-12-16, lib/monthlyReportFiles.js): ข้อความสรุป + ลิงก์ Excel 2 ไฟล์
+// แต่ละกลุ่มเลือกรับรายงานได้แยกกัน: line_targets.active = รายสัปดาห์ · daily_active = รายวัน · monthly_active = สิ้นเดือน · บันทึกผลใน line_report_runs
 
 const fs = require('fs');
 const path = require('path');
@@ -14,6 +15,7 @@ const { buildWeeklyReport } = require('./weeklySalesReport');
 const { applyChocoToReport } = require('./chocoPos');
 const { renderReportPngs, renderDailyPngs } = require('./renderReportImage');
 const { buildDailyReport } = require('./dailySalesReport');
+const { createMonthlyFiles, monthlyText } = require('./monthlyReportFiles');
 const line = require('./lineMessaging');
 const { publicBaseUrl } = require('./publicUrl');
 
@@ -21,7 +23,7 @@ const { publicBaseUrl } = require('./publicUrl');
 const IMAGE_DIR = process.env.LINE_REPORT_IMAGE_DIR || path.join(path.dirname(DB_PATH), 'line-reports');
 const KEEP_DAYS = 120;
 // คอลัมน์ใน line_targets ที่บอกว่ากลุ่มรับรายงานชนิดนั้น (ค่าคงที่ ใช้ต่อ SQL ได้)
-const TARGET_COL = { weekly: 'active', daily: 'daily_active' };
+const TARGET_COL = { weekly: 'active', daily: 'daily_active', monthly: 'monthly_active' };
 const TOKEN_RE = /^[a-f0-9]{32}$/;
 
 function imagePath(token, n) {
@@ -93,12 +95,17 @@ async function prepareDaily(db, { from, to }) {
   return { rep, token, messages: [{ type: 'text', text: dailyText(rep) }, ...images] };
 }
 
+async function prepareMonthly(db, range) {
+  const r = await createMonthlyFiles(db, range);
+  return { rep: r.rep, token: r.files[0].token, messages: [{ type: 'text', text: monthlyText(r) }] };
+}
+
 // กลุ่มที่เปิดรับรายงานชนิดนี้
 function activeTargets(db, report) {
   return db.prepare(`SELECT target_id FROM line_targets WHERE ${TARGET_COL[report]} = 1 AND left_at IS NULL`).all().map((r) => r.target_id);
 }
 
-const PREPARE = { weekly: prepare, daily: prepareDaily };
+const PREPARE = { weekly: prepare, daily: prepareDaily, monthly: prepareMonthly };
 
 // ส่งรายงาน — targets ไม่ระบุ = ทุกกลุ่มที่เปิดรับรายงานชนิดนี้ · คืนสรุปผลต่อกลุ่ม
 async function sendReport(db, { report = 'weekly', from, to, trigger = 'manual', user = null, targets = null }) {

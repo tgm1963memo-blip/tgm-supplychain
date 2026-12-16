@@ -1,14 +1,18 @@
 'use strict';
 
 // ตั้งเวลาส่งรายงาน LINE จากหน้าเว็บ (2026-12-16) — ตาราง line_report_schedules ตรวจทุก 30 วินาที แก้แล้วมีผลทันทีไม่ต้อง restart
-//   days: รายวัน/รายสัปดาห์ = วันในสัปดาห์ "1,2,3" (0 = อาทิตย์) · time = "HH:MM" เวลาเครื่อง (เวลาไทย)
+//   days: รายวัน/รายสัปดาห์ = วันในสัปดาห์ "1,2,3" (0 = อาทิตย์) · สิ้นเดือน = วันที่ "1"–"28" ตรงเสาร์/อาทิตย์เลื่อนเป็นวันจันทร์ · time = "HH:MM" เวลาเครื่อง (เวลาไทย)
 // กติกา: ส่งวันละครั้งต่อรายงาน (last_run_date) · service เพิ่งเปิดหลังเวลาส่งไม่เกิน 60 นาที = ส่งตามหลัง เกินนั้นข้ามไป
 
 const line = require('./lineMessaging');
 
 const CATCH_UP_MIN = 60;
-const REPORTS = ['daily', 'weekly'];
-const DEFAULTS = { daily: { enabled: 1, days: '1,2,3,4,5', time: '10:00' }, weekly: { enabled: 0, days: '1', time: '08:30' } };
+const REPORTS = ['daily', 'weekly', 'monthly'];
+const DEFAULTS = {
+  daily: { enabled: 1, days: '1,2,3,4,5', time: '10:00' },
+  weekly: { enabled: 0, days: '1', time: '08:30' },
+  monthly: { enabled: 1, days: '10', time: '10:00' },
+};
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -43,7 +47,9 @@ function updateSchedule(db, report, patch, user = null, now = new Date()) {
   let days = cur.days;
   if (patch.days !== undefined) {
     const list = [...new Set((Array.isArray(patch.days) ? patch.days : String(patch.days).split(',')).map(String))].sort();
-    if (!list.length || list.some((x) => !/^[0-6]$/.test(x))) throw bad('เลือกวันที่จะส่งอย่างน้อย 1 วัน');
+    if (report === 'monthly') {
+      if (list.length !== 1 || !/^([1-9]|1\d|2[0-8])$/.test(list[0])) throw bad('วันที่ส่งต้องอยู่ระหว่าง 1–28');
+    } else if (!list.length || list.some((x) => !/^[0-6]$/.test(x))) throw bad('เลือกวันที่จะส่งอย่างน้อย 1 วัน');
     days = list.join(',');
   }
   const enabled = patch.enabled === undefined ? cur.enabled : patch.enabled ? 1 : 0;
@@ -53,21 +59,39 @@ function updateSchedule(db, report, patch, user = null, now = new Date()) {
     .run(enabled, days, time, last, user, report);
 }
 
+// วันที่ตั้งไว้ของรอบสิ้นเดือนที่ต้องส่งวันนี้ (หลังเลื่อนเสาร์/อาทิตย์ไปวันจันทร์) หรือ null
+// ดูเดือนก่อนด้วย: วันที่ 28 ก.พ. ที่เป็นวันเสาร์ ส่งจริง 2 มี.ค. แต่ยังเป็นรอบของ ก.พ.
+function monthlyNominal(day, now) {
+  for (const off of [0, -1]) {
+    const nominal = new Date(now.getFullYear(), now.getMonth() + off, Number(day));
+    const send = new Date(nominal);
+    send.setDate(send.getDate() + ({ 6: 2, 0: 1 }[send.getDay()] || 0));
+    if (ymd(send) === ymd(now)) return nominal;
+  }
+  return null;
+}
+
 // ถึงเวลาส่งหรือยัง
 function isDue(s, now) {
-  if (!s.enabled || s.last_run_date === ymd(now) || !s.days.split(',').includes(String(now.getDay()))) return false;
+  if (!s.enabled || s.last_run_date === ymd(now)) return false;
+  if (s.report === 'monthly' ? !monthlyNominal(s.days, now) : !s.days.split(',').includes(String(now.getDay()))) return false;
   const late = nowMin(now) - minutes(s.time);
   return late >= 0 && late <= CATCH_UP_MIN;
 }
 
-function defaultRange(report, now = new Date()) {
+// ช่วงยอดถ้าส่งวัน now · สิ้นเดือน = ทั้งเดือนก่อนหน้า (days = วันที่ที่ตั้งไว้)
+function defaultRange(report, now = new Date(), days = null) {
+  if (report === 'monthly') {
+    const n = (days && monthlyNominal(days, now)) || now;
+    return { from: ymd(new Date(n.getFullYear(), n.getMonth() - 1, 1)), to: ymd(new Date(n.getFullYear(), n.getMonth(), 0)) };
+  }
   return report === 'daily' ? require('./dailySalesReport').dailyRange(now) : require('./weeklySalesReport').reportRange(now);
 }
 
 // ทำรอบของรายงานหนึ่ง — ไม่มีกลุ่มติ๊กรับ / ไม่มีบิลในช่วง (วันหยุด) = ไม่ส่ง
-async function runReport(db, report, { now = new Date(), beforeSend = null, sender = require('./lineWeeklyReport'), log = console } = {}) {
+async function runReport(db, report, { now = new Date(), days = null, beforeSend = null, sender = require('./lineWeeklyReport'), log = console } = {}) {
   if (!sender.activeTargets(db, report).length) { log.log(`[lineReport] ${report}: ไม่มีกลุ่มที่เปิดรับ — ข้าม`); return null; }
-  const range = defaultRange(report, now);
+  const range = defaultRange(report, now, days);
   try {
     if (beforeSend) await beforeSend();
     if (report === 'daily' && require('./dailySalesReport').buildDailyReport(db, range).empty) { log.log(`[lineReport] daily ${range.from}..${range.to}: ไม่มีบิล — ข้าม`); return null; }
@@ -88,7 +112,7 @@ async function tick(db, opts = {}) {
   for (const s of listSchedules(db)) {
     if (!isDue(s, now)) continue;
     db.prepare('UPDATE line_report_schedules SET last_run_date = ? WHERE report = ?').run(ymd(now), s.report);
-    await runReport(db, s.report, { ...opts, now });
+    await runReport(db, s.report, { ...opts, now, days: s.days });
   }
 }
 
@@ -102,6 +126,10 @@ function startScheduler(db, { beforeSend } = {}) {
     try { await tick(db, { beforeSend }); } catch (e) { console.error('[lineReport]', e.message); } finally { running = false; }
   }, 30 * 1000);
   timer.unref();
+  // ลบไฟล์ Excel ที่ลิงก์หมดอายุ ทุกชั่วโมง
+  const clean = () => { try { require('./monthlyReportFiles').cleanupFiles(db); } catch (e) { console.warn('[lineReport] ลบไฟล์หมดอายุ:', e.message); } };
+  clean();
+  setInterval(clean, 3600 * 1000).unref();
   return timer;
 }
 

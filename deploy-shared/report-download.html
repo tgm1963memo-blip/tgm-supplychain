@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>ดาวน์โหลดรายงานยอดขาย</title>
+<style>
+body{font-family:'Noto Sans Thai',sans-serif;background:#F4F6F9;color:#14163A;margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+main{background:#fff;border:1px solid #D9DCE8;border-radius:12px;padding:24px;max-width:380px;text-align:center}
+h1{font-size:18px;margin:0 0 8px}p{font-size:14px;line-height:1.6;margin:0 0 16px;color:#4B4F6E}
+a{display:inline-block;background:#1B2064;color:#fff;text-decoration:none;border-radius:8px;padding:12px 20px;font-size:15px}
+</style>
+</head>
+<body>
+<main><h1 id="t">กำลังดาวน์โหลดไฟล์ Excel</h1><p id="m">ถ้าไฟล์ไม่เริ่มโหลดเอง กดปุ่มด้านล่าง</p><a id="a" href="#">ดาวน์โหลดไฟล์</a></main>
+<script>
+// ลิงก์ไฟล์ในข้อความ LINE ชี้มาที่นี่แทนที่อยู่ server โดยตรง เพราะที่อยู่ tunnel เปลี่ยนได้ (build.js ใส่ค่าล่าสุดให้ทุกครั้งที่ deploy)
+(function(){
+  var f=new URLSearchParams(location.search).get('f')||'',a=document.getElementById('a');
+  if(!/^[a-f0-9]{32}$/.test(f)){
+    document.getElementById('t').textContent='ลิงก์ไม่ถูกต้อง';
+    document.getElementById('m').textContent='กรุณาเปิดจากข้อความในกลุ่มไลน์อีกครั้ง';
+    a.style.display='none';return;
+  }
+  a.href='__API_BASE__/public/line-reports/file/'+f;
+  location.href=a.href;
+})();
+</script>
+</body>
+</html>

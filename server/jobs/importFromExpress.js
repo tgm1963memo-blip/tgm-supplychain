@@ -1988,9 +1988,10 @@ async function syncSalesLinesMonthly(db) {
     // + รหัส Sales ย่อยที่เก็บแยก (2026-10-27, KEEP_SUB_SLM_CODES) — เปลี่ยนแล้วต้องสร้างใหม่ทุกแฟ้มเช่นกัน
     // + เจ้าของยอดรายสินค้า (2026-10-27)
     const skuSig = [...skuOv].map(([c, m]) => [c, [...m].sort()]).sort();
+    // + 'returns-2026-12-16' = สร้างใหม่ครั้งเดียวให้มีบรรทัดใบลดหนี้/รับคืน (sales_return_lines) ของทุกแฟ้ม
     // + 'qty-bundle-2026-11-16' = สร้างใหม่ครั้งเดียวหลังแก้ qty_base / ตัดบรรทัดลูกของชุดโปร (ข้างล่าง)
     // + ประวัติเจ้าของลูกค้า (2026-12-11, lib/custOwnerHistory.js) — เจ้าของเปลี่ยน = ใบไม่มีรหัสหลังวันนั้นต้องคำนวณใหม่
-    const s = JSON.stringify([require('../lib/salesDocs').NON_SALES_DOC_PREFIXES, [...slmOv].sort(), [...KEEP_SUB_SLM_CODES].sort(), skuSig, 'qty-bundle-2026-11-16', historySignature(db)]);
+    const s = JSON.stringify([require('../lib/salesDocs').NON_SALES_DOC_PREFIXES, [...slmOv].sort(), [...KEEP_SUB_SLM_CODES].sort(), skuSig, 'qty-bundle-2026-11-16', 'returns-2026-12-16', historySignature(db)]);
     let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
     return h;
   })();
@@ -2011,9 +2012,22 @@ async function syncSalesLinesMonthly(db) {
     if (!rows.length) { allOk = false; continue; }
     const monthly = new Map();
     const daily = new Map();
+    const returns = new Map();
     const isBundleComponent = bundleComponentTest(rows); // ยอดซ้ำกับบรรทัดหัวชุด — ดู bundleComponentTest
     for (const r of rows) {
       const docNum = cleanText(r.DOCNUM);
+      // ใบลดหนี้/รับคืนจากลูกค้า = POSOPR '2' (2026-12-16, Excel สิ้นเดือน lib/monthlySalesWorkbook.js) — เก็บรายบรรทัดแยกตาราง
+      // ไม่หักจาก sales_lines_* (หน้าอื่นนับจำนวนขายตามเดิม) · เทียบแผ่น "ลดหนี้" ของฝ่ายขาย พ.ย. 2569 ตรง 499/499 รายการ
+      // PSTKCOD มีค่า = บรรทัดลูกของชุดโปร ซ้ำกับบรรทัดหัวชุด · TRNQTY = จำนวนที่ลดหนี้ แม้ของไม่กลับเข้าคลัง (XTRNQTY = 0)
+      if (cleanText(r.POSOPR) === '2') {
+        const d = toIsoDate(r.DOCDAT), sku = cleanText(r.STKCOD), cust = cleanText(r.PEOPLE);
+        if (d && sku && cust && !cleanText(r.PSTKCOD) && passesCompanyDateCutoff(company, r.DOCDAT)) {
+          const qty = Math.abs(Number(r.TRNQTY) || 0);
+          returns.set(`${docNum}\u0001${cleanText(r.SEQNUM)}`, [d, cust, sku, cleanText(r.STKDES), cleanText(r.TQUCOD), qty,
+            qty * (Number(r.TFACTOR) || 1), Math.abs(Number(r.NETVAL) || 0), cleanText(r.RDOCNUM).split(/\s+/)[0]]);
+        }
+        continue;
+      }
       if (!WMS_GENERAL_SALE_PREFIXES.has(docNum.slice(0, 2))) continue;
       if (isNonSalesDocNum(docNum)) continue;
       if (isBundleComponent(r)) continue;
@@ -2050,6 +2064,8 @@ async function syncSalesLinesMonthly(db) {
       rows: [...monthly].map(([key, v]) => [company, ...key.split('\u0001'), v.qty, v.qtyBase, v.amount]) });
     writeTableDiff(db, { table: 'sales_lines_daily', keyCols: ['company', 'd', 'cust_code', 'slm_code', 'sku', 'unit_code'], valCols: ['qty', 'qty_base', 'amount'], scope: byCo,
       rows: [...daily].map(([key, v]) => [company, ...key.split('\u0001'), v.qty, v.qtyBase, v.amount]) });
+    writeTableDiff(db, { table: 'sales_return_lines', keyCols: ['company', 'doc_num', 'seq_num'], valCols: ['d', 'cust_code', 'sku', 'name', 'unit_code', 'qty', 'qty_base', 'amount', 'ref_doc'], scope: byCo,
+      rows: [...returns].map(([key, v]) => [company, ...key.split('\u0001'), ...v]) });
     rowsImported += monthly.size;
     setState.run(source, mtimeMs, new Date().toISOString());
   }

@@ -1144,6 +1144,37 @@ function runMigrations(db) {
     updated_by TEXT,
     updated_at TEXT
   )`);
+  // Excel สิ้นเดือน (2026-12-16): บรรทัดใบลดหนี้/รับคืนจาก STCRD (jobs/importFromExpress.js syncSalesLinesMonthly) ·
+  // line_report_files = ไฟล์ที่โหลดได้จากลิงก์ในไลน์จนถึง expires_at · line_report_shop_months = ยอด Shop หน้าร้านรายเดือนจาก Choco (ดึงช้า เก็บไว้)
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS sales_return_lines (
+      company   TEXT NOT NULL,
+      doc_num   TEXT NOT NULL,
+      seq_num   TEXT NOT NULL,
+      d         TEXT NOT NULL,
+      cust_code TEXT NOT NULL,
+      sku       TEXT NOT NULL,
+      name      TEXT,
+      unit_code TEXT NOT NULL DEFAULT '',
+      qty       REAL NOT NULL DEFAULT 0,
+      qty_base  REAL NOT NULL DEFAULT 0,
+      amount    REAL NOT NULL DEFAULT 0,
+      ref_doc   TEXT,
+      PRIMARY KEY (company, doc_num, seq_num)
+    );
+    CREATE INDEX IF NOT EXISTS idx_sales_return_lines_d ON sales_return_lines(d);
+    CREATE TABLE IF NOT EXISTS line_report_files (
+      token TEXT PRIMARY KEY,
+      filename TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+      expires_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS line_report_shop_months (
+      ym TEXT PRIMARY KEY,
+      amount REAL NOT NULL,
+      fetched_at TEXT NOT NULL
+    );
+  `);
 
   // Tops เบเกอรี่ (KK = 30-TA/TB/TF) + Saladbar (AA = 30-TD) ไม่แทนด้วยยอดสาขา (2026-10-20, ผู้ใช้แจ้ง "คุณปูยังขาดข้อมูลการขายของ TOP")
   // — ตั้งครั้งเดียวเมื่อยังไม่เคยตั้ง keep_skus · หลังจากนี้แก้ได้ในหน้า Master (lib/chainSales.js)

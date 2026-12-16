@@ -7074,7 +7074,7 @@ async function lineReportRender(){
   // ปัญหาที่ทำให้ส่งไม่ได้ = แถบเตือน · PUBLIC_API_URL ไม่ตั้งยังส่งได้ปกติ = หมายเหตุตัวเล็ก (ผู้ใช้ทักว่าแถบส้มดูเหมือนเสีย 2026-11-16)
   const warn=[!s.configured&&'ยังส่งไม่ได้ — ยังไม่ได้ตั้ง LINE_CHANNEL_ACCESS_TOKEN / LINE_CHANNEL_SECRET ใน server/.env',
     !s.schedules&&'เซิร์ฟเวอร์ยังเป็นรุ่นเก่า — restart service ก่อนใช้งานส่วนนี้'].filter(Boolean);
-  const notes=[!s.public_url_set&&'รูปและลิงก์ไฟล์ใช้ที่อยู่ tunnel ชั่วคราว ถ้าที่อยู่เปลี่ยน ของในข้อความเก่าจะเปิดไม่ได้ (ส่งใหม่ได้)'].filter(Boolean);
+  const notes=[!s.public_url_set&&'รูปในข้อความใช้ที่อยู่ tunnel ชั่วคราว ถ้าที่อยู่เปลี่ยน รูปเก่าจะเปิดไม่ได้ (ส่งใหม่ได้) · ลิงก์ Excel ไม่กระทบ'].filter(Boolean);
   const live=targets.filter(t=>!t.left_at);
   const stTxt={sent:'ส่งแล้ว',partial:'ส่งได้บางกลุ่ม',failed:'ไม่สำเร็จ'};
   const DOW=['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];

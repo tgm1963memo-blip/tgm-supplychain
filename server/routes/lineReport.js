@@ -3,6 +3,7 @@
 // รายงาน LINE รายสัปดาห์ (2026-11-13) + รายวัน (2026-12-16) — 3 ส่วน:
 //   webhookRouter  POST /api/line/webhook            (ไม่ต้องล็อกอิน · ตรวจลายเซ็น LINE) บันทึกกลุ่มที่บอทถูกเชิญเข้า/ออก
 //   publicImage    GET  /public/line-reports/:token/:n.png  (ไม่ต้องล็อกอิน · token สุ่ม 128 บิต) ให้ LINE ดึงรูป
+//   publicFile     GET  /public/line-reports/file/:token    (ไม่ต้องล็อกอิน · หมดอายุ 30 วัน) Excel สิ้นเดือน (2026-12-16)
 //   adminRouter    /api/line_report/*                (admin/superadmin) ดูตัวอย่าง / ส่งทดสอบ / เลือกรายงานต่อกลุ่ม / ตั้งเวลา / ประวัติ
 
 const express = require('express');
@@ -14,6 +15,8 @@ const { reportHtml, dailyHtml } = require('../lib/renderReportImage');
 const { applyChocoToReport } = require('../lib/chocoPos');
 const { sendReport, imagePath, TARGET_COL } = require('../lib/lineWeeklyReport');
 const sched = require('../lib/lineReportScheduler');
+const monthly = require('../lib/monthlyReportFiles');
+const { publicBaseUrl } = require('../lib/publicUrl');
 
 const YMD_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -63,6 +66,20 @@ function publicImage(req, res) {
   res.type('png').sendFile(p);
 }
 
+// หน้าข้อความสั้นสำหรับผู้เปิดลิงก์จากไลน์ / ตัวอย่างสิ้นเดือน — lines ต้อง escape มาแล้ว
+const notePage = (title, lines) => `<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
+  <style>body{font-family:'Noto Sans Thai',sans-serif;background:#F4F6F9;color:#14163A;padding:24px;line-height:1.7}main{background:#fff;border:1px solid #D9DCE8;border-radius:12px;padding:20px 24px;max-width:560px;margin:auto}p{margin:4px 0}</style></head>
+  <body><main>${lines.map((l) => `<p>${l}</p>`).join('')}</main></body></html>`;
+
+function publicFile(db) {
+  return (req, res) => {
+    res.set({ 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex' });
+    const f = monthly.findFile(db, req.params.token);
+    if (!f) return res.status(410).type('html').send(notePage('ลิงก์หมดอายุ', ['<b>ลิงก์นี้หมดอายุแล้วหรือไม่ถูกต้อง</b>', 'ลิงก์ใช้ได้ 30 วันหลังส่ง ขอให้ผู้ดูแลระบบส่งรายงานเดือนนั้นใหม่']));
+    res.download(f.path, f.filename, { cacheControl: false });
+  };
+}
+
 function adminRouter(db) {
   const router = express.Router();
   const reportOf = (q) => {
@@ -86,7 +103,7 @@ function adminRouter(db) {
   router.get('/status', (req, res) => {
     res.json({
       configured: line.lineConfigured(),
-      schedules: sched.listSchedules(db).map((s) => ({ ...s, next_range: sched.defaultRange(s.report) })),
+      schedules: sched.listSchedules(db).map((s) => ({ ...s, next_range: sched.defaultRange(s.report, new Date(), s.days) })),
       public_url_set: !!process.env.PUBLIC_API_URL,
     });
   });
@@ -101,6 +118,16 @@ function adminRouter(db) {
     try {
       const report = reportOf(req.query);
       const r = range(req.query, report);
+      if (report === 'monthly') { // สร้างไฟล์จริง ลิงก์ตัวอย่างใช้ได้ 1 วัน
+        const m = await monthly.createMonthlyFiles(db, r, { days: 1 });
+        if (req.query.format === 'json') return res.json(m.rep);
+        const base = publicBaseUrl();
+        return res.type('html').send(notePage('ตัวอย่างรายงานสิ้นเดือน', [...monthly.summaryLines(m.rep), '',
+          ...m.files.map((x) => `<a href="${base}/public/line-reports/file/${x.token}">${x.filename}</a>`), '',
+          m.rep.unknown_customers ? `ลูกค้าที่ยังไม่อยู่ในมาสเตอร์ไฟล์ ${m.rep.unknown_customers} ราย (ดูแผ่น รายลูกค้า)` : '',
+          m.rep.unknown_skus ? `สินค้าที่ไม่มีตัวแปลงกิโล ${m.rep.unknown_skus} รายการ (ดูแผ่น ตรวจตัวแปลง)` : '',
+          'ลิงก์ตัวอย่างนี้ใช้ได้ 1 วัน'].filter(Boolean)));
+      }
       const rep = report === 'daily' ? buildDailyReport(db, r) : await applyChocoToReport(buildWeeklyReport(db, r));
       if (req.query.format === 'json') return res.json(rep);
       res.type('html').send(report === 'daily' ? dailyHtml(rep) : reportHtml(rep));
@@ -144,4 +171,4 @@ function adminRouter(db) {
   return router;
 }
 
-module.exports = { webhookRouter, publicImage, adminRouter };
+module.exports = { webhookRouter, publicImage, publicFile, adminRouter };
