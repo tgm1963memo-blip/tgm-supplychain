@@ -28,6 +28,9 @@ const APPS = [
   { dir: path.join(ROOT, 'vercel-deploy'), proj: 'tgm-supplychain', alias: 'tss-supplychain.vercel.app' },
   { dir: path.join(ROOT, 'planning-deploy'), proj: 'tss-planning', alias: 'tss-planning.vercel.app' },
 ];
+// login ของ Vercel แยกสำหรับงานอัตโนมัติ (ชุดเดียวกับตัวอัปเดตของ WMS/P2P/Account) — login ปกติของ user ถูกยกเลิกได้ (เกิดจริง 2026-12-16)
+// login ใหม่: vercel login --global-config C:\Users\TSS\.vercel-server
+const VERCEL_AUTH = ['--global-config', path.join(require('os').homedir(), '.vercel-server')];
 const DRY = process.argv.includes('--dry-run');
 const URL_RE = /https:\/\/[a-z0-9-]+\.trycloudflare\.com/g;
 
@@ -141,24 +144,27 @@ async function main() {
   if (DRY) return;
   fs.writeFileSync(LOCK, String(process.pid));
   try {
-    const src = fs.readFileSync(CONFIG, 'utf8');
-    fs.writeFileSync(CONFIG, src.replace(/DEFAULT_API_BASE = '[^']+'/, `DEFAULT_API_BASE = '${tunnel}'`));
+    // ส่งที่อยู่ใหม่ให้ build ผ่าน env — เขียนลง api-config.js หลัง deploy ครบทุกแอปแล้วเท่านั้น
+    // (เกิดจริง 2026-12-16: เขียนก่อนแล้ว deploy ล้ม → รอบถัดไปเห็นว่า "ไม่เปลี่ยน" จึงไม่ลองใหม่ เว็บค้างที่อยู่เก่า)
+    process.env.TGM_API_BASE_URL = tunnel;
     for (const app of APPS) {
       run('node', ['build.js'], app.dir);
-      const out = run('vercel.cmd', ['--prod', '--yes'], path.join(app.dir, 'public'));
+      const out = run('vercel.cmd', ['--prod', '--yes', ...VERCEL_AUTH], path.join(app.dir, 'public'));
       const urls = out.match(new RegExp(`https://${app.proj}-[a-z0-9]+-[a-z0-9-]+\\.vercel\\.app`, 'g')) || [];
       const dep = urls[urls.length - 1];
       if (!dep) throw new Error(`${app.proj}: ไม่พบ URL ของ deployment ในผลลัพธ์ vercel`);
-      run('vercel.cmd', ['alias', 'set', dep, app.alias], path.join(app.dir, 'public'));
+      run('vercel.cmd', ['alias', 'set', dep, app.alias, ...VERCEL_AUTH], path.join(app.dir, 'public'));
       log(`${app.proj}: deploy ${dep} → ${app.alias}`);
     }
+    const src = fs.readFileSync(CONFIG, 'utf8');
+    fs.writeFileSync(CONFIG, src.replace(/DEFAULT_API_BASE = '[^']+'/, `DEFAULT_API_BASE = '${tunnel}'`));
     // ตรวจว่าเว็บจริงใช้ที่อยู่ใหม่แล้ว
     for (const app of APPS) {
       const html = await (await fetch(`https://${app.alias}/`, { signal: AbortSignal.timeout(30000) })).text().catch(() => '');
       log(`${app.alias}: ${html.includes(tunnel) ? 'ใช้ที่อยู่ใหม่แล้ว ✓' : 'ยังไม่เห็นที่อยู่ใหม่ ✗'}`);
     }
   } catch (e) {
-    log(`deploy ไม่สำเร็จ: ${e.message}${e.stderr ? ' · ' + String(e.stderr).slice(-500) : ''}`);
+    log(`deploy ไม่สำเร็จ (รอบถัดไปจะลองใหม่): ${e.message}${e.stderr ? ' · ' + String(e.stderr).slice(-500) : ''}`);
   } finally {
     try { fs.unlinkSync(LOCK); } catch (_) { /* ignore */ }
   }
