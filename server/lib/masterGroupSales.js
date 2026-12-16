@@ -1,0 +1,65 @@
+'use strict';
+
+// ยอดขาย Express รายลูกค้า + การจัดกลุ่มตามมาสเตอร์ไฟล์ฝ่ายขาย (2026-12-16) — ใช้ร่วมกันในรายงาน LINE รายวันและ Excel สิ้นเดือน
+// กติกาเทียบกับ Excel ฝ่ายขายแล้ว (11–15 ธ.ค. 2569 และ พ.ย. 2569 ต่าง 0.02%):
+//   · ยอด = invoice_sales_daily (NETVAL ก่อน VAT หักใบลดหนี้) ของ TSS + TSS-NV (+ CONSI ฝากขายตามยอดสั่ง ถ้าขอ) ไม่รวม Bplus
+//   · บวกบิลค่าขนส่ง/วัสดุ IT/IV จาก invoice_heads.total — Excel ฝ่ายขายนับสองเล่มนี้
+//     (หน้าอื่นในระบบไม่นับ ตามคำสั่งผู้ใช้ 2026-10-20, lib/salesDocs.js — ไม่เปลี่ยน)
+
+const fs = require('fs');
+const path = require('path');
+
+const MASTER_PATH = path.join(__dirname, '..', 'db', 'data', 'weekly-report-master-groups.json');
+const FEE_PREFIXES = ['IT', 'IV'];
+const DEFAULT_TYPE = 'ร้านค้าทั่วไป', DEFAULT_GROUP = 'ร้านค้าทั่วไป';
+
+const clean = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+
+function loadMaster() {
+  const j = JSON.parse(fs.readFileSync(MASTER_PATH, 'utf8'));
+  return { groups: new Map(Object.entries(j.groups || {})), types: new Map(Object.entries(j.types || {})) };
+}
+
+// → classify(code) = { type, group, known } · known = false คือรหัสที่ยังไม่อยู่ในมาสเตอร์ไฟล์
+//   ไม่อยู่ในมาสเตอร์: ออกบูธ (ตาม customer_profiles) → แถวออกบูธ · นอกนั้น → ร้านค้าทั่วไป (ตรงกับที่ฝ่ายขายลงไว้วันที่ 15 ธ.ค. 2569)
+function classifier(db, master = loadMaster()) {
+  const prof = db.prepare('SELECT category, corporate FROM customer_profiles WHERE code = ?');
+  const cache = new Map();
+  return (code) => {
+    if (cache.has(code)) return cache.get(code);
+    let r;
+    if (master.groups.has(code)) {
+      r = { type: clean(master.types.get(code)) || DEFAULT_TYPE, group: clean(master.groups.get(code)), known: true };
+    } else {
+      const p = prof.get(code) || {};
+      r = { type: DEFAULT_TYPE, group: p.category === 'ออกบูธ' || p.corporate === 'ออกบูธ' ? 'ออกบูธ' : DEFAULT_GROUP, known: false };
+    }
+    cache.set(code, r);
+    return r;
+  };
+}
+
+// รหัสบริษัทใน invoice_sales_* ของปีนั้น (ปีเก่าเก็บเป็น TSS-68 / TSSN-68) — ช่วงข้ามปีเรียกแยกปี
+function companiesOf(year, { consi = false } = {}) {
+  const { yearSources } = require('../routes/dashboardExec');
+  const src = yearSources(year);
+  return Object.keys(src).filter((c) => src[c] === 'TSS' || src[c] === 'TSSNV' || (consi && src[c] === 'CONSI'));
+}
+
+// ยอดรายลูกค้าในช่วง from..to (ปีเดียวกัน) → Map<cust_code, บาท>
+function salesByCustomer(db, { from, to, consi = false, feeDocs = true }) {
+  if (from.slice(0, 4) !== to.slice(0, 4)) throw new Error('ช่วงวันที่ต้องอยู่ในปีเดียวกัน');
+  const out = new Map();
+  const add = (r) => out.set(r.cust_code, (out.get(r.cust_code) || 0) + (Number(r.a) || 0));
+  db.prepare(`SELECT cust_code, SUM(amount) AS a FROM invoice_sales_daily
+    WHERE company IN (SELECT value FROM json_each(?)) AND d >= ? AND d <= ? GROUP BY cust_code`)
+    .all(JSON.stringify(companiesOf(Number(from.slice(0, 4)), { consi })), from, to).forEach(add);
+  if (feeDocs) {
+    db.prepare(`SELECT cust_code, SUM(total) AS a FROM invoice_heads
+      WHERE doc_date >= ? AND doc_date <= ? AND UPPER(SUBSTR(TRIM(doc_num), 1, 2)) IN (${FEE_PREFIXES.map((p) => `'${p}'`).join(', ')})
+        AND (company IS NULL OR company NOT LIKE 'BP%') GROUP BY cust_code`).all(from, to).forEach(add);
+  }
+  return out;
+}
+
+module.exports = { loadMaster, classifier, companiesOf, salesByCustomer, clean, FEE_PREFIXES, DEFAULT_TYPE, DEFAULT_GROUP };

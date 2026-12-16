@@ -181,29 +181,18 @@ if (imapConfigured()) {
   console.log('[importPoFromEmail] PO_EMAIL_IMAP_* not configured — email PO import disabled');
 }
 
-// รายงานยอดขายส่ง LINE ทุกวันจันทร์ 08:30 ยอดถึงวันจันทร์นั้น รวมบิลที่เปิดลงวันนั้น (2026-11-13; 2026-11-25 เปลี่ยนจากตัดถึงวันอาทิตย์, lib/lineWeeklyReport.js) — ปิดไว้จนกว่าจะตั้ง WEEKLY_LINE_REPORT_ENABLED=1
-// ก่อนส่ง sync Express/Bplus 1 รอบให้บิลที่เปิดลงวันนี้เข้าครบ (sync ล้ม/กำลังรันอยู่ = ส่งด้วยข้อมูลที่มี)
-// เวลาเครื่อง DB PC เป็นเวลาไทย จึงใช้เวลาเครื่องได้เลย
-if (process.env.WEEKLY_LINE_REPORT_ENABLED === '1') {
-  const LINE_CRON = cron.validate(process.env.WEEKLY_LINE_REPORT_CRON || '') ? process.env.WEEKLY_LINE_REPORT_CRON : '30 8 * * 1';
-  let lineReportRunning = false;
-  console.log(`[lineWeeklyReport] scheduled: ${LINE_CRON}`);
-  cron.schedule(LINE_CRON, async () => {
-    if (lineReportRunning) return;
-    lineReportRunning = true;
-    try {
-      try { await triggerSyncNow(); } catch (e) { console.warn('[lineWeeklyReport] pre-send sync skipped:', e.message); }
-      const { reportRange } = require('./lib/weeklySalesReport');
-      const { sendWeeklyReport } = require('./lib/lineWeeklyReport');
-      const r = await sendWeeklyReport(db, { ...reportRange(new Date()), trigger: 'cron' });
-      console.log(`[lineWeeklyReport] sent ${r.from}..${r.to}:`, r.results.map((x) => `${x.target}=${x.ok ? 'ok' : x.error}`).join(', '));
-    } catch (e) {
-      console.error('[lineWeeklyReport] failed:', e.message);
-    } finally {
-      lineReportRunning = false;
-    }
-  });
+// รายงานยอดขายส่ง LINE (รายวัน / รายสัปดาห์) — วันและเวลาส่งตั้งจากหน้าเว็บ (2026-12-16, lib/lineReportScheduler.js)
+// เดิมเป็น cron จาก .env เฉพาะรายสัปดาห์ · ค่า WEEKLY_LINE_REPORT_* ใช้เป็นค่าตั้งต้นครั้งแรกเท่านั้น
+// ก่อนส่ง sync Express/Bplus ให้บิลที่เปิดลงวันนี้เข้าครบ: เวลาส่ง (08:30 / 10:00) ตรงกับรอบ sync ทุก 30 นาทีพอดี
+// → ถ้า sync กำลังรันอยู่ต้องรอให้จบ (เดิม triggerSyncNow ปฏิเสธแล้วส่งด้วยข้อมูลรอบก่อน) · รอไม่เกิน 10 นาที แล้วส่งด้วยข้อมูลที่มี
+async function freshSyncForReport(maxMs = 10 * 60 * 1000) {
+  const until = Date.now() + maxMs;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  if (!syncRunning) triggerSyncNow().catch((e) => console.warn('[lineReport] pre-send sync:', e.message));
+  while (syncRunning && Date.now() < until) await sleep(2000);
+  if (syncRunning) console.warn('[lineReport] sync ยังไม่จบใน 10 นาที — ส่งด้วยข้อมูลที่มี');
 }
+require('./lib/lineReportScheduler').startScheduler(db, { beforeSend: freshSyncForReport });
 
 // แจ้ง LINE เมื่อ VPN (FortiClient → Bplus) หลุดในเวลางาน (2026-12-07) — ดู lib/vpnWatch.js · VPN_WATCH=0 = ปิด
 if (process.env.VPN_WATCH !== '0') require('./lib/vpnWatch').startVpnWatch();

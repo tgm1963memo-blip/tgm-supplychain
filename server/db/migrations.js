@@ -1130,6 +1130,20 @@ function runMigrations(db) {
       created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
     );
   `);
+  // รายงานรายวัน/สิ้นเดือน (2026-12-16): แต่ละกลุ่มเลือกรับรายงานแยกกัน (active เดิม = รายสัปดาห์) + ตั้งวัน/เวลาส่งจากหน้าเว็บ
+  // last_run_date = วันที่ทำรอบล่าสุด กันส่งซ้ำเมื่อ restart · แถวตั้งต้นสร้างตอนเปิด server (lib/lineReportScheduler.js ensureSchedules)
+  addColumnIfMissing(db, 'line_targets', 'daily_active', 'daily_active INTEGER NOT NULL DEFAULT 0');
+  addColumnIfMissing(db, 'line_targets', 'monthly_active', 'monthly_active INTEGER NOT NULL DEFAULT 0');
+  addColumnIfMissing(db, 'line_report_runs', 'report', "report TEXT NOT NULL DEFAULT 'weekly'");
+  db.exec(`CREATE TABLE IF NOT EXISTS line_report_schedules (
+    report TEXT PRIMARY KEY,
+    enabled INTEGER NOT NULL DEFAULT 0,
+    days TEXT NOT NULL,
+    time TEXT NOT NULL,
+    last_run_date TEXT,
+    updated_by TEXT,
+    updated_at TEXT
+  )`);
 
   // Tops เบเกอรี่ (KK = 30-TA/TB/TF) + Saladbar (AA = 30-TD) ไม่แทนด้วยยอดสาขา (2026-10-20, ผู้ใช้แจ้ง "คุณปูยังขาดข้อมูลการขายของ TOP")
   // — ตั้งครั้งเดียวเมื่อยังไม่เคยตั้ง keep_skus · หลังจากนี้แก้ได้ในหน้า Master (lib/chainSales.js)

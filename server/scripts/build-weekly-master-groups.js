@@ -2,6 +2,7 @@
 
 // แปลง "ข้อมูลลูกค้า/มาสเตอร์ไฟล์.xlsx" (ชีตแรก: รหัสลูกค้า ... กลุ่มลูกค้า — หาคอลัมน์จากหัว เพราะฉบับ 2026-12-14 ย้ายจาก C ไป E) → db/data/weekly-report-master-groups.json
 // ใช้จัดแถว ร้านค้า / เอเย่น ของรายงาน LINE รายสัปดาห์ให้ตรง Excel ฝ่ายขาย (2026-11-25) — lib/weeklySalesReport.js
+// types (คอลัมน์ ประเภท: ขายขาด / ฝากขาย / …) ใช้กับรายงานรายวันและสิ้นเดือน (2026-12-16) — lib/masterGroupSales.js
 // ฝ่ายขายแก้มาสเตอร์ไฟล์แล้ว รันใหม่: node scripts/build-weekly-master-groups.js [path.xlsx]  แล้ว restart service
 // ไม่มีไลบรารี xlsx ในโปรเจกต์ → แตก zip ด้วย PowerShell (Windows) แล้วอ่าน XML ตรง ๆ
 
@@ -29,8 +30,8 @@ try {
   const rel = [...rels.matchAll(/<Relationship [^>]*>/g)].map((m) => m[0]).find((r) => r.includes(`Id="${rid}"`));
   const target = /Target="([^"]+)"/.exec(rel)[1].replace(/^\/?xl\//, '');
   const xml = fs.readFileSync(path.join(dir, target), 'utf8');
-  const out = {};
-  let n = 0, codeCol = 'A', groupCol = null;
+  const out = {}, types = {};
+  let n = 0, codeCol = 'A', groupCol = null, typeCol = null;
   for (const r of xml.matchAll(/<row [^>]*>([\s\S]*?)<\/row>/g)) {
     const o = {};
     for (const c of r[1].matchAll(/<c r="([A-Z]+)\d+"([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
@@ -42,16 +43,20 @@ try {
         const t = String(v).trim();
         if (t === 'รหัสลูกค้า') codeCol = col;
         if (t === 'กลุ่มลูกค้า') groupCol = col;
+        if (t === 'ประเภท') typeCol = col;
       }
       continue;
     }
     const code = String(o[codeCol] || '').trim(), group = String(o[groupCol] || '').trim();
     if (!code || !group) continue;
     out[code] = group;
+    const type = String(o[typeCol] || '').trim();
+    if (type) types[code] = type;
     n++;
   }
   if (!groupCol) throw new Error('ไม่พบหัวคอลัมน์ กลุ่มลูกค้า');
-  fs.writeFileSync(OUT, JSON.stringify({ _source: path.basename(SRC), _built: new Date().toISOString().slice(0, 10), groups: out }, null, 0) + '\n');
+  if (!typeCol) throw new Error('ไม่พบหัวคอลัมน์ ประเภท');
+  fs.writeFileSync(OUT, JSON.stringify({ _source: path.basename(SRC), _built: new Date().toISOString().slice(0, 10), groups: out, types }, null, 0) + '\n');
   console.log(`wrote ${n} customers → ${OUT}`);
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });

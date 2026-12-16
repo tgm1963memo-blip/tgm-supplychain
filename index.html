@@ -7058,77 +7058,105 @@ function dashRenderBody(rPo, rStk, rFc, rSs, rHist, confidence){
     }
   }
 }
-// ── รายงาน LINE รายสัปดาห์ (2026-11-13) — การ์ดท้าย Dashboard เฉพาะ superadmin/admin ────────────────────────
-// server/routes/lineReport.js: ดูตัวอย่าง / ส่งทดสอบ / เปิด-ปิดกลุ่มไลน์ที่บอทอยู่ / ประวัติการส่ง
+// ── รายงาน LINE รายวัน / รายสัปดาห์ / สิ้นเดือน (2026-11-13, 2026-12-16) — การ์ดท้าย Dashboard เฉพาะ superadmin/admin ──────
+// server/routes/lineReport.js: ตั้งวัน-เวลาส่ง / เลือกรายงานต่อกลุ่มไลน์ / ดูตัวอย่าง / ส่งทดสอบ / ประวัติการส่ง
+const _LR={daily:{name:'รายวัน',col:'daily_active'},weekly:{name:'รายสัปดาห์',col:'active'},monthly:{name:'สิ้นเดือน (Excel)',col:'monthly_active'}};
+let _lrSched=[],_lrSel='daily';
+const _lrInp='padding:5px 10px;border:1px solid var(--BD);border-radius:7px;font-size:13px;height:34px;font-family:var(--font);color:var(--TX)';
 async function lineReportRender(){
   const box=document.getElementById('line-report-card');if(!box)return;
   if(!['superadmin','admin'].includes(ROLE)){box.innerHTML='';return;}
   const [st,tg,rn]=await Promise.all([apiFetch('/api/line_report/status'),apiFetch('/api/line_report/targets'),apiFetch('/api/line_report/runs')]);
   if(st.error){box.innerHTML='';return;}
   const s=st.data,targets=tg.data?.rows||[],runs=rn.data?.rows||[];
-  const nr=s.next_range||{};
+  _lrSched=(s.schedules||[]).filter(x=>_LR[x.report]);
+  if(_lrSched.length&&!_lrSched.some(x=>x.report===_lrSel))_lrSel=_lrSched[0].report;
   // ปัญหาที่ทำให้ส่งไม่ได้ = แถบเตือน · PUBLIC_API_URL ไม่ตั้งยังส่งได้ปกติ = หมายเหตุตัวเล็ก (ผู้ใช้ทักว่าแถบส้มดูเหมือนเสีย 2026-11-16)
-  const warn=[!s.configured&&'ยังส่งไม่ได้ — ยังไม่ได้ตั้ง LINE_CHANNEL_ACCESS_TOKEN / LINE_CHANNEL_SECRET ใน server/.env'].filter(Boolean);
-  const notes=[!s.enabled&&'ปิดการส่งอัตโนมัติอยู่ (ส่งทดสอบด้วยปุ่มด้านล่างได้)',
-    !s.public_url_set&&'รูปรายงานใช้ที่อยู่ tunnel ชั่วคราว ถ้าที่อยู่เปลี่ยน รูปในข้อความเก่าจะเปิดไม่ได้ (รายงานใหม่ไม่กระทบ)'].filter(Boolean);
+  const warn=[!s.configured&&'ยังส่งไม่ได้ — ยังไม่ได้ตั้ง LINE_CHANNEL_ACCESS_TOKEN / LINE_CHANNEL_SECRET ใน server/.env',
+    !s.schedules&&'เซิร์ฟเวอร์ยังเป็นรุ่นเก่า — restart service ก่อนใช้งานส่วนนี้'].filter(Boolean);
+  const notes=[!s.public_url_set&&'รูปและลิงก์ไฟล์ใช้ที่อยู่ tunnel ชั่วคราว ถ้าที่อยู่เปลี่ยน ของในข้อความเก่าจะเปิดไม่ได้ (ส่งใหม่ได้)'].filter(Boolean);
   const live=targets.filter(t=>!t.left_at);
   const stTxt={sent:'ส่งแล้ว',partial:'ส่งได้บางกลุ่ม',failed:'ไม่สำเร็จ'};
-  const cm=String(s.cron||'').trim().split(/\s+/);
-  const DOW=['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
-  const when=cm.length===5&&/^\d+$/.test(cm[0])&&/^\d+$/.test(cm[1])&&/^[0-6]$/.test(cm[4])&&cm[2]==='*'&&cm[3]==='*'
-    ?`ทุกวัน${DOW[+cm[4]]} ${String(cm[1]).padStart(2,'0')}:${String(cm[0]).padStart(2,'0')} น.`:`ตามเวลา ${s.cron}`;
-  const thD=d=>d?new Date(d+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'}):'';
-  box.innerHTML=`<div class="card" style="margin-top:12px"><div class="ch"><div class="ct2">รายงานยอดขายส่ง LINE</div>
-    <div style="font-size:12px;color:var(--TX2)">${s.enabled?'ส่งอัตโนมัติ'+esc(when):'ยังไม่เปิดส่งอัตโนมัติ'} · ส่งวันนี้จะได้ยอด ${esc(thD(nr.from))} – ${esc(thD(nr.to))}</div></div>
+  const DOW=['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
+  const dayCell=x=>x.report==='monthly'
+    ?`<label style="white-space:nowrap">วันที่ <input type="number" min="1" max="28" id="lr-day-monthly" value="${esc(x.days)}" style="${_lrInp};width:70px"> ของเดือนถัดไป</label><div style="font-size:11px;color:var(--TX3)">ตรงเสาร์/อาทิตย์ ส่งวันจันทร์ถัดไป</div>`
+    :`<div style="display:flex;gap:10px;flex-wrap:wrap">${[1,2,3,4,5,6,0].map(d=>`<label style="white-space:nowrap;cursor:pointer"><input type="checkbox" class="lr-dow-${x.report}" value="${d}" ${x.days.split(',').includes(String(d))?'checked':''}> ${DOW[d]}</label>`).join('')}</div>`;
+  box.innerHTML=`<div class="card" style="margin-top:12px"><div class="ch"><div class="ct2">รายงานยอดขายส่ง LINE</div></div>
     ${warn.map(w=>`<div class="al ald" style="margin:6px 0">${esc(w)}</div>`).join('')}
-    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0;font-size:12.5px">
-      <span>ช่วงวันที่</span>
-      <input type="date" id="lr-from" style="padding:5px 10px;border:1px solid var(--BD);border-radius:7px;font-size:13px;height:34px;font-family:var(--font);color:var(--TX)" value="${esc(nr.from||'')}">
-      <span>ถึง</span>
-      <input type="date" id="lr-to" style="padding:5px 10px;border:1px solid var(--BD);border-radius:7px;font-size:13px;height:34px;font-family:var(--font);color:var(--TX)" value="${esc(nr.to||'')}">
-      <button class="btn btn-sm" onclick="lineReportPreview()">ดูตัวอย่าง</button>
-    </div>
-    ${notes.length?`<div style="font-size:11.5px;color:var(--TX3);margin-bottom:8px">${notes.map(esc).join(' · ')}</div>`:''}
-    <div class="tw"><table><thead><tr><th>กลุ่มไลน์</th><th>ส่งรายงาน</th><th>บอทเข้ากลุ่มเมื่อ</th><th></th></tr></thead><tbody>
-    ${live.map(t=>`<tr><td>${esc(t.name||'(ไม่มีชื่อ)')}<div class="mono" style="font-size:11px;color:var(--TX3)">${esc(t.target_id)}</div></td>
-      <td><input type="checkbox" ${t.active?'checked':''} onchange="lineReportToggle('${esc(t.target_id)}',this.checked)" style="width:16px;height:16px"></td>
-      <td>${esc(new Date(t.joined_at).toLocaleString('th-TH'))}</td>
-      <td><button class="btn btn-xs btn-t" ${s.configured?'':'disabled'} onclick="lineReportSend('${esc(t.target_id)}',this)">ส่งทดสอบตอนนี้</button></td></tr>`).join('')
-      ||'<tr><td colspan="4" style="text-align:center;color:var(--TX3);padding:14px">ยังไม่มีกลุ่ม — เชิญบอท LINE Official Account เข้ากลุ่มไลน์ แล้วกลับมาเปิด "ส่งรายงาน" ที่นี่</td></tr>'}
+    <div style="font-size:12px;color:var(--TX2);margin:6px 0;font-weight:600">เวลาส่งอัตโนมัติ</div>
+    <div class="tw"><table><thead><tr><th>รายงาน</th><th>เปิดส่ง</th><th>วันที่ส่ง</th><th>เวลา</th><th></th></tr></thead><tbody>
+    ${_lrSched.map(x=>`<tr><td><b>${_LR[x.report].name}</b></td>
+      <td><input type="checkbox" id="lr-on-${x.report}" aria-label="เปิดส่ง${_LR[x.report].name}" ${x.enabled?'checked':''} style="width:16px;height:16px"></td>
+      <td>${dayCell(x)}</td>
+      <td><input type="time" id="lr-time-${x.report}" aria-label="เวลาส่ง${_LR[x.report].name}" value="${esc(x.time)}" style="${_lrInp}"></td>
+      <td><button class="btn btn-xs" onclick="lineReportSaveSched('${x.report}',this)">บันทึก</button></td></tr>`).join('')}
     </tbody></table></div>
-    ${runs.length?`<div style="font-size:12px;color:var(--TX2);margin-top:10px;font-weight:600">ประวัติการส่งล่าสุด</div>
-    <div class="tw"><table><thead><tr><th>เมื่อ</th><th>ช่วงยอด</th><th>วิธี</th><th>ผล</th></tr></thead><tbody>
-    ${runs.slice(0,8).map(r=>`<tr><td>${esc(new Date(r.created_at).toLocaleString('th-TH'))}</td><td>${esc(r.period_from)} – ${esc(r.period_to)}</td>
+    <div style="font-size:12px;color:var(--TX2);margin:12px 0 6px;font-weight:600">กลุ่มที่รับรายงาน</div>
+    <div class="tw"><table><thead><tr><th>กลุ่มไลน์</th>${_lrSched.map(x=>`<th>${_LR[x.report].name}</th>`).join('')}<th>บอทเข้ากลุ่มเมื่อ</th></tr></thead><tbody>
+    ${live.map(t=>`<tr><td>${esc(t.name||'(ไม่มีชื่อ)')}<div class="mono" style="font-size:11px;color:var(--TX3)">${esc(t.target_id)}</div></td>
+      ${_lrSched.map(x=>`<td><input type="checkbox" aria-label="ส่ง${_LR[x.report].name}เข้ากลุ่มนี้" ${t[_LR[x.report].col]?'checked':''} onchange="lineReportToggle('${esc(t.target_id)}','${x.report}',this.checked)" style="width:16px;height:16px"></td>`).join('')}
+      <td>${esc(new Date(t.joined_at).toLocaleString('th-TH'))}</td></tr>`).join('')
+      ||`<tr><td colspan="${_lrSched.length+2}" style="text-align:center;color:var(--TX3);padding:14px">ยังไม่มีกลุ่ม — เชิญบอท LINE Official Account เข้ากลุ่มไลน์ แล้วกลับมาติ๊กรายงานที่นี่</td></tr>`}
+    </tbody></table></div>
+    <div style="font-size:12px;color:var(--TX2);margin:12px 0 6px;font-weight:600">ดูตัวอย่าง / ส่งทดสอบ</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12.5px">
+      <select id="lr-report" aria-label="รายงาน" style="${_lrInp}" onchange="_lrSel=this.value;_lrFillRange()">${_lrSched.map(x=>`<option value="${x.report}" ${x.report===_lrSel?'selected':''}>${_LR[x.report].name}</option>`).join('')}</select>
+      <input type="date" id="lr-from" aria-label="ตั้งแต่วันที่" style="${_lrInp}">
+      <span>ถึง</span>
+      <input type="date" id="lr-to" aria-label="ถึงวันที่" style="${_lrInp}">
+      <button class="btn btn-sm" onclick="lineReportPreview()">ดูตัวอย่าง</button>
+      ${live.length?`<select id="lr-target" aria-label="กลุ่มที่จะส่งทดสอบ" style="${_lrInp};max-width:220px">${live.map(t=>`<option value="${esc(t.target_id)}">${esc(t.name||t.target_id)}</option>`).join('')}</select>
+      <button class="btn btn-sm btn-t" ${s.configured?'':'disabled'} onclick="lineReportSend(this)">ส่งเข้ากลุ่มนี้ตอนนี้</button>`:''}
+    </div>
+    ${notes.length?`<div style="font-size:11.5px;color:var(--TX3);margin-top:8px">${notes.map(esc).join(' · ')}</div>`:''}
+    ${runs.length?`<div style="font-size:12px;color:var(--TX2);margin-top:12px;font-weight:600">ประวัติการส่งล่าสุด</div>
+    <div class="tw"><table><thead><tr><th>เมื่อ</th><th>รายงาน</th><th>ช่วงยอด</th><th>วิธี</th><th>ผล</th></tr></thead><tbody>
+    ${runs.slice(0,8).map(r=>`<tr><td>${esc(new Date(r.created_at).toLocaleString('th-TH'))}</td><td>${esc(_LR[r.report||'weekly']?.name||r.report)}</td><td>${esc(r.period_from)} – ${esc(r.period_to)}</td>
       <td>${r.trigger==='cron'?'อัตโนมัติ':'ส่งเอง '+esc(r.created_by||'')}</td>
       <td style="color:${r.status==='sent'?'var(--G)':'var(--R)'}" title="${esc(r.error||'')}">${esc(stTxt[r.status]||r.status)}</td></tr>`).join('')}
     </tbody></table></div>`:''}
   </div>`;
+  _lrFillRange();
+}
+// ช่วงวันที่ตั้งต้น = ช่วงที่จะได้ถ้าส่งวันนี้
+function _lrFillRange(){
+  const r=_lrSched.find(x=>x.report===_lrSel)?.next_range||{},f=document.getElementById('lr-from'),t=document.getElementById('lr-to');
+  if(f)f.value=r.from||'';if(t)t.value=r.to||'';
 }
 function _lrRange(){
   const from=document.getElementById('lr-from')?.value||'',to=document.getElementById('lr-to')?.value||'';
-  return {from,to};
+  return {report:_lrSel,from,to};
+}
+async function lineReportSaveSched(report,btn){
+  const days=report==='monthly'?[document.getElementById('lr-day-monthly').value]:[...document.querySelectorAll('.lr-dow-'+report+':checked')].map(x=>x.value);
+  const body={enabled:document.getElementById('lr-on-'+report).checked,days,time:document.getElementById('lr-time-'+report).value};
+  if(btn)btn.disabled=true;
+  const {error}=await apiFetch('/api/line_report/schedules/'+report,{method:'PATCH',body:JSON.stringify(body)});
+  if(btn)btn.disabled=false;
+  toast(error?'บันทึกไม่สำเร็จ: '+error.message:'บันทึกเวลาส่ง'+_LR[report].name+'แล้ว');
+  if(!error)lineReportRender();
 }
 // ตัวอย่างเปิดในแท็บใหม่ — route ต้องมี token จึงดึง HTML มาเปิดเป็น blob
 async function lineReportPreview(){
-  const {from,to}=_lrRange();
   const w=window.open('','_blank');
   try{
-    const res=await fetch(`${API_BASE}/api/line_report/preview?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,{headers:{Authorization:'Bearer '+_sessionToken,'ngrok-skip-browser-warning':'true'}});
+    const res=await fetch(`${API_BASE}/api/line_report/preview?${new URLSearchParams(_lrRange())}`,{headers:{Authorization:'Bearer '+_sessionToken,'ngrok-skip-browser-warning':'true'}});
     const html=await res.text();
     if(!res.ok){let m=html;try{m=JSON.parse(html).error;}catch(e){}if(w)w.close();toast('ดูตัวอย่างไม่ได้: '+m);return;}
     const url=URL.createObjectURL(new Blob([html],{type:'text/html'}));
     if(w)w.location.href=url;else window.open(url,'_blank');
   }catch(e){if(w)w.close();toast('ดูตัวอย่างไม่ได้: '+e.message);}
 }
-async function lineReportToggle(id,on){
-  const {error}=await apiFetch('/api/line_report/targets/'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify({active:on})});
-  toast(error?'บันทึกไม่สำเร็จ: '+error.message:(on?'เปิดส่งรายงานเข้ากลุ่มนี้แล้ว':'ปิดส่งรายงานเข้ากลุ่มนี้แล้ว'));
+async function lineReportToggle(id,report,on){
+  const {error}=await apiFetch('/api/line_report/targets/'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify({[_LR[report].col]:on})});
+  toast(error?'บันทึกไม่สำเร็จ: '+error.message:(on?'เปิด':'ปิด')+'ส่งรายงาน'+_LR[report].name+'เข้ากลุ่มนี้แล้ว');
   lineReportRender();
 }
-async function lineReportSend(id,btn){
-  const {from,to}=_lrRange();
+async function lineReportSend(btn){
+  const sel=document.getElementById('lr-target'),name=sel?.selectedOptions[0]?.textContent||'';
+  if(!sel?.value||!confirm(`ส่งรายงาน${_LR[_lrSel].name}เข้ากลุ่ม "${name}" ตอนนี้?`))return;
   if(btn){btn.disabled=true;btn.textContent='กำลังส่ง…';}
-  const {error}=await apiFetch('/api/line_report/send',{method:'POST',body:JSON.stringify({from,to,target_id:id})});
+  const {error}=await apiFetch('/api/line_report/send',{method:'POST',body:JSON.stringify({..._lrRange(),target_id:sel.value})});
   toast(error?'ส่งไม่สำเร็จ: '+error.message:'ส่งรายงานเข้ากลุ่มแล้ว');
   lineReportRender();
 }

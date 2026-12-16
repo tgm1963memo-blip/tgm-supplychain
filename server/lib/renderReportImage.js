@@ -97,6 +97,35 @@ function sheets(rep) {
   return [s1, s2, s3, s4];
 }
 
+// รายงานรายวัน (2026-12-16, lib/dailySalesReport.js) — หน้าตาตาม pivot Excel ของฝ่ายขาย · 1 รูปต่อ 1 ส่วน (ปกติมีส่วนเดียว คร่อมเดือน = 2)
+const DAILY_CSS = `
+.sheet.daily { width: 640px; }
+.daily h2 { text-align: center; margin-bottom: 8px; }
+.daily td:first-child { white-space: nowrap; }
+.daily tr.sec td { background: #d8f0d0; font-weight: 700; }
+.daily tr.sum td { background: #d8f0d0; font-weight: 700; font-size: 16px; }
+`;
+function dailySheets(rep) {
+  const n2 = (v) => num(v, 2);
+  const stamp = new Date(rep.generated_at).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' });
+  return rep.parts.map((p) => `<h2>ยอดขายประจำวัน ${esc(p.label)}</h2>
+    <table><tr><th style="width:27%">ประเภท</th><th>กลุ่มลูกค้า</th><th style="width:28%">ยอดขายสุทธิ</th></tr>
+    ${p.sections.map((s) => s.rows.map((r, i) => `<tr><td>${i ? '' : esc(s.title)}</td><td>${esc(r.label)}</td><td class="n">${n2(r.amount)}</td></tr>`).join('')
+      + `<tr class="sec"><td colspan="2">${esc(s.title)} รวม</td><td class="n">${n2(s.total)}</td></tr>`).join('')}
+    <tr class="sum"><td colspan="2">ยอดขายประจำวัน ${esc(p.label)}</td><td class="n">${n2(p.day_total)}</td></tr>
+    <tr class="sum"><td colspan="2">ยอดขายประจำวัน ${esc(p.mtd_label)}</td><td class="n">${n2(p.mtd_total)}</td></tr></table>
+    <div class="foot"><span>ที่มา: Express (TSS + ฝากขาย) ก่อน VAT หักใบลดหนี้</span><span>สร้างเมื่อ ${esc(stamp)}</span></div>`);
+}
+// ตัวอย่างในเว็บ — เพิ่มรายชื่อรหัสที่ยังไม่อยู่ในมาสเตอร์ไฟล์ (ไม่อยู่ในรูปที่ส่ง)
+function dailyHtml(rep) {
+  const unknown = rep.parts.flatMap((p) => p.unknown);
+  return `<!doctype html><html lang="th"><head><meta charset="utf-8"><title>ยอดขายประจำวัน ${esc(rep.parts.map((p) => p.label).join(' , '))}</title><style>${CSS}${DAILY_CSS}
+    body { background: #e9eef3; padding: 16px; } .sheet { margin: 0 auto 16px; box-shadow: 0 1px 3px rgba(0,0,0,.2); }</style></head>
+    <body>${dailySheets(rep).map((s) => `<div class="sheet daily">${s}</div>`).join('')}
+    ${unknown.length ? `<div class="sheet daily"><h3>รหัสที่ยังไม่อยู่ในมาสเตอร์ไฟล์ (ไม่แสดงในรูปที่ส่ง)</h3><table><tr><th>รหัส</th><th>นับไว้ในแถว</th><th>ยอด</th></tr>
+      ${unknown.map((u) => `<tr><td>${esc(u.code)}</td><td>${esc(u.group)}</td><td class="n">${num(u.amount, 2)}</td></tr>`).join('')}</table></div>` : ''}</body></html>`;
+}
+
 // หน้า HTML เดียวที่มีทั้ง 4 ตาราง (ใช้ดูตัวอย่างในเว็บ และเป็นต้นแบบตอนถ่ายรูป)
 function reportHtml(rep) {
   return `<!doctype html><html lang="th"><head><meta charset="utf-8"><title>รายงานยอดขาย ${esc(rep.label)}</title><style>${CSS}
@@ -137,15 +166,15 @@ async function launchBrowser() {
   throw new Error(`เปิดเบราว์เซอร์สำหรับวาดรูปรายงานไม่ได้ — ${errors.join(' ; ')}`);
 }
 
-// คืน Buffer PNG 4 รูป ตามลำดับตาราง
-async function renderReportPngs(rep) {
+// ถ่ายรูปทีละแผ่น → Buffer PNG ตามลำดับ
+async function shoot(list, { css = CSS, cls = '' } = {}) {
   const browser = await launchBrowser();
   try {
     const page = await browser.newPage();
     await page.setViewport({ width: 800, height: 600, deviceScaleFactor: 2 });
     const out = [];
-    for (const s of sheets(rep)) {
-      await page.setContent(`<!doctype html><html lang="th"><head><meta charset="utf-8"><style>${CSS}</style></head><body><div class="sheet">${s}</div></body></html>`, { waitUntil: 'load' });
+    for (const s of list) {
+      await page.setContent(`<!doctype html><html lang="th"><head><meta charset="utf-8"><style>${css}</style></head><body><div class="sheet ${cls}">${s}</div></body></html>`, { waitUntil: 'load' });
       const el = await page.$('.sheet');
       out.push(Buffer.from(await el.screenshot({ type: 'png' })));
     }
@@ -155,4 +184,7 @@ async function renderReportPngs(rep) {
   }
 }
 
-module.exports = { reportHtml, renderReportPngs, launchBrowser };
+const renderReportPngs = (rep) => shoot(sheets(rep)); // รายสัปดาห์ 4 รูป
+const renderDailyPngs = (rep) => shoot(dailySheets(rep), { css: CSS + DAILY_CSS, cls: 'daily' });
+
+module.exports = { reportHtml, renderReportPngs, dailyHtml, renderDailyPngs, launchBrowser };
