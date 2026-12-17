@@ -3,7 +3,7 @@
 // เทียบยอดบาท Excel สิ้นเดือน (lib/masterGroupSales.js) กับไฟล์ฝ่ายขาย "ยอดขายเดือน… FULL.xlsx" (2026-12-17) — อ่านอย่างเดียว
 // รันบนเครื่องเซิร์ฟเวอร์ (ใช้ DB_PATH เดียวกับ service):
 //   set DB_PATH=C:\TGM-Data\supplychain-db\tgm.db
-//   node scripts/reconcile-monthly.js 2026-11 "..\Template\ยอดขายเดือนพฤศจิกายน 2569 FULL.xlsx" > reconcile-2026-11.txt
+//   node scripts/reconcile-monthly.js 2026-11 "..\Template\ยอดขายเดือนพฤศจิกายน 2569 FULL.xlsx" reconcile-2026-11.txt   (ชื่อไฟล์ .txt ท้ายสุด = เขียนผลลงไฟล์ UTF-8 — scripts/_outFile.js)
 // แสดง: ยอดรหัสสินค้าที่ไม่นับ (ST001/ST002) แยกเล่มเอกสาร · บิล IT/IV รวม VAT เทียบก่อน VAT · ส่วนต่างรายกลุ่ม/รายลูกค้า
 
 const path = require('path');
@@ -12,7 +12,7 @@ const ExcelJS = require('exceljs');
 const { DB_PATH } = require('../db/init');
 const mgs = require('../lib/masterGroupSales');
 
-const [ym, fullPath] = process.argv.slice(2);
+const [ym, fullPath] = require('./_outFile').useOutFile(process.argv.slice(2));
 if (!/^\d{4}-\d{2}$/.test(ym || '') || !fullPath) {
   console.error('ใช้: node scripts/reconcile-monthly.js YYYY-MM <FULL.xlsx>');
   process.exit(1);
