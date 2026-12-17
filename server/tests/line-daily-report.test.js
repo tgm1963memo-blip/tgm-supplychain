@@ -119,20 +119,13 @@ test('รอบอัตโนมัติที่ล้มก่อนส่�
   assert.equal(r.length, 1); assert.equal(r[0].status, 'failed'); assert.equal(r[0].error, 'วาดรูปไม่ได้');
 });
 
-test('ไม่นับรายได้รหัสสินค้า ST001/ST002 และบิล IT/IV ใช้ยอดบรรทัดก่อน VAT (2026-12-17)', () => {
+test('ไม่นับลูกค้า ST-001 จัดสินค้า / ST-002 จัดส่ง ทั้งบิลขายและบิล IT/IV (2026-12-17)', () => {
   const db = freshDb();
   const D = '2026-11-20';
-  const c = 'RECON-ST-1';
-  db.prepare("INSERT INTO invoice_sales_daily (company, d, cust_code, slm_code, amount, invoice_count) VALUES ('TSS',?,?,'',1000,1)").run(D, c);
-  const line = db.prepare("INSERT INTO sales_lines_daily (company, d, cust_code, slm_code, sku, unit_code, qty, qty_base, amount) VALUES ('TSS',?,?,'',?,'',1,1,?)");
-  line.run(D, c, '10002', 900); line.run(D, c, 'ST001', 60); line.run(D, c, 'st002 ', 40);
-  db.prepare("INSERT INTO sales_return_lines (company, doc_num, seq_num, d, cust_code, sku, name, unit_code, qty, qty_base, amount, ref_doc) VALUES ('TSS','CN9','1',?,?,'ST001','',?,1,1,10,'AB1')").run(D, c, '');
-  const head = db.prepare("INSERT INTO invoice_heads (doc_num, doc_date, cust_code, slm_code, so_num, total, rectyp, company) VALUES (?,?,?,'','',?,'3','TSS')");
-  head.run('IV6911001', D, c, 107); head.run('IT6911001', D, c, 53.5);
-  const il = db.prepare("INSERT INTO invoice_lines (company, doc_num, seq_num, doc_date, sku, warehouse, qty, line_value) VALUES ('TSS',?,?,?,?,'',1,?)");
-  il.run('IV6911001', '1', D, '50001', 100); il.run('IT6911001', '1', D, 'ST002', 50);
-  // 1000 − 60 − 40 + 10 (ลดหนี้ ST001) + 100 (IV ก่อน VAT) + 0 (IT มีแต่ ST002)
-  assert.equal(mgs.salesByCustomer(db, { from: D, to: D }).get(c), 1010);
-  const fee = mgs.feeDocRows(db, { from: D, to: D });
-  assert.equal(fee.find((r) => r.doc_num === 'IT6911001').excluded, 50);
+  const sale = db.prepare("INSERT INTO invoice_sales_daily (company, d, cust_code, slm_code, amount, invoice_count) VALUES ('TSS',?,?,'',?,1)");
+  sale.run(D, 'ST-001', 183757.51); sale.run(D, 'ST-002 ', 62007.89); sale.run(D, 'RECON-1', 1000);
+  db.prepare("INSERT INTO invoice_heads (doc_num, doc_date, cust_code, slm_code, so_num, total, rectyp, company) VALUES ('IV6911001',?,'ST-001','','',50,'3','TSS')").run(D);
+  const m = mgs.salesByCustomer(db, { from: D, to: D });
+  assert.deepEqual([...m.keys()], ['RECON-1']);
+  assert.equal(m.get('RECON-1'), 1000);
 });

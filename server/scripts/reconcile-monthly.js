@@ -2,11 +2,11 @@
 
 // เทียบยอดบาท Excel สิ้นเดือน (lib/masterGroupSales.js) กับไฟล์ฝ่ายขาย "ยอดขายเดือน… FULL.xlsx" (2026-12-17) — อ่านอย่างเดียว
 // รันบนเครื่องเซิร์ฟเวอร์ (ใช้ DB_PATH เดียวกับ service):
-//   set DB_PATH=C:\TGM-Data\supplychain-db\tgm.db
+//   $env:DB_PATH = "C:\TGM-Data\supplychain-db\tgm.db"
 //   node scripts/reconcile-monthly.js 2026-11 db/data/reconcile-full-2026-11.json reconcile-2026-11.txt   (ไฟล์ FULL แปลงเป็น JSON แล้ว)
 //   สร้าง JSON จาก xlsx: node scripts/reconcile-monthly.js 2026-11 "<FULL.xlsx>" --export db/data/reconcile-full-2026-11.json
 //   หรือ: node scripts/reconcile-monthly.js 2026-11 "..\Template\ยอดขายเดือนพฤศจิกายน 2569 FULL.xlsx" reconcile-2026-11.txt   (ชื่อไฟล์ .txt ท้ายสุด = เขียนผลลงไฟล์ UTF-8 — scripts/_outFile.js)
-// แสดง: ยอดรหัสสินค้าที่ไม่นับ (ST001/ST002) แยกเล่มเอกสาร · บิล IT/IV รวม VAT เทียบก่อน VAT · ส่วนต่างรายกลุ่ม/รายลูกค้า
+// แสดง: ยอดลูกค้าที่ไม่นับ (ST-001/ST-002) ในฐานข้อมูล · ส่วนต่างรายกลุ่ม/รายลูกค้าเทียบ Sheet1 ของไฟล์ FULL
 
 const path = require('path');
 const { DatabaseSync } = require('node:sqlite');
@@ -62,29 +62,22 @@ async function readFull(file) {
     return;
   }
   const db = new DatabaseSync(DB_PATH, { readOnly: true });
-  console.log(`DB: ${DB_PATH}\nช่วง: ${from} .. ${to}\nรหัสสินค้าที่ไม่นับ: ${mgs.EXCLUDED_SKUS.join(', ')}\n`);
+  console.log(`DB: ${DB_PATH}
+ช่วง: ${from} .. ${to}
+ลูกค้าที่ไม่นับ: ${mgs.EXCLUDED_CUSTOMERS.join(', ')}
+`);
 
-  // ── 1) รหัสสินค้าที่ไม่นับ อยู่ในเอกสารเล่มไหน ───────────────────────────
-  const skus = JSON.stringify(mgs.EXCLUDED_SKUS);
-  console.log('== บรรทัด ST ใน invoice_lines (ทุกเล่ม, ก่อน VAT) ==');
-  for (const r of db.prepare(`SELECT company, UPPER(SUBSTR(TRIM(doc_num),1,2)) AS p, UPPER(TRIM(sku)) AS sku, MAX(sku_name) AS name,
-      COUNT(*) AS n, SUM(line_value) AS v FROM invoice_lines WHERE doc_date >= ? AND doc_date <= ? AND UPPER(TRIM(sku)) IN (SELECT value FROM json_each(?))
-      GROUP BY 1, 2, 3 ORDER BY v DESC`).all(from, to, skus)) {
-    console.log(`  ${pad(r.company, 8)} ${pad(r.p, 3)} ${pad(r.sku, 6)} ${pad(r.name || '', 30)} ${String(r.n).padStart(5)} บรรทัด ${num(r.v)}`);
-  }
-  const cos = JSON.stringify(mgs.companiesOf(Number(ym.slice(0, 4))));
-  const stSold = db.prepare(`SELECT SUM(amount) AS v FROM sales_lines_daily WHERE company IN (SELECT value FROM json_each(?)) AND d >= ? AND d <= ?
-    AND UPPER(TRIM(sku)) IN (SELECT value FROM json_each(?))`).get(cos, from, to, skus).v;
-  const stRet = db.prepare(`SELECT SUM(ABS(amount)) AS v FROM sales_return_lines WHERE company IN (SELECT value FROM json_each(?)) AND d >= ? AND d <= ?
-    AND UPPER(TRIM(sku)) IN (SELECT value FROM json_each(?))`).get(cos, from, to, skus).v;
-  console.log(`  ในบิลขายปกติ (sales_lines_daily): ${fmt(stSold)} · ลดหนี้ (sales_return_lines): ${fmt(stRet)}`);
-
-  // ── 2) บิล IT/IV ──────────────────────────────────────────────────────────
-  const fee = mgs.feeDocRows(db, { from, to });
-  const sum = (k) => fee.reduce((s, r) => s + (Number(r[k]) || 0), 0);
-  const signedTotal = fee.reduce((s, r) => s + (Number(r.total) || 0), 0);
-  console.log(`\n== บิล IT/IV ${fee.length} ใบ (ไม่มีบรรทัด ${fee.filter((r) => !r.lines).length} ใบ) ==`);
-  console.log(`  เดิม (TOTAL รวม VAT): ${fmt(signedTotal)}\n  ใหม่ (ก่อน VAT ไม่รวม ST): ${fmt(sum('net'))}\n  บรรทัด ST ในบิลเหล่านี้: ${fmt(sum('excluded'))}`);
+  // ── 1) ยอดลูกค้าที่ไม่นับ (ST-001 จัดสินค้า / ST-002 จัดส่ง) ที่มีในฐานข้อมูล — ทุกบริษัท ──────────────
+  const ex = JSON.stringify(mgs.EXCLUDED_CUSTOMERS);
+  console.log('== ลูกค้าที่ไม่นับ ในฐานข้อมูล (ก่อนตัด) ==');
+  const exRows = db.prepare(`SELECT company, UPPER(TRIM(cust_code)) AS c, SUM(amount) AS v, SUM(invoice_count) AS n FROM invoice_sales_daily
+    WHERE d >= ? AND d <= ? AND UPPER(TRIM(cust_code)) IN (SELECT value FROM json_each(?)) GROUP BY 1, 2 ORDER BY 1, 2`).all(from, to, ex);
+  if (!exRows.length) console.log('  invoice_sales_daily: ไม่มี');
+  for (const r of exRows) console.log(`  invoice_sales_daily ${pad(r.company, 8)} ${pad(r.c, 8)} ${String(r.n).padStart(5)} ใบ ${num(r.v)}`);
+  const exFee = db.prepare(`SELECT UPPER(TRIM(cust_code)) AS c, COUNT(*) AS n, SUM(total) AS v FROM invoice_heads WHERE doc_date >= ? AND doc_date <= ?
+    AND UPPER(SUBSTR(TRIM(doc_num), 1, 2)) IN ('IT', 'IV') AND UPPER(TRIM(cust_code)) IN (SELECT value FROM json_each(?)) GROUP BY 1`).all(from, to, ex);
+  for (const r of exFee) console.log(`  บิล IT/IV ${pad(r.c, 8)} ${String(r.n).padStart(5)} ใบ ${num(r.v)}`);
+  console.log('  (ระบบไม่นับยอดเหล่านี้ใน Excel สิ้นเดือน / รายงานรายวัน — lib/masterGroupSales.js EXCLUDED_CUSTOMERS)');
 
   // ── 3) เทียบรายลูกค้า / รายกลุ่ม ───────────────────────────────────────────
   const full = await readFull(fullPath);
