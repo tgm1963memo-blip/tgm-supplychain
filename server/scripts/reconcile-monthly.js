@@ -3,7 +3,9 @@
 // เทียบยอดบาท Excel สิ้นเดือน (lib/masterGroupSales.js) กับไฟล์ฝ่ายขาย "ยอดขายเดือน… FULL.xlsx" (2026-12-17) — อ่านอย่างเดียว
 // รันบนเครื่องเซิร์ฟเวอร์ (ใช้ DB_PATH เดียวกับ service):
 //   set DB_PATH=C:\TGM-Data\supplychain-db\tgm.db
-//   node scripts/reconcile-monthly.js 2026-11 "..\Template\ยอดขายเดือนพฤศจิกายน 2569 FULL.xlsx" reconcile-2026-11.txt   (ชื่อไฟล์ .txt ท้ายสุด = เขียนผลลงไฟล์ UTF-8 — scripts/_outFile.js)
+//   node scripts/reconcile-monthly.js 2026-11 db/data/reconcile-full-2026-11.json reconcile-2026-11.txt   (ไฟล์ FULL แปลงเป็น JSON แล้ว)
+//   สร้าง JSON จาก xlsx: node scripts/reconcile-monthly.js 2026-11 "<FULL.xlsx>" --export db/data/reconcile-full-2026-11.json
+//   หรือ: node scripts/reconcile-monthly.js 2026-11 "..\Template\ยอดขายเดือนพฤศจิกายน 2569 FULL.xlsx" reconcile-2026-11.txt   (ชื่อไฟล์ .txt ท้ายสุด = เขียนผลลงไฟล์ UTF-8 — scripts/_outFile.js)
 // แสดง: ยอดรหัสสินค้าที่ไม่นับ (ST001/ST002) แยกเล่มเอกสาร · บิล IT/IV รวม VAT เทียบก่อน VAT · ส่วนต่างรายกลุ่ม/รายลูกค้า
 
 const path = require('path');
@@ -30,7 +32,9 @@ const num = (s, n = 16) => fmt(s).padStart(n);
 const cellVal = (x) => (x && x.result !== undefined ? x.result : x && x.richText ? x.richText.map((t) => t.text).join('') : x);
 const typeOf = (t) => (/^ชิม/.test(t) ? null : { ห้าง: 'ขายขาด', เอเย่น: 'ร้านค้าทั่วไป', ซุปเปอร์: 'ร้านค้าทั่วไป' }[t] || t);
 
+// ไฟล์ .json = ผลจาก --export ด้านล่าง ({code: {amount, group, type}}) · commit ได้ (ไฟล์ .xlsx อยู่ใน .gitignore)
 async function readFull(file) {
+  if (/.json$/i.test(file)) return new Map(Object.entries(JSON.parse(require('fs').readFileSync(file, 'utf8')).customers));
   const out = new Map();
   const r = new ExcelJS.stream.xlsx.WorkbookReader(file, { sharedStrings: 'cache', worksheets: 'emit', styles: 'ignore', hyperlinks: 'ignore' });
   for await (const ws of r) {
@@ -48,6 +52,15 @@ async function readFull(file) {
 }
 
 (async () => {
+  // --export: แปลง Sheet1 ของไฟล์ FULL เป็น JSON (รันบนเครื่องที่มีไฟล์ xlsx) แล้วไม่แตะฐานข้อมูล
+  const exp = process.argv.indexOf('--export');
+  if (exp > 0) {
+    const out = process.argv[exp + 1];
+    const m = await readFull(fullPath);
+    require('fs').writeFileSync(out, JSON.stringify({ _source: path.basename(fullPath), _built: new Date().toISOString().slice(0, 10), customers: Object.fromEntries(m) }) + '\n');
+    console.log(`wrote ${m.size} customers → ${out}`);
+    return;
+  }
   const db = new DatabaseSync(DB_PATH, { readOnly: true });
   console.log(`DB: ${DB_PATH}\nช่วง: ${from} .. ${to}\nรหัสสินค้าที่ไม่นับ: ${mgs.EXCLUDED_SKUS.join(', ')}\n`);
 
