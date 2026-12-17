@@ -62,6 +62,8 @@ const typeOf = (t) => (/^ชิม/.test(t) ? null : TYPE_ALIAS[t] || t);
 
 // ── กิโล ────────────────────────────────────────────────────────────────────
 const KG_FACTOR_UNIT = 'กิโลกรัม';
+// ไม่นับกิโลตามไฟล์ฝ่ายขาย (2026-12-17, ผู้ใช้สั่ง): 60094 EXTRA..(MIX รวม)สไลด์ — พ.ย. 2569 ขาย 30-TGM-002 60 กก. ฝ่ายขายไม่นับ
+const KG_EXCLUDED_SKUS = new Set(['60094']);
 // บรรทัดขาย/ลดหนี้ → { unit, qty, factor, source } หรือ null = ไม่นับกิโล (ค่าบริการ/ของแถม/วัสดุ/ยังไม่รู้น้ำหนัก)
 // ไฟล์ฝ่ายขายนับสินค้านั้นเป็นกิโลกรัม แต่บิลขายเป็นแพ็ค (ชั่งน้ำหนักจริง เช่น 20099) → ใช้น้ำหนักจริงในหน่วยฐาน (qty_base)
 function kgConverter(db) {
@@ -75,6 +77,7 @@ function kgConverter(db) {
       return { unit: f[0], qty: base ? r.qty_base : r.qty, factor: f[1], source: 'file' };
     }
     if (/^500(0[1-7]|1[12])$/.test(r.sku)) return null; // ค่าวัสดุ / ส่วนลดส่งเสริมการขาย (50012) ฯลฯ — หน่วยเป็น กก. แต่ไม่ใช่สินค้า
+    if (KG_EXCLUDED_SKUS.has(r.sku)) return null;
     const kg = r.qty ? lw.lineKg(r, weights) : null;
     return kg == null ? null : { unit: r.unit_code, qty: r.qty, factor: kg / r.qty, source: 'system' };
   };
