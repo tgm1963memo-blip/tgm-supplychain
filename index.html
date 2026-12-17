@@ -6341,7 +6341,12 @@ function _slmMsListHtml(id){
   const st=_slmMs[id];
   return st.items.map((o,i)=>o.dis
     ?`<div data-q="" style="font-size:11px;color:var(--TX3);padding:6px 6px 2px">${esc(o.l)}</div>`
-    :`<label data-q="${esc((o.l+' '+o.v).toLowerCase())}" style="display:flex;gap:6px;align-items:center;padding:3px 6px 3px ${6+(o.l.match(/^[　]*/)[0].length?18:0)}px;font-size:12.5px;cursor:pointer;white-space:nowrap${o.kind==='team'||o.kind==='dept'?';font-weight:600':''}"><input type="checkbox" ${_slmMsChecked(st,o)?'checked':''} onchange="_slmMsChange('${id}',${i},this.checked)">${esc(o.l.replace(/^[　\s]+/,''))}</label>`).join('');
+    :`<label data-q="${esc((o.l+' '+o.v).toLowerCase())}" style="display:flex;gap:6px;align-items:center;padding:3px 6px 3px ${6+(o.l.match(/^[　]*/)[0].length?18:0)}px;font-size:12.5px;cursor:pointer;white-space:nowrap${o.kind==='team'||o.kind==='dept'?';font-weight:600':''}"><input type="checkbox" ${_slmMsChecked(st,o)?'checked':''} onchange="_slmMsChange('${id}',${i},this.checked)">${esc(_slmMsShow(o))}</label>`).join('');
+}
+// ชื่อที่แสดงในรายการ: ไม่แสดงรหัส Sales ท้ายชื่อคน (2026-12-17, ผู้ใช้ขอ) — ยังค้นด้วยรหัสได้ (data-q ใช้ป้ายเต็ม)
+function _slmMsShow(o){
+  const l=o.l.replace(/^[　\s]+/,'');
+  return o.kind==='person'?l.replace(/\s·\s[^·]*$/,''):l;
 }
 // ชื่อบนปุ่ม: รายการที่ติ๊ก (ข้ามรายการที่ถูกรวมอยู่ในรายการก่อนหน้าแล้ว เช่น คนในทีมที่ติ๊กทั้งทีม)
 function _slmMsLabel(id){
