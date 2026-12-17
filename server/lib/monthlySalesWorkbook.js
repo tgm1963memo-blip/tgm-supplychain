@@ -86,6 +86,7 @@ function kgLines(db, ym, classify) {
   const params = [JSON.stringify(mgs.companiesOf(Number(ym.slice(0, 4)))), `${ym}-01`, lastDay(ym)];
   const acc = new Map(), unknown = new Map();
   const put = (r, field) => {
+    if (mgs.isExcludedSku(r.sku)) return; // ST001/ST002 ไม่ใช่รายได้ขาย (2026-12-17) — ไม่นับกิโล ไม่ลงแผ่นตรวจตัวแปลง
     const c = classify(r.cust_code), type = typeOf(c.type);
     if (!type) return;
     const k = conv(r);
