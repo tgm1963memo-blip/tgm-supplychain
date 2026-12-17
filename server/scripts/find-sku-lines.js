@@ -25,13 +25,35 @@ const fmt = (n) => (Number(n) || 0).toLocaleString('en-US', { minimumFractionDig
 
 (async () => {
   console.log(`Express: ${EXPRESS_ROOT}\nเดือน: ${ym} · รหัสสินค้า: ${[...skus].join(', ')} · บริษัท: ${companies.join(', ')}\n`);
+  // ค้นกว้าง: ทุกคอลัมน์ข้อความที่มี ST001 / ST-001 / ST 001 (เผื่อรหัสไม่ได้อยู่ใน STKCOD หรือเขียนต่างกัน)
+  const pat = new RegExp([...skus].map((k) => k.replace(/^([A-Z]+)0*(\d+)$/, (_, a, n) => `\\b${a}[-\\s]?0*${n}\\b`)).join('|'), 'i');
+  const wide = (rows, table, co, dateField) => {
+    const hit = new Map();
+    for (const r of rows) for (const [k, v] of Object.entries(r)) {
+      if (typeof v !== 'string' || !pat.test(v)) continue;
+      const key = `${k} = ${t(v).slice(0, 40)}`;
+      const a = hit.get(key) || { n: 0, inMonth: 0, sample: r };
+      a.n++; if (!dateField || iso(r[dateField]).startsWith(ym)) a.inMonth++;
+      hit.set(key, a);
+    }
+    if (!hit.size) { console.log(`  [ค้นกว้าง] ${co}/${table}: ไม่พบ`); return; }
+    for (const [k, a] of [...hit].sort((x, y) => y[1].inMonth - x[1].inMonth).slice(0, 15)) {
+      const sm = a.sample;
+      console.log(`  [ค้นกว้าง] ${co}/${table}: ${k}  ทั้งหมด ${a.n} แถว · ในเดือน ${a.inMonth}  ตัวอย่าง: ${['DOCNUM', 'DOCDAT', 'STKCOD', 'STKDES', 'CUSCOD', 'PEOPLE', 'TRNVAL', 'NETVAL', 'RECTYP'].filter((c) => sm[c] !== undefined).map((c) => `${c}=${c === 'DOCDAT' ? iso(sm[c]) : t(sm[c])}`).join(' ')}`);
+    }
+  };
   for (const co of companies) {
-    const st = (await readTable(co, 'STCRD.DBF')).filter((r) => skus.has(t(r.STKCOD).toUpperCase()) && iso(r.DOCDAT).startsWith(ym));
-    console.log(`=== ${co}: STCRD ${st.length} บรรทัด ===`);
+    const all = await readTable(co, 'STCRD.DBF');
+    const st = all.filter((r) => skus.has(t(r.STKCOD).toUpperCase()) && iso(r.DOCDAT).startsWith(ym));
+    console.log(`=== ${co}: STCRD ทั้งไฟล์ ${all.length} บรรทัด · ในเดือน ${all.filter((r) => iso(r.DOCDAT).startsWith(ym)).length} · รหัสตรง ${st.length} บรรทัด ===`);
+    wide(all, 'STCRD', co, 'DOCDAT');
+    const ar = await readTable(co, 'ARTRN.DBF');
+    wide(ar, 'ARTRN', co, 'DOCDAT');
+    wide(await readTable(co, 'STMAS.DBF'), 'STMAS', co, null);
     if (!st.length) continue;
     const docs = new Set(st.map((r) => t(r.DOCNUM)));
     const heads = new Map();
-    for (const h of await readTable(co, 'ARTRN.DBF')) if (docs.has(t(h.DOCNUM))) heads.set(t(h.DOCNUM), h);
+    for (const h of ar) if (docs.has(t(h.DOCNUM))) heads.set(t(h.DOCNUM), h);
     const g = new Map();
     for (const r of st) {
       const doc = t(r.DOCNUM), h = heads.get(doc);

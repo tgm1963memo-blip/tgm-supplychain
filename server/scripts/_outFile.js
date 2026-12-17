@@ -12,6 +12,9 @@ function useOutFile(argv) {
   const write = (...a) => fs.appendFileSync(last, a.map((x) => (typeof x === 'string' ? x : require('util').inspect(x))).join(' ') + '\n');
   console.log = write;
   console.error = write;
+  // error ที่หลุดจาก stream (เช่น exceljs เปิดไฟล์ไม่ได้) ไม่ผ่าน console.error → เขียนลงไฟล์ด้วย ไม่อย่างนั้นผลจบเงียบ ๆ
+  process.on('uncaughtException', (e) => { write('ERROR:', e && e.stack || e); process.exit(1); });
+  process.on('unhandledRejection', (e) => { write('ERROR:', e && e.stack || e); process.exit(1); });
   process.on('exit', (code) => process.stdout.write(`เขียนผลแล้ว: ${last}${code ? ` (จบด้วย error ${code} — ดูท้ายไฟล์)` : ''}\n`));
   return argv.slice(0, -1);
 }

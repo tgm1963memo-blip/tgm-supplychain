@@ -17,6 +17,11 @@ if (!/^\d{4}-\d{2}$/.test(ym || '') || !fullPath) {
   console.error('ใช้: node scripts/reconcile-monthly.js YYYY-MM <FULL.xlsx>');
   process.exit(1);
 }
+if (!require('fs').existsSync(fullPath)) {
+  // *.xlsx อยู่ใน .gitignore — git pull ไม่ได้นำไฟล์ Template มาด้วย ต้อง copy ไปวางเอง
+  console.error(`ไม่พบไฟล์ FULL: ${path.resolve(fullPath)}\n(ไฟล์ .xlsx ไม่อยู่ใน git — copy ไฟล์จากฝ่ายขายมาวางที่ path นี้ หรือระบุ path ที่ถูกต้อง)`);
+  process.exit(1);
+}
 const from = `${ym}-01`;
 const to = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).toISOString().slice(0, 10);
 const fmt = (n) => (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
