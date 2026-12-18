@@ -115,7 +115,23 @@ function buildDoc(db, b) {
         // สินค้าที่ยังไม่มีรหัสในระบบ (2026-11-27, ผู้ใช้ขอ): พิมพ์ชื่อเองได้ · ติดธง newp = ฝ่ายบัญชีต้องเพิ่มรหัส
         if (!p && !nm) issues.push(code ? `${row}: ไม่พบรหัส ${code} ในระบบ — พิมพ์ชื่อสินค้าเอง` : `${row}: ยังไม่ได้กรอกรหัสหรือชื่อสินค้า`);
         if ((code || nm) && !child && !(promo > 0)) issues.push(`${row}: ยังไม่ได้กรอกราคาโปร`);
-        return { code, name: p ? p.name : nm, unit: p ? p.unit : '', normal, promo, tgt, ...(child ? { child: true } : {}), ...(p ? {} : { newp: true }) };
+        // Pro สุดท้าย + สินค้าระบาย (2026-12-17, ผู้ใช้สั่งตาม mockup docs/mockups/mkt-promo-last-pro.html):
+        // Pro สุดท้าย = วันที่สิ้นสุด + ราคาโปรครั้งก่อน (อ้างอิง ไม่บังคับ) · ระบาย: สาเหตุบังคับ วันผลิต/วันหมดอายุไม่บังคับ
+        // เฉพาะแถวสินค้าหลัก — สินค้าในชุดไม่มีช่องเหล่านี้ · เก็บเฉพาะค่าที่มี เพื่อไม่ให้ body_json ใบเก่าบวม
+        const ex = {};
+        if (!child) {
+          const lp = num(x?.lp);
+          if (isDate(x?.lp_d2)) ex.lp_d2 = x.lp_d2;
+          if (lp > 0) ex.lp = lp;
+          if (x?.clr === true) {
+            ex.clr = true;
+            ex.clr_why = txt(x?.clr_why, 300);
+            if (isDate(x?.clr_mfg)) ex.clr_mfg = x.clr_mfg;
+            if (isDate(x?.clr_exp)) ex.clr_exp = x.clr_exp;
+            if (!ex.clr_why) issues.push(`${row}: สินค้าระบาย ยังไม่ระบุสาเหตุ`);
+          }
+        }
+        return { code, name: p ? p.name : nm, unit: p ? p.unit : '', normal, promo, tgt, ...ex, ...(child ? { child: true } : {}), ...(p ? {} : { newp: true }) };
       }).filter(Boolean);
       if (items[0]?.child) issues.push(`${lab}: สินค้าในชุดแถวแรกต้องอยู่ใต้แถวรหัสชุด`);
       nItems += items.length;
@@ -318,12 +334,17 @@ module.exports = function mktPromoDocsRoutes(db) {
     next: { doc_no: nextNo(db, 'doc_no', 'MKT', 4, MKT_SEED), promo_no: nextNo(db, 'promo_no', 'M', 5, PRO_SEED) },
   })));
   // รายการสินค้า (รหัส+ชื่อ) สำหรับช่องกรอกรหัส + ราคาปกติล่าสุดที่เคยใช้ในใบเคาะการตลาด
+  // + last_pro (2026-12-17): โปรครั้งล่าสุดของแต่ละรหัส = ใบที่ "อนุมัติแล้ว" ที่วันสิ้นสุดของส่วนนั้นล่าสุด
+  //   (ใบร่าง/ถูกตีกลับยังไม่ใช่โปรที่เกิดขึ้นจริง จึงไม่นับ) · ไม่แยกตามช่องทางขาย เหมือนราคาปกติ
   router.get('/products', (req, res) => send(res, () => {
-    const last = {};
-    for (const r of db.prepare("SELECT body_json FROM mkt_promo_docs WHERE status <> 'cancelled' ORDER BY updated_at").all()) {
-      for (const s of parseJson(r.body_json, {}).secs || []) for (const u of s.subs || []) for (const x of u.items || []) if (x.code && x.normal > 0) last[x.code] = x.normal;
+    const last = {}, lastPro = {};
+    for (const r of db.prepare("SELECT status, body_json FROM mkt_promo_docs WHERE status <> 'cancelled' ORDER BY updated_at").all()) {
+      for (const s of parseJson(r.body_json, {}).secs || []) for (const u of s.subs || []) for (const x of u.items || []) {
+        if (x.code && x.normal > 0) last[x.code] = x.normal;
+        if (r.status === 'approved' && x.code && !x.child && x.promo > 0 && isDate(s.d2) && !(lastPro[x.code]?.d2 > s.d2)) lastPro[x.code] = { d2: s.d2, promo: x.promo };
+      }
     }
-    return { products: db.prepare('SELECT code, name, unit FROM products WHERE is_active = 1 ORDER BY code').all(), last_normal: last };
+    return { products: db.prepare('SELECT code, name, unit FROM products WHERE is_active = 1 ORDER BY code').all(), last_normal: last, last_pro: lastPro };
   }));
   // ตั้งค่าเส้นทางอนุมัติ (admin)
   router.put('/routes/:id', (req, res) => send(res, () => tx(db, () => {

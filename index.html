@@ -21959,6 +21959,8 @@ function _mkRange(a, b) {
   if (A.y === B.y && A.m === B.m) return `${A.d} - ${B.d} ${_mkMTH[B.m - 1]} ${B.y + 543}`;
   return `${A.d} ${_mkMTH[A.m - 1]}${A.y !== B.y ? ' ' + (A.y + 543) : ''} - ${B.d} ${_mkMTH[B.m - 1]} ${B.y + 543}`;
 }
+// วันที่แบบปี 2 หลัก (dd/mm/yy พ.ศ.) สำหรับช่องแคบบน A4 เช่น Pro สุดท้าย (2026-12-17)
+const _mkShortYY = v => { const A = _mkPd(String(v || '').slice(0, 10)); return A ? `${String(A.d).padStart(2, '0')}/${String(A.m).padStart(2, '0')}/${String(A.y + 543).slice(-2)}` : '–'; };
 const _mkShort = v => { const A = _mkPd(String(v || '').slice(0, 10)); return A ? `${String(A.d).padStart(2, '0')}/${String(A.m).padStart(2, '0')}/${A.y + 543}` : '–'; };
 const _mkDays = s => { const n = Math.round((new Date(s.d2) - new Date(s.d1)) / 864e5) + 1; return n > 0 ? n : 0; };
 const _mkSku = c => _mk.pmap ? _mk.pmap.get(String(c || '').trim()) : null;
@@ -22033,6 +22035,22 @@ function _mkCss() {
 .mkp table.t th.aff{background:var(--new-bg);color:var(--new-fg);text-align:right}
 .mkp table.t td.aff{text-align:right;color:var(--ink-2);background:#FFFAF0}.mkp table.t td.aff.off{opacity:.35}
 .mkp table.t th.tgt{background:var(--new-bg);color:var(--new-fg)}
+/* Pro สุดท้าย (ข้อมูลอ้างอิงรอบก่อน) + สินค้าระบาย (2026-12-17) */
+.mkp table.t th{vertical-align:bottom}
+.mkp table.t th.lp{background:var(--navy-50);color:var(--navy)}.mkp table.t th.lp-g{text-align:center;border-bottom:1px solid #D7DAEE}
+.mkp table.t td.lp{background:#F8F9FC}.mkp table.t .lpl{border-left:2px solid #D7DAEE}.mkp table.t .lpr{border-right:2px solid #D7DAEE}
+.mkp td.lp input[type=date]{width:136px}.mkp td.lp input[type=number]{width:84px;text-align:right}
+.mkp td.clr-c{text-align:center}.mkp td.clr-c input{width:18px;height:18px;accent-color:var(--red);cursor:pointer;vertical-align:middle}
+.mkp tr.is-clr>td{background:#FFFAFA}.mkp tr.is-clr>td:first-child,.mkp tr.clr-row>td:first-child{box-shadow:inset 3px 0 0 var(--red)}
+.mkp tr.clr-row>td{background:#FFF4F4;border-bottom:1px solid #F1D2D2;padding-top:6px;padding-bottom:6px}
+.mkp .clr-box{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.mkp .clr-tag{font-size:11.5px;font-weight:700;color:#fff;background:var(--red);border-radius:999px;padding:2px 10px;white-space:nowrap}
+.mkp .clr-box label{display:flex;gap:6px;align-items:center;font-size:12px;font-weight:600;color:var(--ink-2);white-space:nowrap}
+.mkp .clr-box label.why{flex:1;min-width:300px}.mkp .clr-box label.why input{flex:1;width:auto}
+.mkp .clr-box label.dt input{width:150px}
+.mkp .clr-box .req{color:var(--red);font-weight:700}.mkp .clr-box .opt{font-weight:400;color:var(--ink-3)}
+.mkp .clr-box .err-msg{display:none;font-size:12px;font-weight:600;color:var(--red);white-space:nowrap}
+.mkp tr.clr-row.bad input[data-it="clr_why"]{border-color:var(--red);box-shadow:0 0 0 2px rgba(195,22,27,.15)}.mkp tr.clr-row.bad .err-msg{display:inline}
 .mkp td.nm{min-width:220px;text-align:left!important;color:var(--ink)!important;white-space:normal!important}
 .mkp td.nm .err{color:var(--red);font-weight:600}.mkp td.nm .newp{display:block;margin-top:3px;font-size:11px;color:var(--red);font-weight:600}.mkp td.nm input[data-it="name"]{text-align:left}
 .mkp td.code input{font-family:var(--mono);min-width:110px}
@@ -22125,6 +22143,12 @@ function _mkPaperCss() {
 .mkpaper .ptf th,.mkpaper .ptf td{text-align:left}
 .mkpaper .p-copy{display:grid;grid-template-columns:auto 1fr;gap:3px 10px}.mkpaper .p-copy .lst{display:flex;flex-wrap:wrap}
 .mkpaper .p-copy .lst span{white-space:nowrap}.mkpaper .p-copy .lst span+span::before{content:"·";margin:0 7px;color:#666}.mkpaper .p-copy .nt{grid-column:2;color:#444}
+.mkpaper .pt th.hs,.mkpaper .pt td.hs{background:#ECEEF4;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.mkpaper .pt td.per{font-size:11px;font-variant-numeric:tabular-nums;text-align:center;white-space:nowrap;padding-left:2px;padding-right:2px}
+.mkpaper .pt th.ah{padding:3px 0;font-size:10.5px}
+.mkpaper .clr-t{display:inline-block;border:1.2px solid #111;border-radius:2px;padding:0 4px;font-size:10px;font-weight:700;line-height:1.35;margin-left:5px;vertical-align:1px}
+.mkpaper .pt tr.clr td{font-size:11px;padding-top:3px;padding-bottom:3px}.mkpaper .pt tr.clr td.clr-n{text-align:left;padding-left:14px}
+.mkpaper .pt tr.clr .k{font-weight:600;margin-right:4px}.mkpaper .pt tr.clr .nw{white-space:nowrap}.mkpaper .pt tr.clr .sep{color:#666;margin:0 7px}
 .mkpaper .wm{position:absolute;top:40%;left:0;right:0;text-align:center;font-size:64px;font-weight:700;color:rgba(195,22,27,.12);transform:rotate(-22deg);pointer-events:none}`;
 }
 
@@ -22132,7 +22156,7 @@ async function _mkLoadProducts() {
   if (_mk.prods) return;
   const r = await apiFetch('/api/mkt_promo_docs/products');
   if (r.error) { toast('โหลดรายการสินค้าไม่สำเร็จ: ' + r.error.message); _mk.prods = []; _mk.pmap = new Map(); return; }
-  _mk.prods = r.data.products || []; _mk.last = r.data.last_normal || {};
+  _mk.prods = r.data.products || []; _mk.last = r.data.last_normal || {}; _mk.lastPro = r.data.last_pro || {};
   _mk.pmap = new Map(_mk.prods.map(p => [p.code, p]));
 }
 
@@ -22225,7 +22249,9 @@ function _mkIssues(d) {
         }
         if (x.child) { if (!u.items.slice(0, r).some(y => !y.child && (y.code || +y.promo))) E.push(row + ': สินค้าในชุดต้องอยู่ใต้แถวรหัสชุด'); return; }
         if ((x.code || nm) && !(+x.promo > 0)) E.push(row + ': ยังไม่ได้กรอกราคาโปร');
-        else if (+x.normal > 0 && +x.promo > +x.normal) W.push(`${row}: ราคาโปร (${_mkF0(x.promo)}) สูงกว่าราคาปกติ (${_mkF0(x.normal)})`);
+        else if (+x.normal > 0 && +x.promo > +x.normal) W.push(`${row}: ราคาโปร (${_mkF0(x.promo)}) สูงกว่าราคาปกติห้าง (${_mkF0(x.normal)})`);
+        if (x.clr && !String(x.clr_why || '').trim()) E.push(row + ': สินค้าระบาย ยังไม่ระบุสาเหตุ');
+        if (x.clr && x.clr_mfg && x.clr_exp && x.clr_exp < x.clr_mfg) W.push(row + ': สินค้าระบาย วันหมดอายุอยู่ก่อนวันผลิต');
       });
       if (!u.items.some(x => x.code || +x.promo)) W.push(lab + ': ตารางสินค้ายังว่าง');
     });
@@ -22274,9 +22300,9 @@ function mkRenderForm() {
         ${MK_AFF.map(r => `<label class="chip ${d.body.aff.includes(r) ? 'on' : ''}" style="padding:4px 9px"><input type="checkbox" data-aff="${r}" ${d.body.aff.includes(r) ? 'checked' : ''}>${r}%</label>`).join('')}</div>
       <div id="mk-secs"></div>
       <div class="addsec"><span class="lbl" style="margin:0">+ เพิ่มส่วน เลือกหัวข้อ:</span>${Object.entries(MK_TYPES).map(([k, t]) => `<button class="btn btn-sm" data-addsec="${k}">${t.name}</button>`).join('')}</div>
-      <p class="hint" style="margin:8px 0 0">ตารางสินค้า: พิมพ์รหัสสินค้า ระบบแสดงชื่อสินค้าจาก master ให้ · ราคาปกติดึงจากใบก่อนหน้า (แก้ได้) · ตาราง: ก๊อปช่วงเซลล์จาก Excel มาวางได้</p>
+      <p class="hint" style="margin:8px 0 0">ตารางสินค้า: พิมพ์รหัสสินค้า ระบบแสดงชื่อสินค้าจาก master ให้ · ราคาปกติห้างดึงจากใบก่อนหน้า · Pro สุดท้ายดึงจากใบที่อนุมัติล่าสุด (แก้ได้ทั้งคู่) · ติ๊กระบายแล้วต้องใส่สาเหตุ · ตาราง: ก๊อปช่วงเซลล์จาก Excel มาวางได้</p>
       <div id="mk-warn"></div>
-      <div class="lbl" style="margin:14px 0 0">เป้าขาย <span class="hint">· เป้าขาย (บาท) = ราคาโปร × เป้าแพ็ก</span></div><div class="sum" id="mk-tgt"></div>
+      <div class="lbl" style="margin:14px 0 0">เป้าจำนวน <span class="hint">· รวมจำนวนแพ็กจากช่องเป้าจำนวนของทุกสินค้า</span></div><div class="sum" id="mk-tgt"></div>
     </div>
     <div class="card"><div class="ch"><div class="ct2">เอกสารแนบ / หมายเหตุ</div></div><div class="grid">
       <div class="span2"><span class="lbl">หมายเหตุ</span><textarea rows="2" data-hf="note" placeholder="ถ้ามี เช่น จำกัด 2 แพ็กต่อออเดอร์ / ใช้ร่วมกับคูปองร้านค้าไม่ได้">${esc(d.body.note || '')}</textarea></div>
@@ -22321,30 +22347,46 @@ function _mkNameCell(x, at) {
 function _mkSubForm(s, si, u, ui) {
   const d = _mk.doc, lab = `${si + 1}.${ui + 1}`, A = `data-s="${si}" data-u="${ui}"`;
   const nos = []; { let k = 0; for (const x of (u.items || [])) nos.push(x.child ? 0 : ++k); }
-  const head = `<div class="grp-h"><span class="grp-no">${lab}</span><input ${A} data-uf="title" value="${esc(u.title)}" placeholder="${u.kind === 'items' ? 'ชื่อส่วนย่อย เช่น ไส้กรอก / Flash Sale' : 'ชื่อส่วนย่อย (ไม่บังคับ)'}" aria-label="ชื่อส่วนย่อย ${lab}"><span class="hint">${MK_KIND[u.kind]}${u.kind === 'items' ? ' · ' + u.items.length + ' รายการ' : ''}</span>${u.kind === 'items' ? `<label class="chip ${_mkTgtOn(u) ? 'on' : ''}" style="padding:3px 9px"><input type="checkbox" ${A} data-tgton ${_mkTgtOn(u) ? 'checked' : ''}> ใส่เป้าขาย</label>` : ''}${_mkTb('sub', si, ui, ui, s.subs.length, ' ส่วนย่อย ' + lab)}</div>`;
+  const head = `<div class="grp-h"><span class="grp-no">${lab}</span><input ${A} data-uf="title" value="${esc(u.title)}" placeholder="${u.kind === 'items' ? 'ชื่อส่วนย่อย เช่น ไส้กรอก / Flash Sale' : 'ชื่อส่วนย่อย (ไม่บังคับ)'}" aria-label="ชื่อส่วนย่อย ${lab}"><span class="hint">${MK_KIND[u.kind]}${u.kind === 'items' ? ' · ' + u.items.length + ' รายการ' : ''}</span>${u.kind === 'items' ? `<label class="chip ${_mkTgtOn(u) ? 'on' : ''}" style="padding:3px 9px"><input type="checkbox" ${A} data-tgton ${_mkTgtOn(u) ? 'checked' : ''}> ใส่เป้าจำนวน</label>` : ''}${_mkTb('sub', si, ui, ui, s.subs.length, ' ส่วนย่อย ' + lab)}</div>`;
   if (u.kind === 'text') return `<div class="grp">${head}<div style="padding:10px"><textarea rows="2" ${A} data-tx placeholder="พิมพ์รายละเอียดเป็นข้อความอิสระ ขึ้นบรรทัดใหม่ได้">${esc(u.text)}</textarea></div></div>`;
   if (u.kind === 'table') return `<div class="grp">${head}<div class="tw"><table class="t" style="min-width:${Math.max(420, u.cols.length * 130)}px"><thead><tr>
     ${u.cols.map((c, j) => `<th><div class="th-in"><input ${A} data-th data-c="${j}" value="${esc(c)}" aria-label="หัวคอลัมน์ ${j + 1}"><button class="x" data-act="delcol" ${A} data-c="${j}" ${u.cols.length < 2 ? 'disabled' : ''} aria-label="ลบคอลัมน์ ${j + 1}" style="width:auto;padding:0 6px;font-size:11px;white-space:nowrap;color:var(--R)">ลบคอลัมน์</button></div></th>`).join('')}<th style="width:64px"></th></tr></thead>
     <tbody>${u.rows.map((r, ri) => `<tr>${r.map((v, j) => `<td><input ${A} data-td data-r="${ri}" data-c="${j}" value="${esc(v)}"></td>`).join('')}<td><button class="x" data-act="delrow" ${A} data-r="${ri}" aria-label="ลบแถว ${ri + 1}" style="width:auto;padding:0 6px;font-size:11px;white-space:nowrap;color:var(--R)">ลบแถว</button></td></tr>`).join('')}</tbody></table></div>
     <div class="row-act"><button class="btn btn-xs" data-act="addrow" ${A}>+ แถว</button><button class="btn btn-xs" data-act="addcol" ${A}>+ คอลัมน์</button><button class="btn btn-xs" data-act="trimtable" ${A} title="ลบแถวที่ว่างทั้งแถว และคอลัมน์ที่ยังไม่ตั้งชื่อและไม่มีข้อมูล">ลบแถว/คอลัมน์ว่าง</button></div></div>`;
-  return `<div class="grp">${head}<div class="tw"><table class="t" style="min-width:1000px"><thead><tr>
-    <th style="width:34px">#</th><th style="width:130px">รหัสสินค้า</th><th>ชื่อสินค้า <span class="hint">(จากระบบ)</span></th><th class="n" style="width:92px">ราคาปกติ</th><th class="n" style="width:92px">ราคาโปร</th>
-    ${MK_AFF.map(r => `<th class="aff" style="opacity:${d.body.aff.includes(r) ? 1 : .4}">Aff ${r}%</th>`).join('')}${_mkTgtOn(u) ? '<th class="n tgt" style="width:96px">เป้าขาย (แพ็ก)</th><th class="n tgt">เป้าขาย (บาท)</th>' : ''}<th style="width:92px"></th></tr></thead><tbody>
+  // คอลัมน์ (2026-12-17, ตาม mockup docs/mockups/mkt-promo-last-pro.html): # | รหัส | ชื่อ | ระบาย | Pro สุดท้าย (ช่วงเวลา = วันที่สิ้นสุด, ราคาโปร)
+  //   | ราคาปกติห้าง | ราคาโปร | Aff | เป้าจำนวน (แพ็ก) — ตัดเป้าขาย (บาท) ออกตามที่ผู้ใช้สั่ง
+  const tg = _mkTgtOn(u), nCol = 13 + (tg ? 1 : 0);
+  const clrRow = (x, r) => { const ok = !!String(x.clr_why || '').trim(), eid = `mk-clr-${si}-${ui}-${r}`;
+    return `<tr class="clr-row${ok ? '' : ' bad'}"><td></td><td colspan="${nCol - 1}"><div class="clr-box"><span class="clr-tag">สินค้าระบาย</span>
+    <label class="why">สาเหตุ <span class="req" aria-hidden="true">*</span><input ${A} data-r="${r}" data-it="clr_why" value="${esc(x.clr_why || '')}" maxlength="300" placeholder="เช่น สต็อกค้าง / ใกล้หมดอายุ / บรรจุภัณฑ์เปลี่ยน" aria-label="สาเหตุที่ระบาย ${lab} แถว ${r + 1} (บังคับ)" aria-describedby="${eid}" aria-invalid="${!ok}"></label><span class="err-msg" id="${eid}">กรุณาระบุสาเหตุ</span>
+    <label class="dt">วันผลิต <span class="opt">(ถ้ามี)</span><input type="date" ${A} data-r="${r}" data-it="clr_mfg" value="${esc(x.clr_mfg || '')}" aria-label="วันผลิต ${lab} แถว ${r + 1}"></label>
+    <label class="dt">วันหมดอายุ <span class="opt">(ถ้ามี)</span><input type="date" ${A} data-r="${r}" data-it="clr_exp" value="${esc(x.clr_exp || '')}" aria-label="วันหมดอายุ ${lab} แถว ${r + 1}"></label></div></td></tr>`; };
+  // แถวหมายเหตุระบายต่อท้าย "ทั้งชุด" (หลังสินค้าในชุดตัวสุดท้าย) ไม่แทรกกลางชุด
+  const clrAfter = r => { if (u.items[r + 1]?.child) return ''; let k = r; while (k > 0 && u.items[k].child) k--; const x = u.items[k]; return x && !x.child && x.clr ? clrRow(x, k) : ''; };
+  return `<div class="grp">${head}<div class="tw"><table class="t" style="min-width:1240px"><thead><tr>
+    <th rowspan="2" style="width:34px">#</th><th rowspan="2" style="width:130px">รหัสสินค้า</th><th rowspan="2">ชื่อสินค้า <span class="hint">(จากระบบ)</span></th>
+    <th rowspan="2" style="width:56px;text-align:center" title="ติ๊กถ้าเป็นสินค้าระบาย">ระบาย</th>
+    <th colspan="2" class="lp lp-g lpl lpr" title="โปรครั้งก่อนของสินค้านี้ · ดึงจากใบที่อนุมัติล่าสุด (แก้ได้)">Pro สุดท้าย</th>
+    <th rowspan="2" class="n" style="width:104px">ราคาปกติห้าง</th><th rowspan="2" class="n" style="width:92px">ราคาโปร</th>
+    ${MK_AFF.map(r => `<th rowspan="2" class="aff" style="opacity:${d.body.aff.includes(r) ? 1 : .4}">Aff ${r}%</th>`).join('')}${tg ? '<th rowspan="2" class="n tgt" style="width:110px">เป้าจำนวน (แพ็ก)</th>' : ''}<th rowspan="2" style="width:92px"></th></tr>
+    <tr><th class="lp lpl">ช่วงเวลา <span class="hint">(วันที่สิ้นสุด)</span></th><th class="n lp lpr">ราคาโปร</th></tr></thead><tbody>
     ${u.items.map((x, r) => x.child ? `<tr class="kid"><td class="calc" style="text-align:center;color:var(--TX3)">└</td>
       <td class="code"><input ${A} data-r="${r}" data-it="code" value="${esc(x.code)}" list="mk-skus" placeholder="สินค้าในชุด" aria-label="สินค้าในชุด ${lab} แถว ${r + 1}"></td>
-      <td class="calc nm">${_mkNameCell(x, `${A} data-r="${r}"`)}</td>
-      <td class="n"><input ${A} data-r="${r}" data-it="normal" type="number" min="0" step="0.01" value="${x.normal || ''}" aria-label="ราคาปกติสินค้าในชุด"></td>
+      <td class="calc nm">${_mkNameCell(x, `${A} data-r="${r}"`)}</td><td></td><td class="lp lpl"></td><td class="lp lpr"></td>
+      <td class="n"><input ${A} data-r="${r}" data-it="normal" type="number" min="0" step="0.01" value="${x.normal || ''}" aria-label="ราคาปกติห้างสินค้าในชุด"></td>
       <td class="calc hint" style="text-align:center">ในชุด</td>
-      ${MK_AFF.map(rt => `<td class="aff ${d.body.aff.includes(rt) ? '' : 'off'}"></td>`).join('')}${_mkTgtOn(u) ? '<td></td><td class="calc"></td>' : ''}
-      <td><button class="x" data-act="delitem" ${A} data-r="${r}" aria-label="ลบสินค้าในชุด แถว ${r + 1}">×</button></td></tr>` : `<tr><td class="calc" style="text-align:center">${nos[r]}</td>
+      ${MK_AFF.map(rt => `<td class="aff ${d.body.aff.includes(rt) ? '' : 'off'}"></td>`).join('')}${tg ? '<td></td>' : ''}
+      <td><button class="x" data-act="delitem" ${A} data-r="${r}" aria-label="ลบสินค้าในชุด แถว ${r + 1}">×</button></td></tr>${clrAfter(r)}` : `<tr class="${x.clr ? 'is-clr' : ''}"><td class="calc" style="text-align:center">${nos[r]}</td>
       <td class="code"><input ${A} data-r="${r}" data-it="code" value="${esc(x.code)}" list="mk-skus" placeholder="รหัสสินค้า" aria-label="รหัสสินค้า ${lab} แถว ${r + 1}"></td>
       <td class="calc nm">${_mkNameCell(x, `${A} data-r="${r}"`)}</td>
-      <td class="n"><input ${A} data-r="${r}" data-it="normal" type="number" min="0" step="0.01" value="${x.normal || ''}" aria-label="ราคาปกติ"></td>
+      <td class="clr-c"><input type="checkbox" ${A} data-r="${r}" data-clr ${x.clr ? 'checked' : ''} title="สินค้าระบาย" aria-label="สินค้าระบาย ${lab} แถว ${r + 1}"></td>
+      <td class="lp lpl"><input type="date" ${A} data-r="${r}" data-it="lp_d2" value="${esc(x.lp_d2 || '')}" title="วันที่สิ้นสุดของโปรครั้งก่อน" aria-label="Pro สุดท้าย วันที่สิ้นสุด ${lab} แถว ${r + 1}"></td>
+      <td class="lp lpr n"><input ${A} data-r="${r}" data-it="lp" type="number" min="0" step="0.01" value="${x.lp || ''}" aria-label="Pro สุดท้าย ราคาโปร ${lab} แถว ${r + 1}"></td>
+      <td class="n"><input ${A} data-r="${r}" data-it="normal" type="number" min="0" step="0.01" value="${x.normal || ''}" aria-label="ราคาปกติห้าง"></td>
       <td class="n"><input ${A} data-r="${r}" data-it="promo" type="number" min="0" step="0.01" value="${x.promo || ''}" style="font-weight:600" aria-label="ราคาโปร"></td>
       ${MK_AFF.map(rt => `<td class="aff affc ${d.body.aff.includes(rt) ? '' : 'off'}" data-rate="${rt}"></td>`).join('')}
-      ${_mkTgtOn(u) ? `<td class="n"><input ${A} data-r="${r}" data-it="tgt" type="number" min="0" value="${x.tgt || ''}" placeholder="0" style="font-weight:600" aria-label="เป้าขายแพ็ก"></td>
-      <td class="calc tgtv">${_mkF0((+x.promo || 0) * (+x.tgt || 0))}</td>` : ''}
-      <td style="white-space:nowrap"><button class="btn btn-xs" data-act="addchild" ${A} data-r="${r}" title="เพิ่มสินค้าลูกใต้แถวนี้ (เช่น ของในชุด) ไม่ต้องใส่ราคาโปร">+ ในชุด</button> <button class="x" data-act="delitem" ${A} data-r="${r}" aria-label="ลบแถว ${r + 1}${u.items[r + 1]?.child ? ' และสินค้าในชุด' : ''}">×</button></td></tr>`).join('') || `<tr><td colspan="13" class="hint" style="padding:10px">ยังไม่มีสินค้า</td></tr>`}
+      ${tg ? `<td class="n"><input ${A} data-r="${r}" data-it="tgt" type="number" min="0" value="${x.tgt || ''}" placeholder="0" style="font-weight:600" aria-label="เป้าจำนวน (แพ็ก)"></td>` : ''}
+      <td style="white-space:nowrap"><button class="btn btn-xs" data-act="addchild" ${A} data-r="${r}" title="เพิ่มสินค้าลูกใต้แถวนี้ (เช่น ของในชุด) ไม่ต้องใส่ราคาโปร">+ ในชุด</button> <button class="x" data-act="delitem" ${A} data-r="${r}" aria-label="ลบแถว ${r + 1}${u.items[r + 1]?.child ? ' และสินค้าในชุด' : ''}">×</button></td></tr>${clrAfter(r)}`).join('') || `<tr><td colspan="${nCol}" class="hint" style="padding:10px">ยังไม่มีสินค้า</td></tr>`}
     </tbody></table></div><div class="row-act"><button class="btn btn-xs" data-act="additem" ${A}>+ เพิ่มสินค้าใน ${lab}</button></div></div>`;
 }
 function _mkRenderSecs() {
@@ -22393,8 +22435,9 @@ function _mkRefresh() {
   const A = _mkAll(d), t = _mkSum(d.body.secs.flatMap(s => _mkItemSubs(s).flatMap(_mkTgtLive)));
   const lot = document.getElementById('mk-lot'); if (lot) lot.textContent = `${d.body.secs.length} ส่วน · สินค้า ${A.length} รายการ`;
   const tg = document.getElementById('mk-tgt');
-  if (tg) tg.innerHTML = d.body.secs.map((s, si) => MK_TYPES[s.type]?.prod && _mkItemSubs(s).some(_mkTgtOn) ? `<div><div class="k">ส่วน ${si + 1} · ${esc(s.title || MK_TYPES[s.type].name)} (บาท)</div><div class="v">${_mkF0(_mkSum(_mkItemSubs(s).flatMap(_mkTgtLive)).b)}</div></div>` : '').join('')
-    + `<div><div class="k">เป้าขายรวม (บาท, รวม VAT)</div><div class="v">${_mkF0(t.b)}</div></div><div><div class="k">เป้าขายรวม (แพ็ก)</div><div class="v">${_mkF0(t.q)}</div></div>`;
+  // เป้าจำนวน (แพ็ก) เท่านั้น (2026-12-17, ผู้ใช้สั่ง "เป้าขายไม่ต้องใส่จำนวนเงิน")
+  if (tg) tg.innerHTML = d.body.secs.map((s, si) => MK_TYPES[s.type]?.prod && _mkItemSubs(s).some(_mkTgtOn) ? `<div><div class="k">ส่วน ${si + 1} · ${esc(s.title || MK_TYPES[s.type].name)} (แพ็ก)</div><div class="v">${_mkF0(_mkSum(_mkItemSubs(s).flatMap(_mkTgtLive)).q)}</div></div>` : '').join('')
+    + `<div><div class="k">เป้าจำนวนรวม (แพ็ก)</div><div class="v">${_mkF0(t.q)}</div></div>`;
   const { E, W } = _mkIssues(d), w = document.getElementById('mk-warn');
   if (w) w.innerHTML = E.length || W.length ? `<div class="warn ${E.length ? 'err' : ''}"><span>⚠</span><div>${E.length ? `<b>ต้องแก้ก่อนส่งอนุมัติ (${E.length})</b><ul>${E.map(x => '<li>' + esc(x) + '</li>').join('')}</ul>` : ''}${W.length ? `<b>ข้อควรตรวจ (${W.length})</b><ul>${W.map(x => '<li>' + esc(x) + '</li>').join('')}</ul>` : ''}</div></div>` : '';
   if (_mk.preview) { const p = document.getElementById('mk-paper'); if (p) p.innerHTML = _mkPaper(d); }
@@ -22414,10 +22457,18 @@ function _mkOnInput(e) {
   if (ds.it) {
     const x = u.items[+ds.r], tr = t.closest('tr');
     if (ds.it === 'name') { x.name = t.value; const nb = tr.querySelector('.nm .newp'); if (!nb && t.value.trim()) t.insertAdjacentHTML('afterend', '<span class="newp">⚠ ยังไม่มีรหัสในระบบ · บัญชีต้องเพิ่มรหัส</span>'); return _mkRefresh(); }
-    if (ds.it === 'code') { const wasKnown = !!_mkSku(x.code); x.code = t.value.trim(); if (wasKnown && !_mkSku(x.code)) x.name = ''; const last = _mk.last[x.code]; if (last && !(+x.normal > 0)) { x.normal = last; tr.querySelector('[data-it="normal"]').value = last; } }
+    if (ds.it === 'code') {
+      const wasKnown = !!_mkSku(x.code); x.code = t.value.trim(); if (wasKnown && !_mkSku(x.code)) x.name = ''; const last = _mk.last[x.code]; if (last && !(+x.normal > 0)) { x.normal = last; tr.querySelector('[data-it="normal"]').value = last; }
+      // Pro สุดท้าย (2026-12-17): เติมจากใบที่อนุมัติล่าสุดของรหัสนี้ เฉพาะตอนยังว่าง (ไม่ทับค่าที่ผู้กรอกแก้เอง)
+      const lp = _mk.lastPro?.[x.code];
+      if (lp && !x.child && !x.lp_d2 && !(+x.lp > 0)) { x.lp_d2 = lp.d2; x.lp = lp.promo; const a = tr.querySelector('[data-it="lp_d2"]'), b = tr.querySelector('[data-it="lp"]'); if (a) a.value = lp.d2; if (b) b.value = lp.promo; }
+    }
+    else if (['lp_d2', 'clr_why', 'clr_mfg', 'clr_exp'].includes(ds.it)) {
+      x[ds.it] = t.value;
+      if (ds.it === 'clr_why') { const bad = !t.value.trim(); tr.classList.toggle('bad', bad); t.setAttribute('aria-invalid', bad); }
+    }
     else x[ds.it] = +t.value;
     if (ds.it === 'code') tr.querySelector('.nm').innerHTML = _mkNameCell(x, `data-s="${ds.s}" data-u="${ds.u}" data-r="${ds.r}"`);
-    const tv = tr.querySelector('.tgtv'); if (tv) tv.textContent = _mkF0((+x.promo || 0) * (+x.tgt || 0));
     return _mkRefresh();
   }
   if (ds.tx !== undefined) u.text = t.value; else if (ds.th !== undefined) u.cols[+ds.c] = t.value; else if (ds.td !== undefined) u.rows[+ds.r][+ds.c] = t.value;
@@ -22433,6 +22484,12 @@ async function _mkOnChange(e) {
     d.body.customers = cs; d.customer_code = cs[0].code; d.gp = cs[0].gp; return mkRenderForm();
   }
   if (ds.tgton !== undefined) { const u = d.body.secs[+ds.s]?.subs[+ds.u]; if (u) { u.tgt_on = t.checked; _mkRenderSecs(); } return _mkRefresh(); }
+  // สินค้าระบาย (2026-12-17): ติ๊กแล้วเปิดแถวหมายเหตุ + โฟกัสช่องสาเหตุ (บังคับ) · เอาติ๊กออก ค่าที่กรอกไว้ยังอยู่จนกว่าจะบันทึก
+  if (ds.clr !== undefined) {
+    const x = d.body.secs[+ds.s]?.subs[+ds.u]?.items[+ds.r];
+    if (x) { x.clr = t.checked; _mkRenderSecs(); if (t.checked) document.querySelector(`#mk-secs [data-s="${ds.s}"][data-u="${ds.u}"][data-r="${ds.r}"][data-it="clr_why"]`)?.focus(); }
+    return _mkRefresh();
+  }
   if (ds.aff !== undefined) { const r = +ds.aff; d.body.aff = t.checked ? [...new Set([...d.body.aff, r])].sort((a, b) => a - b) : d.body.aff.filter(x => x !== r); _mkRenderSecs(); t.closest('.chip').classList.toggle('on', t.checked); return _mkRefresh(); }
   if (ds.hf === 'route_id') { d.route_id = t.value; const r = _mkRouteOf(t.value); d.levels = _mkLevelsFromRoute(r); d.cc = [...(r?.cc || []).map(c => ({ ...c, on: true, src: 'route' })), ...(d.cc || []).filter(c => c.src !== 'route')]; _mkRenderLevels(); _mkRenderCc(); toast('เปลี่ยนเส้นทางแล้ว · ผู้อนุมัติและ CC ตั้งต้นเปลี่ยนตาม'); return _mkRefresh(); }
   if (ds.hf === 'cc_owner') { d.cc_owner = t.checked; t.closest('.chip').classList.toggle('on', t.checked); return; }
@@ -22659,15 +22716,15 @@ async function _mkOpenAtt(id, aid) {
 // ── เอกสาร A4 ──
 function _mkPaper(d) {
   const affs = MK_AFF.filter(r => d.body.aff.includes(r)), custs = _mkCusts(d);
-  // ลำดับคอลัมน์: ลำดับ | รหัส | ชื่อ | ราคาปกติ | ราคาโปร | ผลตรวจ | Affiliate (ช่องว่าง) | เป้าขาย
-  const colsOf = tg => `<colgroup><col style="width:4.5%"><col style="width:11.5%"><col><col style="width:7%"><col style="width:7.5%"><col style="width:${tg ? 11.5 : 12}%">${affs.map(() => `<col style="width:${tg ? 5.5 : 6}%">`).join('')}${tg ? '<col style="width:6.5%"><col style="width:8.5%">' : ''}</colgroup>`;
-  const headOf = tg => { const two = affs.length || tg, rs = two ? ' rowspan="2"' : '';
-    return `<thead><tr><th${rs}>ลำ<br>ดับ</th><th${rs}>รหัสสินค้า</th><th${rs}>ชื่อสินค้า</th><th${rs}>ราคา<br>ปกติ</th><th${rs}>ราคาโปร<br>ออนไลน์</th><th${rs} class="chk">ผลตรวจ</th>${affs.length ? `<th colspan="${affs.length}" class="mk">Affiliate ปักตะกร้า (บาท)</th>` : ''}${tg ? '<th colspan="2" class="mk">เป้าขาย</th>' : ''}</tr>
-    ${two ? `<tr>${affs.map(r => `<th class="mk">${r}%</th>`).join('')}${tg ? '<th class="mk">แพ็ก</th><th class="mk">บาท</th>' : ''}</tr>` : ''}</thead>`; };
+  // ลำดับคอลัมน์ (2026-12-17, ตาม mockup): ลำดับ | รหัส | ชื่อ | Pro สุดท้าย (ช่วงเวลา=วันที่สิ้นสุด, ราคา) | ราคาปกติห้าง | ราคาโปร
+  //   | ผลตรวจ (กว้างขึ้นให้ผู้ตรวจเขียนผล) | Affiliate (แคบลง) | เป้าจำนวน (แพ็ก) — ไม่มีเป้าขาย (บาท) แล้ว
+  const affW = affs.length ? Math.min(8, 15.6 / affs.length) : 0;
+  const colsOf = tg => `<colgroup><col style="width:4%"><col style="width:9%"><col><col style="width:8%"><col style="width:5.5%"><col style="width:6%"><col style="width:7%"><col style="width:10%">${affs.map(() => `<col style="width:${affW}%">`).join('')}${tg ? '<col style="width:7.5%">' : ''}</colgroup>`;
+  const headOf = tg => `<thead><tr><th rowspan="2">ลำ<br>ดับ</th><th rowspan="2">รหัสสินค้า</th><th rowspan="2">ชื่อสินค้า</th><th colspan="2" class="hs">Pro สุดท้าย</th><th rowspan="2">ราคา<br>ปกติ<br>ห้าง</th><th rowspan="2">ราคาโปร<br>ออนไลน์</th><th rowspan="2" class="chk">ผลตรวจ</th>${affs.length ? `<th colspan="${affs.length}" class="mk">Affiliate<br>ปักตะกร้า (บาท)</th>` : ''}${tg ? '<th rowspan="2" class="mk">เป้า<br>จำนวน<br>(แพ็ก)</th>' : ''}</tr>
+    <tr><th class="hs">ช่วงเวลา</th><th class="hs">ราคา</th>${affs.map(r => `<th class="mk ah">${r}%</th>`).join('')}</tr></thead>`;
   const B = (x, bold) => bold ? '<b>' + x + '</b>' : x;
   const affBlank = affs.map(() => '<td class="mk"></td>').join('');
-  const tot = (label, x, bold) => `<tr class="tot"><td colspan="${6 + affs.length}" style="text-align:right">${B(label, bold)}</td><td class="n mk">${B(_mkF0(x.q), bold)}</td><td class="n mk">${B(_mkF0(x.b), bold)}</td></tr>`;
-  const isDefCol = c => !String(c || '').trim() || /^คอลัมน์ \d+$/.test(String(c).trim());
+  const tot = (label, x, bold) => `<tr class="tot"><td colspan="${8 + affs.length}" style="text-align:right">${B(label, bold)}</td><td class="n mk">${B(_mkF0(x.q), bold)}</td></tr>`;  const isDefCol = c => !String(c || '').trim() || /^คอลัมน์ \d+$/.test(String(c).trim());
   let nTgt = 0;
   const secs = d.body.secs.map((s, si) => {
     const no = si + 1, T = MK_TYPES[s.type] || MK_TYPES.other;
@@ -22685,12 +22742,16 @@ function _mkPaper(d) {
       }
       const tg = _mkTgtOn(u), last = tg && u === tSubs[tSubs.length - 1];
       let k = 0;
-      const L0 = _mkLive(u);
+      const L0 = _mkLive(u), span = 6 + affs.length + (tg ? 1 : 0);
+      // หมายเหตุสินค้าระบาย (2026-12-17): พิมพ์เป็นแถวใต้สินค้า (ต่อท้ายทั้งชุด) · วันผลิต/วันหมดอายุพิมพ์เฉพาะที่กรอก
+      const clrNote = x => x?.clr ? `<tr class="clr"><td></td><td></td><td colspan="${span}" class="clr-n"><b>หมายเหตุสินค้าระบาย</b><span class="sep">·</span><span class="k">สาเหตุ</span>${esc(x.clr_why || '–')}${x.clr_mfg ? `<span class="sep">·</span><span class="nw"><span class="k">วันผลิต</span>${_mkShort(x.clr_mfg)}</span>` : ''}${x.clr_exp ? `<span class="sep">·</span><span class="nw"><span class="k">วันหมดอายุ</span>${_mkShort(x.clr_exp)}</span>` : ''}</td></tr>` : '';
+      const endOf = (x, i, arr) => arr[i + 1]?.child ? '' : clrNote(x.child ? arr.slice(0, i).reverse().find(y => !y.child) : x);
+      const lpCells = x => x.child ? '<td class="hs"></td><td class="hs"></td>' : `<td class="per hs">${x.lp_d2 ? _mkShortYY(x.lp_d2) : '–'}</td><td class="n hs">${+x.lp > 0 ? _mkF0(x.lp) : '–'}</td>`;
       return sub + `<table class="pt pti${!L0[0]?.child && L0[1]?.child ? ' set1' : ''}">${colsOf(tg)}${headOf(tg)}<tbody>
-        ${_mkSetGroups(_mkLive(u), (x, i, arr) => x.child
-          ? (arr[i - 1]?.child ? '' : `<tr class="comp"><td></td><td></td><td colspan="${4 + affs.length + (tg ? 2 : 0)}" style="text-align:left;font-weight:600;padding-left:14px">ประกอบด้วย</td></tr>`) + `<tr class="kid"><td class="c"></td><td class="code">${esc(x.code) || '–'}</td><td class="kn">└ ${esc(_mkSku(x.code)?.name || x.name || '')}${_mkIsNew(x) ? ' <span class="newp">※</span>' : ''}</td><td class="n">${x.normal ? _mkF0(x.normal) : ''}</td><td class="c kt">ในชุด</td><td class="chk"></td>${affBlank}${tg ? '<td class="mk"></td><td class="mk"></td>' : ''}</tr>`
-          : `<tr><td class="c">${++k}</td><td class="code">${esc(x.code) || '–'}</td><td>${esc(_mkSku(x.code)?.name || x.name || '')}${_mkIsNew(x) ? ' <span class="newp">※</span>' : ''}</td><td class="n">${x.normal ? _mkF0(x.normal) : '–'}</td><td class="n"><b>${_mkF0(x.promo)}</b></td><td class="chk"></td>${affBlank}${tg ? `<td class="n mk">${_mkF0(+x.tgt || 0)}</td><td class="n mk">${_mkF0((+x.promo || 0) * (+x.tgt || 0))}</td>` : ''}</tr>`)}
-        ${tg && tSubs.length > 1 ? tot('รวม ' + lab, _mkSum(_mkLive(u))) : ''}${last ? tot('รวมเป้าขาย ส่วน ' + no, _mkSum(tSubs.flatMap(_mkLive)), true) : ''}</tbody></table>`;
+        ${_mkSetGroups(L0, (x, i, arr) => (x.child
+          ? (arr[i - 1]?.child ? '' : `<tr class="comp"><td></td><td></td><td colspan="${span}" style="text-align:left;font-weight:600;padding-left:14px">ประกอบด้วย</td></tr>`) + `<tr class="kid"><td class="c"></td><td class="code">${esc(x.code) || '–'}</td><td class="kn">└ ${esc(_mkSku(x.code)?.name || x.name || '')}${_mkIsNew(x) ? ' <span class="newp">※</span>' : ''}</td>${lpCells(x)}<td class="n">${x.normal ? _mkF0(x.normal) : ''}</td><td class="c kt">ในชุด</td><td class="chk"></td>${affBlank}${tg ? '<td class="mk"></td>' : ''}</tr>`
+          : `<tr><td class="c">${++k}</td><td class="code">${esc(x.code) || '–'}</td><td>${esc(_mkSku(x.code)?.name || x.name || '')}${_mkIsNew(x) ? ' <span class="newp">※</span>' : ''}${x.clr ? '<span class="clr-t">ระบาย</span>' : ''}</td>${lpCells(x)}<td class="n">${x.normal ? _mkF0(x.normal) : '–'}</td><td class="n"><b>${_mkF0(x.promo)}</b></td><td class="chk"></td>${affBlank}${tg ? `<td class="n mk">${_mkF0(+x.tgt || 0)}</td>` : ''}</tr>`) + endOf(x, i, arr))}
+        ${tg && tSubs.length > 1 ? tot('รวม ' + lab, _mkSum(_mkLive(u))) : ''}${last ? tot('รวมเป้าจำนวน ส่วน ' + no, _mkSum(tSubs.flatMap(_mkLive)), true) : ''}</tbody></table>`;
     }).join('');
   }).join('');
   const T = _mkSum(d.body.secs.flatMap(s => _mkItemSubs(s).flatMap(_mkTgtLive)));
@@ -22709,7 +22770,7 @@ function _mkPaper(d) {
       <table class="nos"><thead><tr><th class="blank"></th><th>เลขที่</th><th>วันที่รับเอกสาร<br>(ผู้ตรวจสอบ)</th></tr></thead>
         <tbody><tr><th>ใบเคาะราคา</th><td class="mono">${esc(d.doc_no || '(ออกเลขเมื่อบันทึก)')}</td><td class="dt">____/____/______</td></tr><tr><th>ใบ Promotion</th><td class="mono">${esc(d.promo_no || '') || '&nbsp;'}</td><td class="dt">____/____/______</td></tr></tbody></table></div>
     <div class="p-box"><div class="p-row"><span>ลูกค้า / GP</span><span>${custHtml}</span></div><div class="p-2"><div class="p-row"><span>ชื่อรายการ</span><span>${esc(d.title || '')}</span></div><div class="p-row"><span>วัตถุประสงค์</span><span>${esc(d.purpose || '')}</span></div></div></div>
-    ${secs}${nTgt > 1 ? `<div class="p-grand"><span>รวมเป้าขายทุกส่วน</span><b>${_mkF0(T.q)} แพ็ก</b><b>${_mkF0(T.b)} บาท</b></div>` : ''}
+    ${secs}${nTgt > 1 ? `<div class="p-grand"><span>รวมเป้าจำนวนทุกส่วน</span><b>${_mkF0(T.q)} แพ็ก</b></div>` : ''}
     <div class="p-box p-fill"><div class="p-row"><span>เอกสารแนบ</span><span>${(d.attachments || []).length ? d.attachments.map((a, i) => `${i + 1}. ${esc(a.label || a.filename)}`).join(' &nbsp;·&nbsp; ') : 'ไม่มี'}</span></div>
       <div class="p-row grow"><span>หมายเหตุ</span><span>${newList.length ? `<span class="p-newp">※ แจ้งฝ่ายบัญชี: สินค้าต่อไปนี้ยังไม่มีรหัสในระบบ กรุณาเพิ่มรหัส — ${newList.map(x => `${esc(x.code || '(ยังไม่มีรหัส)')} ${esc(x.name || '')}`).join(' · ')}</span>` : ''}${esc(d.body.note || '') || (newList.length ? '' : '&nbsp;')}</span></div></div>
     <div class="p-sign">${sign.map(([r, n, dt]) => `<div><span class="role">${r}</span><span class="line">${n}</span><span class="date">ว.ด.ป. ${dt}</span></div>`).join('')}</div>
