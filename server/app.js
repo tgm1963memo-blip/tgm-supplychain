@@ -82,6 +82,8 @@ function buildApp(db, opts = {}) {
   app.use('/api/line/webhook', lineReport.webhookRouter(db));
   app.get('/public/line-reports/:token/:n.png', lineReport.publicImage);
   app.get('/public/line-reports/file/:token', lineReport.publicFile(db));
+  // deploy โค้ด server จากเครื่องพัฒนา (2026-12-21, routes/serverDeploy.js) — ใช้ token ใน .env ไม่ใช่ login · ตั้ง body limit เอง → mount ก่อน express.json()
+  app.use('/api/_deploy', require('./routes/serverDeploy')({ serverDir: __dirname, ...(opts.deployExit ? { exit: opts.deployExit } : {}) }));
   app.use(express.json({ limit: '5mb' }));
 
   // tss-wms local backend (Supabase-compatible, /wms/*) — off until WMS_DB_PATH/WMS_JWT_SECRET are set. See wms/index.js.

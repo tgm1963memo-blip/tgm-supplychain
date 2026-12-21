@@ -1,4 +1,6 @@
 require('dotenv').config();
+// deploy จากเครื่องพัฒนา (2026-12-21): ถ้ามี deploy รอยืนยัน นับรอบเปิด — เปิดไม่ขึ้น 2 ครั้ง = คืนไฟล์เดิมก่อน require โค้ดอื่น
+const confirmDeploy = require('./lib/serverDeploy').bootGuard(__dirname);
 const path = require('path');
 const cron = require('node-cron');
 const { Worker } = require('worker_threads');
@@ -116,6 +118,7 @@ const app = buildApp(db, { triggerSyncNow, readPool });
 
 app.listen(PORT, () => {
   console.log(`[tgm-server] listening on port ${PORT}`);
+  confirmDeploy();
 });
 
 // ตรวจ event loop ค้าง (2026-11-23, ผู้ใช้แจ้งเมนูโหลดช้า): SQLite แบบ sync ทำงานบน thread เดียว — คำขอหนักหนึ่งตัว
