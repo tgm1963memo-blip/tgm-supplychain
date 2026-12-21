@@ -1144,6 +1144,19 @@ function runMigrations(db) {
     updated_by TEXT,
     updated_at TEXT
   )`);
+  // รายงานรายสัปดาห์ 2 ฉบับ (2026-12-18, lib/weeklyGroupReport.js): ร้านค้า / ห้าง ส่งเข้ากลุ่มไลน์คนละกลุ่ม
+  addColumnIfMissing(db, 'line_targets', 'weekly_shop_active', 'weekly_shop_active INTEGER NOT NULL DEFAULT 0');
+  addColumnIfMissing(db, 'line_targets', 'weekly_mt_active', 'weekly_mt_active INTEGER NOT NULL DEFAULT 0');
+  // กลุ่มลูกค้ารายงานผู้บริหารที่แก้จากหน้าเว็บ (2026-12-18, routes/execGroups.js) — ทับค่าในมาสเตอร์ไฟล์
+  // (db/data/weekly-report-master-groups.json) ต่อรหัส · ลบแถว = กลับไปใช้ค่ามาสเตอร์ · อ่านใน lib/masterGroupSales.js classifier()
+  db.exec(`CREATE TABLE IF NOT EXISTS exec_customer_groups (
+    cust_code TEXT PRIMARY KEY,
+    type TEXT NOT NULL,
+    grp TEXT NOT NULL,
+    note TEXT,
+    updated_by TEXT,
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  )`);
   // Excel สิ้นเดือน (2026-12-16): บรรทัดใบลดหนี้/รับคืนจาก STCRD (jobs/importFromExpress.js syncSalesLinesMonthly) ·
   // line_report_files = ไฟล์ที่โหลดได้จากลิงก์ในไลน์จนถึง expires_at · line_report_shop_months = ยอด Shop หน้าร้านรายเดือนจาก Choco (ดึงช้า เก็บไว้)
   db.exec(`

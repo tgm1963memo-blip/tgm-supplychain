@@ -26,17 +26,27 @@ function loadMaster() {
 
 // → classify(code) = { type, group, known } · known = false คือรหัสที่ยังไม่อยู่ในมาสเตอร์ไฟล์
 //   ไม่อยู่ในมาสเตอร์: ออกบูธ (ตาม customer_profiles) → แถวออกบูธ · นอกนั้น → ร้านค้าทั่วไป (ตรงกับที่ฝ่ายขายลงไว้วันที่ 15 ธ.ค. 2569)
-function classifier(db, master = loadMaster()) {
+// ค่าที่แก้จากหน้าเว็บ (ตาราง exec_customer_groups, routes/execGroups.js 2026-12-18) มาก่อนมาสเตอร์ไฟล์ · source บอกที่มา
+function loadOverrides(db) {
+  try {
+    return new Map(db.prepare('SELECT cust_code, type, grp FROM exec_customer_groups').all().map((r) => [r.cust_code, r]));
+  } catch { return new Map(); } // ฐานข้อมูลที่ยังไม่มีตาราง
+}
+
+function classifier(db, master = loadMaster(), overrides = loadOverrides(db)) {
   const prof = db.prepare('SELECT category, corporate FROM customer_profiles WHERE code = ?');
   const cache = new Map();
   return (code) => {
     if (cache.has(code)) return cache.get(code);
     let r;
-    if (master.groups.has(code)) {
-      r = { type: clean(master.types.get(code)) || DEFAULT_TYPE, group: clean(master.groups.get(code)), known: true };
+    const o = overrides.get(code);
+    if (o) {
+      r = { type: clean(o.type) || DEFAULT_TYPE, group: clean(o.grp) || DEFAULT_GROUP, known: true, source: 'override' };
+    } else if (master.groups.has(code)) {
+      r = { type: clean(master.types.get(code)) || DEFAULT_TYPE, group: clean(master.groups.get(code)), known: true, source: 'master' };
     } else {
       const p = prof.get(code) || {};
-      r = { type: DEFAULT_TYPE, group: p.category === 'ออกบูธ' || p.corporate === 'ออกบูธ' ? 'ออกบูธ' : DEFAULT_GROUP, known: false };
+      r = { type: DEFAULT_TYPE, group: p.category === 'ออกบูธ' || p.corporate === 'ออกบูธ' ? 'ออกบูธ' : DEFAULT_GROUP, known: false, source: 'none' };
     }
     cache.set(code, r);
     return r;
@@ -66,4 +76,4 @@ function salesByCustomer(db, { from, to, consi = false, feeDocs = true }) {
   return out;
 }
 
-module.exports = { loadMaster, classifier, companiesOf, salesByCustomer, clean, FEE_PREFIXES, EXCLUDED_CUSTOMERS, isExcludedCustomer, DEFAULT_TYPE, DEFAULT_GROUP };
+module.exports = { loadMaster, loadOverrides, classifier, companiesOf, salesByCustomer, clean, FEE_PREFIXES, EXCLUDED_CUSTOMERS, isExcludedCustomer, DEFAULT_TYPE, DEFAULT_GROUP };

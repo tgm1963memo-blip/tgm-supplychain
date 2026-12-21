@@ -42,8 +42,8 @@ async function login() {
 // วันที่เวลาไทย (YYYY-MM-DD) ของเวลา UTC จาก API
 const thDate = (iso) => new Date(new Date(iso).getTime() + 7 * 3600e3).toISOString().slice(0, 10);
 
-// ยอดบิลชำระแล้วในช่วง from..to (YYYY-MM-DD รวมทั้งสองวัน) → { total, bills, covered }
-async function salesTotal(token, from, to) {
+// ยอดบิลชำระแล้วใน Choco ช่วง from..to (YYYY-MM-DD รวมทั้งสองวัน) → { total, bills, covered }
+async function chocoTotal(token, from, to) {
   if (to < CHOCO_START) return { total: 0, bills: 0, covered: false };
   let total = 0, bills = 0;
   for (let page = 1; page <= 500; page++) {
@@ -65,6 +65,43 @@ async function salesTotal(token, from, to) {
   return { total, bills, covered: from >= CHOCO_START };
 }
 
+// ยอด Shop พระรามสามช่วง from..to (2026-12-19): ก่อนวันสลับใช้ Bplus หน้าร้านย้อนหลัง (lib/rama3History.js) ตั้งแต่วันสลับใช้ Choco
+// วันสลับ = วันถัดจากวันสุดท้ายในไฟล์ Bplus (2026-12-21: ร้านใช้ Bplus ถึง 31 ส.ค. 2569 · Choco 27 พ.ค.–31 ส.ค. แทบไม่มีบิล) แต่ไม่ก่อน CHOCO_START
+// → { total, bills, covered, sources } · token = null ได้ถ้าทั้งช่วงอยู่ก่อน Choco (ไม่ต้องล็อกอิน) · covered = มีข้อมูลครบทั้งช่วง
+function posSwitch() {
+  const last = require('./rama3History').load().last;
+  const next = last ? shiftDay(last, 1) : CHOCO_START;
+  return next > CHOCO_START ? next : CHOCO_START;
+}
+const needsChoco = (to) => to >= posSwitch();
+async function salesTotal(token, from, to) {
+  let total = 0, bills = 0, covered = true;
+  const sources = [];
+  const sw = posSwitch();
+  if (from < sw) {
+    const h = require('./rama3History').salesTotal(from, to < sw ? to : shiftDay(sw, -1));
+    total += h.total; bills += h.bills; covered = covered && h.covered;
+    sources.push('bplus');
+  }
+  if (needsChoco(to)) {
+    if (!token) throw new Error('ช่วงนี้ต้องใช้ Choco แต่ยังไม่ได้ล็อกอิน');
+    const c = await chocoTotal(token, from > sw ? from : sw, to);
+    total += c.total; bills += c.bills;
+    sources.push('choco');
+  }
+  return { total, bills, covered, sources };
+}
+// ล็อกอิน Choco เฉพาะเมื่อมีช่วงที่ต้องใช้ (ช่วงย้อนหลังล้วนใช้ Bplus ได้แม้ไม่ได้ตั้งบัญชี Choco)
+async function tokenFor(ranges) {
+  if (!ranges.some((r) => needsChoco(r.to))) return null;
+  if (!configured()) throw Object.assign(new Error('ยังไม่ได้ตั้งบัญชี Choco POS'), { noChoco: true });
+  return login();
+}
+const sourceNote = (srcs) => {
+  const s = new Set(srcs.flat());
+  return [s.has('choco') && 'Choco POS', s.has('bplus') && 'Bplus หน้าร้าน (ย้อนหลัง)'].filter(Boolean).join(' + ');
+};
+
 function shiftDay(ymd, n) {
   const d = new Date(`${ymd}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);
@@ -72,20 +109,26 @@ function shiftDay(ymd, n) {
 }
 
 // แทนยอดแถว Shop พระรามสาม ในรายงานด้วยยอด Choco (rep จาก lib/weeklySalesReport.js) — แก้ rep ในที่ แล้วคืน rep
-// ปีที่ Choco ไม่มีข้อมูลครบช่วง (ก่อน 27 พ.ค. 2569) ใช้ยอดในระบบเดิมพร้อมหมายเหตุ · ดึงไม่ได้ = คงยอดเดิม + หมายเหตุสาเหตุ
+// ปีที่ไม่มีข้อมูลหน้าร้านครบช่วง ใช้ยอดในระบบเดิมพร้อมหมายเหตุ · ดึงไม่ได้ = คงยอดเดิม + หมายเหตุสาเหตุ
+// (2026-12-19) ช่วงก่อน Choco ใช้ยอด Bplus หน้าร้านย้อนหลังแทนยอดในระบบ · ไม่ได้ตั้งบัญชี Choco = ใช้ได้เฉพาะช่วงย้อนหลังล้วน
 async function applyChocoToReport(rep) {
   const r = (rep.shops || []).find((s) => s.channel === 'shop_rama3');
   if (!r) return rep;
-  if (!configured()) { r.note = 'ยอดในระบบ — ยังไม่ได้ตั้งบัญชี Choco POS'; return rep; }
   try {
-    const token = await login();
-    const ty = await salesTotal(token, rep.from, rep.to);
-    const ly = await salesTotal(token, rep.ly_from, rep.ly_to);
-    const notes = [];
-    if (ty.covered) r.ty = ty.total; else notes.push('ปีนี้ใช้ยอดในระบบ');
-    if (ly.covered) r.ly = ly.total; else notes.push('ปีก่อนใช้ยอดในระบบ (Choco เริ่ม 27 พ.ค. 2569)');
-    r.note = `Choco POS ${ty.bills.toLocaleString('en-US')} บิล${notes.length ? ` · ${notes.join(' · ')}` : ''}`;
-    r.source = 'choco';
+    const want = [{ key: 'ty', from: rep.from, to: rep.to, name: 'ปีนี้' }, { key: 'ly', from: rep.ly_from, to: rep.ly_to, name: 'ปีก่อน' }];
+    let token = null, noChoco = false;
+    try { token = await tokenFor(want); } catch (e) { if (!e.noChoco) throw e; noChoco = true; }
+    const notes = [], srcs = [];
+    let bills = 0;
+    for (const w of want) {
+      if (noChoco && needsChoco(w.to)) { notes.push(`${w.name}ใช้ยอดในระบบ (ยังไม่ได้ตั้งบัญชี Choco POS)`); continue; }
+      const t = await salesTotal(token, w.from, w.to);
+      if (!t.covered) { notes.push(`${w.name}ใช้ยอดในระบบ (ไม่มีข้อมูลหน้าร้านช่วงนี้)`); continue; }
+      r[w.key] = t.total; srcs.push(t.sources);
+      if (w.key === 'ty') bills = t.bills;
+    }
+    r.note = `${sourceNote(srcs) || 'ยอดในระบบ'}${srcs.length ? ` ${bills.toLocaleString('en-US')} บิล` : ''}${notes.length ? ` · ${notes.join(' · ')}` : ''}`;
+    if (srcs.length) r.source = 'pos';
   } catch (e) {
     console.warn('[chocoPos]', e.message);
     r.note = `ยอดในระบบ — ดึง Choco ไม่ได้ (${String(e.message).slice(0, 60)})`;
@@ -93,4 +136,4 @@ async function applyChocoToReport(rep) {
   return rep;
 }
 
-module.exports = { configured, login, salesTotal, applyChocoToReport, CHOCO_START };
+module.exports = { configured, login, salesTotal, chocoTotal, tokenFor, needsChoco, sourceNote, applyChocoToReport, CHOCO_START, posSwitch };

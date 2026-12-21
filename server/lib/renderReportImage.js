@@ -126,6 +126,50 @@ function dailyHtml(rep) {
       ${unknown.map((u) => `<tr><td>${esc(u.code)}</td><td>${esc(u.group)}</td><td class="n">${num(u.amount, 2)}</td></tr>`).join('')}</table></div>` : ''}</body></html>`;
 }
 
+// รายงานรายสัปดาห์ 2 ฉบับ (2026-12-18, lib/weeklyGroupReport.js) — ตารางแบบรายวัน แต่มี 2 คอลัมน์: สัปดาห์ / สะสมเดือน
+const WGROUP_CSS = `
+.sheet.wgroup { width: 860px; }
+.wgroup h2 { text-align: center; margin-bottom: 2px; }
+.wgroup .sub { text-align: center; }
+.wgroup td:first-child { white-space: nowrap; }
+.wgroup th .rg { display: block; font-weight: 400; font-size: 12px; color: #444; }
+.wgroup td.n .p { display: block; font-size: 12px; color: #555; }
+.wgroup td.n .p .neg { color: #c00000; }
+.wgroup td.n.cur { background: #fff8e1; font-weight: 700; }
+.wgroup tr.sec td { background: #d8f0d0; font-weight: 700; }
+.wgroup tr.sec td.n.cur { background: #c6e6bb; }
+.wgroup tr.sum td { background: #a9d08e; font-weight: 700; font-size: 16px; }
+.wgroup tr.sum td.n.cur { background: #95c278; }
+`;
+// ยอดคอลัมน์เทียบ + % เพิ่ม/ลดของสัปดาห์นี้เทียบช่วงนั้น (บรรทัดเล็กใต้ยอด)
+function wgCells(v, cols) {
+  return cols.map((c) => (c.key === 'week'
+    ? `<td class="n cur">${num(v.week, 2)}</td>`
+    : `<td class="n">${num(v[c.key], 2)}<span class="p">${pct(v[c.key], v.week)}</span></td>`)).join('');
+}
+function weeklyGroupSheets(rep) {
+  const stamp = new Date(rep.generated_at).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' });
+  const firstCol = rep.side === 'mt' ? 'ประเภท' : 'หมวด';
+  return rep.parts.map((p) => {
+    const cols = p.columns;
+    return `<h2>ยอดขายรายสัปดาห์ · ${esc(rep.title)} ${esc(p.label)}</h2>
+    <p class="sub">ยอดขายสุทธิ (บาท) · บรรทัดเล็กใต้ยอด = สัปดาห์นี้เพิ่ม/ลดเทียบช่วงนั้น</p>
+    <table><tr><th style="width:15%">${firstCol}</th><th>กลุ่มลูกค้า</th>${cols.map((c) => `<th style="width:15%">${esc(c.name)}<span class="rg">${esc(c.label)}</span></th>`).join('')}</tr>
+    ${p.sections.map((s) => s.rows.map((r, i) => `<tr><td>${i ? '' : esc(s.title)}</td><td>${esc(r.label)}</td>${wgCells(r.v, cols)}</tr>`).join('')
+      + `<tr class="sec"><td colspan="2">${esc(s.title)} รวม</td>${wgCells(s.total, cols)}</tr>`).join('')}
+    <tr class="sum"><td colspan="2">รวมกลุ่ม${esc(rep.title)}</td>${wgCells(p.total, cols)}</tr></table>
+    <div class="foot"><span>ที่มา: Express (TSS + ฝากขาย) ก่อน VAT หักใบลดหนี้${rep.side === 'shop' ? ' · Shop โรงงานจาก Bplus' : ''}${rep.choco_note ? `<br>${esc(rep.choco_note)}` : ''}</span><span>สร้างเมื่อ ${esc(stamp)}</span></div>`;
+  });
+}
+function weeklyGroupHtml(rep) {
+  const unknown = rep.parts.flatMap((p) => p.unknown);
+  return `<!doctype html><html lang="th"><head><meta charset="utf-8"><title>ยอดขายรายสัปดาห์ ${esc(rep.title)} ${esc(rep.parts.map((p) => p.label).join(' , '))}</title><style>${CSS}${WGROUP_CSS}
+    body { background: #e9eef3; padding: 16px; } .sheet { margin: 0 auto 16px; box-shadow: 0 1px 3px rgba(0,0,0,.2); }</style></head>
+    <body>${weeklyGroupSheets(rep).map((s) => `<div class="sheet wgroup">${s}</div>`).join('')}
+    ${unknown.length ? `<div class="sheet wgroup"><h3>รหัสที่ยังไม่อยู่ในมาสเตอร์ไฟล์ (ไม่แสดงในรูปที่ส่ง) — ตั้งกลุ่มได้ที่หน้า "กลุ่มลูกค้ารายงานผู้บริหาร"</h3><table><tr><th>รหัส</th><th>นับไว้ในแถว</th><th>ยอดสัปดาห์</th></tr>
+      ${unknown.map((u) => `<tr><td>${esc(u.code)}</td><td>${esc(u.group)}</td><td class="n">${num(u.amount, 2)}</td></tr>`).join('')}</table></div>` : ''}</body></html>`;
+}
+
 // หน้า HTML เดียวที่มีทั้ง 4 ตาราง (ใช้ดูตัวอย่างในเว็บ และเป็นต้นแบบตอนถ่ายรูป)
 function reportHtml(rep) {
   return `<!doctype html><html lang="th"><head><meta charset="utf-8"><title>รายงานยอดขาย ${esc(rep.label)}</title><style>${CSS}
@@ -171,7 +215,7 @@ async function shoot(list, { css = CSS, cls = '' } = {}) {
   const browser = await launchBrowser();
   try {
     const page = await browser.newPage();
-    await page.setViewport({ width: 800, height: 600, deviceScaleFactor: 2 });
+    await page.setViewport({ width: 960, height: 600, deviceScaleFactor: 2 }); // ตารางรายสัปดาห์ 4 คอลัมน์กว้าง 860px
     const out = [];
     for (const s of list) {
       await page.setContent(`<!doctype html><html lang="th"><head><meta charset="utf-8"><style>${css}</style></head><body><div class="sheet ${cls}">${s}</div></body></html>`, { waitUntil: 'load' });
@@ -186,5 +230,6 @@ async function shoot(list, { css = CSS, cls = '' } = {}) {
 
 const renderReportPngs = (rep) => shoot(sheets(rep)); // รายสัปดาห์ 4 รูป
 const renderDailyPngs = (rep) => shoot(dailySheets(rep), { css: CSS + DAILY_CSS, cls: 'daily' });
+const renderWeeklyGroupPngs = (rep) => shoot(weeklyGroupSheets(rep), { css: CSS + WGROUP_CSS, cls: 'wgroup' });
 
-module.exports = { reportHtml, renderReportPngs, dailyHtml, renderDailyPngs, launchBrowser };
+module.exports = { reportHtml, renderReportPngs, dailyHtml, renderDailyPngs, weeklyGroupHtml, renderWeeklyGroupPngs, launchBrowser };

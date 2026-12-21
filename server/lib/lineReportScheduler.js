@@ -7,12 +7,16 @@
 const line = require('./lineMessaging');
 
 const CATCH_UP_MIN = 60;
-const REPORTS = ['daily', 'weekly', 'monthly'];
+// weekly_shop / weekly_mt = รายสัปดาห์ 2 ฉบับ ร้านค้า / ห้าง (2026-12-18, lib/weeklyGroupReport.js) — ปิดไว้ก่อน ให้ตรวจตัวอย่างแล้วเปิดจากหน้าเว็บ
+const REPORTS = ['daily', 'weekly', 'weekly_shop', 'weekly_mt', 'monthly'];
 const DEFAULTS = {
   daily: { enabled: 1, days: '1,2,3,4,5', time: '10:00' },
   weekly: { enabled: 0, days: '1', time: '08:30' },
   monthly: { enabled: 1, days: '10', time: '10:00' },
+  weekly_shop: { enabled: 0, days: '1', time: '09:00' },
+  weekly_mt: { enabled: 0, days: '1', time: '09:00' },
 };
+const isWeeklyGroup = (r) => r === 'weekly_shop' || r === 'weekly_mt';
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -85,6 +89,7 @@ function defaultRange(report, now = new Date(), days = null) {
     const n = (days && monthlyNominal(days, now)) || now;
     return { from: ymd(new Date(n.getFullYear(), n.getMonth() - 1, 1)), to: ymd(new Date(n.getFullYear(), n.getMonth(), 0)) };
   }
+  if (isWeeklyGroup(report)) return require('./weeklyGroupReport').weeklyRange(now);
   return report === 'daily' ? require('./dailySalesReport').dailyRange(now) : require('./weeklySalesReport').reportRange(now);
 }
 
@@ -95,6 +100,7 @@ async function runReport(db, report, { now = new Date(), days = null, beforeSend
   try {
     if (beforeSend) await beforeSend();
     if (report === 'daily' && require('./dailySalesReport').buildDailyReport(db, range).empty) { log.log(`[lineReport] daily ${range.from}..${range.to}: ไม่มีบิล — ข้าม`); return null; }
+    if (isWeeklyGroup(report) && require('./weeklyGroupReport').buildWeeklyGroupReport(db, { ...range, side: report.slice(7) }).empty) { log.log(`[lineReport] ${report} ${range.from}..${range.to}: ไม่มียอด — ข้าม`); return null; }
     const r = await sender.sendReport(db, { report, ...range, trigger: 'cron' });
     log.log(`[lineReport] ${report} sent ${r.from}..${r.to}:`, r.results.map((x) => `${x.target}=${x.ok ? 'ok' : x.error}`).join(', '));
     return r;

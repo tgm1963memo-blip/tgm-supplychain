@@ -13,7 +13,8 @@ const crypto = require('crypto');
 const { DB_PATH } = require('../db/init');
 const { buildWeeklyReport } = require('./weeklySalesReport');
 const { applyChocoToReport } = require('./chocoPos');
-const { renderReportPngs, renderDailyPngs } = require('./renderReportImage');
+const { renderReportPngs, renderDailyPngs, renderWeeklyGroupPngs } = require('./renderReportImage');
+const { buildWeeklyGroupReport, applyChocoToGroupReport } = require('./weeklyGroupReport');
 const { buildDailyReport } = require('./dailySalesReport');
 const { createMonthlyFiles, monthlyText } = require('./monthlyReportFiles');
 const line = require('./lineMessaging');
@@ -23,7 +24,8 @@ const { publicBaseUrl } = require('./publicUrl');
 const IMAGE_DIR = process.env.LINE_REPORT_IMAGE_DIR || path.join(path.dirname(DB_PATH), 'line-reports');
 const KEEP_DAYS = 120;
 // คอลัมน์ใน line_targets ที่บอกว่ากลุ่มรับรายงานชนิดนั้น (ค่าคงที่ ใช้ต่อ SQL ได้)
-const TARGET_COL = { weekly: 'active', daily: 'daily_active', monthly: 'monthly_active' };
+// weekly_shop / weekly_mt = รายสัปดาห์ 2 ฉบับ (ร้านค้า / ห้าง, 2026-12-18 lib/weeklyGroupReport.js)
+const TARGET_COL = { weekly: 'active', daily: 'daily_active', monthly: 'monthly_active', weekly_shop: 'weekly_shop_active', weekly_mt: 'weekly_mt_active' };
 const TOKEN_RE = /^[a-f0-9]{32}$/;
 
 function imagePath(token, n) {
@@ -95,6 +97,22 @@ async function prepareDaily(db, { from, to }) {
   return { rep, token, messages: [{ type: 'text', text: dailyText(rep) }, ...images] };
 }
 
+// ข้อความนำ: ยอดสัปดาห์นี้ + เพิ่ม/ลดเทียบ 3 ช่วง (ตัวเลขเต็มอยู่ในรูป)
+function weeklyGroupText(rep) {
+  return rep.parts.map((p) => [
+    `📊 ยอดขายรายสัปดาห์ · ${rep.title} ${p.label}`,
+    `${fmt2(p.total.week)} บาท`,
+    ...p.columns.filter((c) => c.key !== 'week').map((c) => `เทียบ${c.name} (${c.label}) ${pctText(p.total[c.key], p.total.week)}`),
+  ].join('\n')).join('\n\n');
+}
+const prepareWeeklyGroup = (side) => async (db, { from, to }) => {
+  const rep = await applyChocoToGroupReport(buildWeeklyGroupReport(db, { from, to, side }));
+  if (rep.empty) throw Object.assign(new Error('ไม่มียอดขายในช่วงวันที่นี้'), { status: 400 });
+  if (rep.to > rep.from && (new Date(rep.to) - new Date(rep.from)) / 86400000 > 92) throw Object.assign(new Error('รายงานรายสัปดาห์เลือกช่วงได้ไม่เกิน 3 เดือน'), { status: 400 });
+  const { token, images } = storeImages(await renderWeeklyGroupPngs(rep));
+  return { rep, token, messages: [{ type: 'text', text: weeklyGroupText(rep) }, ...images] };
+};
+
 async function prepareMonthly(db, range) {
   const r = await createMonthlyFiles(db, range);
   return { rep: r.rep, token: r.files[0].token, messages: [{ type: 'text', text: monthlyText(r) }] };
@@ -105,7 +123,7 @@ function activeTargets(db, report) {
   return db.prepare(`SELECT target_id FROM line_targets WHERE ${TARGET_COL[report]} = 1 AND left_at IS NULL`).all().map((r) => r.target_id);
 }
 
-const PREPARE = { weekly: prepare, daily: prepareDaily, monthly: prepareMonthly };
+const PREPARE = { weekly: prepare, daily: prepareDaily, monthly: prepareMonthly, weekly_shop: prepareWeeklyGroup('shop'), weekly_mt: prepareWeeklyGroup('mt') };
 
 // ส่งรายงาน — targets ไม่ระบุ = ทุกกลุ่มที่เปิดรับรายงานชนิดนี้ · คืนสรุปผลต่อกลุ่ม
 async function sendReport(db, { report = 'weekly', from, to, trigger = 'manual', user = null, targets = null }) {

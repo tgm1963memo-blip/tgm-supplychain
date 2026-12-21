@@ -41,11 +41,15 @@ function fileUrl(token) {
 }
 
 // ยอด Shop หน้าร้านต่อเดือนจาก Choco — ดึงช้า (หลายสิบวินาทีต่อเดือน) จึงเก็บเดือนที่ดึงหลังจบเดือนไว้ใช้ซ้ำ
-// ดึงไม่ได้ = เว้นว่างในไฟล์ ไม่ทำให้รายงานล้ม
+// เดือนที่จบก่อนเริ่มใช้ Choco = ยอด Bplus หน้าร้านย้อนหลัง (2026-12-19, lib/rama3History.js) ไม่ต้องดึง · ดึงไม่ได้ = เว้นว่างในไฟล์ ไม่ทำให้รายงานล้ม
 async function shopMonths(db, ym, now = new Date()) {
   const out = {}, need = [];
   for (const m of liveMonths(ym)) {
-    if (`${m}-01` < choco.CHOCO_START) continue; // ก่อนเริ่มใช้ Choco
+    if (!choco.needsChoco(lastDay(m))) { // ทั้งเดือนอยู่ก่อน Choco
+      const h = require('./rama3History').salesTotal(`${m}-01`, lastDay(m));
+      if (h.covered) out[m] = h.total;
+      continue;
+    }
     const c = db.prepare('SELECT amount FROM line_report_shop_months WHERE ym = ? AND substr(fetched_at, 1, 10) > ?').get(m, lastDay(m));
     if (c) out[m] = c.amount; else need.push(m);
   }

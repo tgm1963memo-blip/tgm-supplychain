@@ -5501,7 +5501,7 @@ const RNAV={
     ['prodplan','🏭','สั่งยอดผลิต'],['prodsummary','📈','เปรียบเทียบผลิต'],
     ['custreg','🏪','ข้อมูลลูกค้า'],
     ['sample','🧪','ของตัวอย่าง'],['npd','✨','พัฒนาสินค้าใหม่ (NPD)'],['skuadmin','⚙️','SKU Settings'],
-    ['groups','🏷️','จัดการกลุ่ม'],['reports','📄','Reports'],
+    ['groups','🏷️','จัดการกลุ่ม'],['reports','📄','Reports'],['execgroups','🗂️','กลุ่มลูกค้ารายงานผู้บริหาร'],['linereport','📨','ส่งรายงาน LINE'],
     ['users','👥','จัดการผู้ใช้'],['perms','🔐','สิทธิ์การใช้งาน'],['auditlog','🔍','Audit Log']
   ],
   admin:[
@@ -5512,7 +5512,7 @@ const RNAV={
     ['prodplan','🏭','สั่งยอดผลิต'],['prodsummary','📈','เปรียบเทียบผลิต'],
     ['custreg','🏪','ข้อมูลลูกค้า'],
     ['sample','🧪','ของตัวอย่าง'],['npd','✨','พัฒนาสินค้าใหม่ (NPD)'],['skuadmin','⚙️','SKU Settings'],
-    ['groups','🏷️','จัดการกลุ่ม'],['reports','📄','Reports'],['auditlog','🔍','Audit Log']
+    ['groups','🏷️','จัดการกลุ่ม'],['reports','📄','Reports'],['execgroups','🗂️','กลุ่มลูกค้ารายงานผู้บริหาร'],['linereport','📨','ส่งรายงาน LINE'],['auditlog','🔍','Audit Log']
   ],
   // ── Sales department ──────────────────────────────────────────────────
   // manager: ดูยอดขายทีม + อนุมัติ + รายงาน
@@ -5545,6 +5545,8 @@ const RNAV={
   // ── Marketing (2026-11-23) — ใบเคาะราคา การตลาด (ออนไลน์) ─────────────────────
   marketing_manager:[['mktpromo','📣','ใบเคาะราคา การตลาด']],
   marketing:[['mktpromo','📣','ใบเคาะราคา การตลาด']],
+  // ── ผู้ดูแลรายงานผู้บริหาร (2026-12-18) — ตั้งกลุ่มลูกค้าที่ใช้สรุปยอด + ส่ง/ตั้งเวลารายงาน LINE · server: /api/exec_groups, /api/line_report
+  report_admin:[['execgroups','🗂️','กลุ่มลูกค้ารายงานผู้บริหาร'],['linereport','📨','ส่งรายงาน LINE']],
   // ── Planning department ───────────────────────────────────────────────
   // manager: ดูแล planning ทั้งหมด + approve + รายงาน
   planning_manager:[
@@ -5575,7 +5577,7 @@ const RNAV={
   warehouse:[['dash','📊','Dashboard'],['wms','🔗','WMS System'],['po','📋','PO จอง Stock'],['sample','🧪','ของตัวอย่าง']],
   manager:[['dash','📊','Dashboard'],['mysales','📈','Sales Overview'],['consi','📦','ฝากขาย CONSI'],['planstock','📦','Stock & Planning'],['po','📋','Production Planning'],['planbook','📋','จองสินค้า PO/SO'],['booksummary','📊','สรุปการจอง'],['prodsummary','📈','เปรียบเทียบผลิต'],['custreg','🏪','ข้อมูลลูกค้า'],['sample','🧪','ของตัวอย่าง'],['npd','✨','พัฒนาสินค้าใหม่ (NPD)'],['groups','🏷️','จัดการกลุ่ม'],['reports','📄','Reports']],
 };
-const PTITLES={dash:'Dashboard',mktpromo:'ใบเคาะราคา การตลาด (ออนไลน์)',margin:'วิเคราะห์กำไร',mysales:'Sales Overview',consi:'ฝากขาย CONSI',promo_history:'เอกสารโปรโมชัน',pricetiers:'ราคากลาง A–G',promocosts:'ทุนสินค้า & ราคาหมู',quotation:'ใบเสนอราคา',forecast:'Sales Forecast',planstock:'Stock & Planning',po:'Production Planning',planbook:'จองสินค้า PO/SO',booksummary:'สรุปสถานะการจอง',prodplan:'สั่งยอดผลิต',prodsummary:'เปรียบเทียบแผน vs จริง',forecastdoc:'Forecast เอกสาร',custreg:'ข้อมูลลูกค้า',mycustgroups:'จัดกลุ่มลูกค้าของฉัน',sample:'ขอสินค้าตัวอย่าง',npd:'พัฒนาสินค้าใหม่ (NPD)',skuadmin:'SKU Settings',groups:'จัดการกลุ่มสินค้า/ลูกค้า',stock:'Stock Management',expiry:'สินค้าใกล้หมดอายุ',reports:'Reports & Export',users:'จัดการผู้ใช้',perms:'สิทธิ์การใช้งาน',wms:'WMS System',auditlog:'Audit Log'};
+const PTITLES={dash:'Dashboard',execgroups:'กลุ่มลูกค้ารายงานผู้บริหาร',linereport:'รายงานยอดขายส่ง LINE',mktpromo:'ใบเคาะราคา การตลาด (ออนไลน์)',margin:'วิเคราะห์กำไร',mysales:'Sales Overview',consi:'ฝากขาย CONSI',promo_history:'เอกสารโปรโมชัน',pricetiers:'ราคากลาง A–G',promocosts:'ทุนสินค้า & ราคาหมู',quotation:'ใบเสนอราคา',forecast:'Sales Forecast',planstock:'Stock & Planning',po:'Production Planning',planbook:'จองสินค้า PO/SO',booksummary:'สรุปสถานะการจอง',prodplan:'สั่งยอดผลิต',prodsummary:'เปรียบเทียบแผน vs จริง',forecastdoc:'Forecast เอกสาร',custreg:'ข้อมูลลูกค้า',mycustgroups:'จัดกลุ่มลูกค้าของฉัน',sample:'ขอสินค้าตัวอย่าง',npd:'พัฒนาสินค้าใหม่ (NPD)',skuadmin:'SKU Settings',groups:'จัดการกลุ่มสินค้า/ลูกค้า',stock:'Stock Management',expiry:'สินค้าใกล้หมดอายุ',reports:'Reports & Export',users:'จัดการผู้ใช้',perms:'สิทธิ์การใช้งาน',wms:'WMS System',auditlog:'Audit Log'};
 
 
 // แยกแอป Sales/Planning (2026-09-15) — role ไหน "เป็นของแผนกเดียวเท่านั้น" คืนค่า 'sales'/'planning',
@@ -5725,7 +5727,7 @@ function getRoleLabel(role, dept){
     worker:`Worker${deptLabel?' ('+deptLabel+')':''}`,
     // new dept-specific keys
     sales_manager:'Sales Manager', sales_officer:'Sales Officer', sales_worker:'Sales Worker', sales_secretary:'เลขาฝ่ายขาย',
-    marketing_manager:'Marketing Manager', marketing:'Marketing',
+    marketing_manager:'Marketing Manager', marketing:'Marketing', report_admin:'ผู้ดูแลรายงานผู้บริหาร',
     planning_manager:'Planning Manager', planning_officer:'Planning Officer', planning_worker:'Planning Worker',
     // backward-compat
     sales:'Sales', planning:'Planning', warehouse:'Warehouse',
@@ -5781,6 +5783,7 @@ const _NAV_GROUPS = [
   ['โปรโมชัน & ราคา', ['promo_history', 'pricetiers', 'promocosts', 'quotation', 'mktpromo']],
   ['วางแผน & ผลิต', ['planstock', 'po', 'planbook', 'booksummary', 'prodplan', 'prodsummary', 'forecastdoc', 'stock', 'expiry', 'wms']],
   ['ลูกค้า & ตัวอย่าง', ['custreg', 'mycustgroups', 'sample', 'npd']],
+  ['รายงานผู้บริหาร', ['execgroups', 'linereport']],
   ['ตั้งค่าระบบ', ['skuadmin', 'groups', 'reports', 'users', 'perms', 'auditlog']]
 ];
 const _NAV_ICONS = {
@@ -5794,6 +5797,8 @@ const _NAV_ICONS = {
   margin: '<path d="M2 14h12M4 14V9M8 14V5M12 14V7"/>',
   quotation: '<path d="M3 2h10v12l-2-1.5L9 14l-1-1-1 1-2-1.5L3 14zM6 6h4M6 9h4"/>',
   mktpromo: '<path d="M2 6.5h2.5L11 3v10L4.5 9.5H2zM4.5 9.5l1 4h2l-1-4M13 6.5v3"/>',
+  execgroups: '<path d="M2 3.5h4l1.5 1.5H14v8H2zM5 8.5h6M5 11h4"/>',
+  linereport: '<path d="M2 3h12v8H8l-3 2.5V11H2zM5 6h6M5 8.5h4"/>',
   planstock: '<path d="M1.5 6L8 2.5 14.5 6v8h-13zM4.5 14V8.5h7V14M4.5 11h7"/>',
   po: '<path d="M5.5 2.5h5v2h-5zM5.5 3.5H3.5v10.5h9V3.5h-2M6 8l1.5 1.5L10.5 6.5"/>',
   planbook: '<path d="M2.5 4.5L8 2l5.5 2.5v7L8 14l-5.5-2.5zM2.5 4.5L8 7l5.5-2.5M8 7v7"/>',
@@ -5952,7 +5957,7 @@ function buildSB(){
   // พัฒนาสินค้าใหม่ (NPD, 2026-11-25): ผู้รับผิดชอบขั้นมาจากหลายแผนก (หัวหน้า/พี่หลิน/คุณโอ/RD/บัญชี) ตั้งรายคนใน npd_settings
   // ไม่ผูก role/แผนก — กลุ่มที่ IT กำหนดเมนูเอง (dept+position) จึงอาจไม่มีหน้านี้ → เพิ่มให้ทุกคนในแอป Sales ยกเว้นฝ่ายการตลาด
   // (server กรองรายการให้เห็นเฉพาะงานที่เกี่ยวข้องอยู่แล้ว) · แอป Planning ไม่มีหน้านี้ (typeof guard)
-  if(typeof pgNpd==='function'&&!/^marketing/.test(ROLE||'')&&!navItems.some(([id])=>id==='npd')){const at=navItems.findIndex(([id])=>id==='sample');navItems=[...navItems];navItems.splice(at<0?navItems.length:at+1,0,['npd','✨','พัฒนาสินค้าใหม่ (NPD)']);}
+  if(typeof pgNpd==='function'&&!/^marketing/.test(ROLE||'')&&ROLE!=='report_admin'&&!navItems.some(([id])=>id==='npd')){const at=navItems.findIndex(([id])=>id==='sample');navItems=[...navItems];navItems.splice(at<0?navItems.length:at+1,0,['npd','✨','พัฒนาสินค้าใหม่ (NPD)']);}
 
   // จัดกลุ่มลูกค้าของฉัน (2026-12-12): เซลส์ทุกคนในแอป Sales ใส่ Category (Sales) ให้ลูกค้าตัวเองได้ — เพิ่มเองแม้กลุ่มนั้น
   // IT กำหนดเมนู (dept+position) ไว้แล้ว เหมือน NPD · server จำกัดให้แก้เฉพาะลูกค้าที่มองเห็น (/api/customer_profiles/sales_fields)
@@ -6030,6 +6035,8 @@ function nav(page){
       document.getElementById('ct').innerHTML = `<div class="al alr" style="margin:20px">🚫 ฟังก์ชันนี้ถูกปิดใช้งานทั้งระบบชั่วคราว</div>`;
       return;
     }
+    // role ที่ไม่มี Dashboard (marketing / report_admin, 2026-12-18) เปิดแอปแล้วไปหน้าแรกในเมนูแทน
+    if (page === 'dash' && window._allowedPageIds && !window._allowedPageIds.has('dash') && window._allowedPageIds.size) page = [...window._allowedPageIds][0];
     if (window._allowedPageIds && !window._allowedPageIds.has(page)) {
       document.getElementById('ct').innerHTML = `<div class="al alr" style="margin:20px">🚫 คุณไม่มีสิทธิ์เข้าหน้านี้ — ติดต่อผู้ดูแลระบบหากต้องการสิทธิ์เพิ่ม</div>`;
       return;
@@ -6058,6 +6065,8 @@ function nav(page){
       case 'promocosts': pgPromoCosts(); break;
       case 'quotation': pgQuotation(); break;
       case 'mktpromo': pgMktPromo(); break;
+      case 'execgroups': pgExecGroups(); break;
+      case 'linereport': pgLineReport(); break;
       case 'forecast': pgSalesFc(); break; // หน้าใหม่ 2026-12-10 (หน้าเดิม pgForecast บันทึกไม่ถึง server สำหรับฝ่ายขาย)
       case 'planstock': pgPlanStock(); break;
       case 'po': pgPO(); break;
@@ -7065,12 +7074,13 @@ function dashRenderBody(rPo, rStk, rFc, rSs, rHist, confidence){
 }
 // ── รายงาน LINE รายวัน / รายสัปดาห์ / สิ้นเดือน (2026-11-13, 2026-12-16) — การ์ดท้าย Dashboard เฉพาะ superadmin/admin ──────
 // server/routes/lineReport.js: ตั้งวัน-เวลาส่ง / เลือกรายงานต่อกลุ่มไลน์ / ดูตัวอย่าง / ส่งทดสอบ / ประวัติการส่ง
-const _LR={daily:{name:'รายวัน',col:'daily_active'},weekly:{name:'รายสัปดาห์',col:'active'},monthly:{name:'สิ้นเดือน (Excel)',col:'monthly_active'}};
+// weekly_shop / weekly_mt (2026-12-18) = รายสัปดาห์ 2 ฉบับ ร้านค้า / ห้าง (server/lib/weeklyGroupReport.js) ส่งเข้ากลุ่มไลน์คนละกลุ่ม
+const _LR={daily:{name:'รายวัน',col:'daily_active'},weekly:{name:'รายสัปดาห์ (เทียบปีก่อน)',col:'active'},weekly_shop:{name:'รายสัปดาห์ ร้านค้า',col:'weekly_shop_active'},weekly_mt:{name:'รายสัปดาห์ ห้าง',col:'weekly_mt_active'},monthly:{name:'สิ้นเดือน (Excel)',col:'monthly_active'}};
 let _lrSched=[],_lrSel='daily';
 const _lrInp='padding:5px 10px;border:1px solid var(--BD);border-radius:7px;font-size:13px;height:34px;font-family:var(--font);color:var(--TX)';
 async function lineReportRender(){
   const box=document.getElementById('line-report-card');if(!box)return;
-  if(!['superadmin','admin'].includes(ROLE)){box.innerHTML='';return;}
+  if(!['superadmin','admin','report_admin'].includes(ROLE)){box.innerHTML='';return;}
   const [st,tg,rn]=await Promise.all([apiFetch('/api/line_report/status'),apiFetch('/api/line_report/targets'),apiFetch('/api/line_report/runs')]);
   if(st.error){box.innerHTML='';return;}
   const s=st.data,targets=tg.data?.rows||[],runs=rn.data?.rows||[];
@@ -7164,6 +7174,122 @@ async function lineReportSend(btn){
   const {error}=await apiFetch('/api/line_report/send',{method:'POST',body:JSON.stringify({..._lrRange(),target_id:sel.value})});
   toast(error?'ส่งไม่สำเร็จ: '+error.message:'ส่งรายงานเข้ากลุ่มแล้ว');
   lineReportRender();
+}
+// ── หน้า "ส่งรายงาน LINE" (2026-12-18) — การ์ดเดียวกับท้าย Dashboard แยกเป็นหน้าของตัวเอง ให้ role report_admin เปิดได้ ─────
+function pgLineReport(){
+  document.getElementById('ct').innerHTML='<div id="line-report-card"></div>';
+  lineReportRender();
+}
+// ── หน้า "กลุ่มลูกค้ารายงานผู้บริหาร" (2026-12-18) — server/routes/execGroups.js ─────────────────────────────
+// ค่าตั้งต้นจากมาสเตอร์ไฟล์ฝ่ายขาย · ตั้งเองรายรหัสแล้วทับมาสเตอร์ มีผลกับรายงาน LINE รายวัน/รายสัปดาห์/สิ้นเดือนทันที
+const _EG={opts:null,q:'',type:'',grp:'',source:'',unknownOpen:false,timer:null};
+const _EG_SRC={override:'ตั้งเอง',master:'มาสเตอร์',none:'ยังไม่มีกลุ่ม'};
+const _egSide=side=>side?(_EG.opts?.sides?.[side]||side):'ไม่อยู่ในรายงานรายสัปดาห์';
+async function pgExecGroups(){
+  const ct=document.getElementById('ct');
+  ct.innerHTML=`<div class="card"><div class="ch"><div class="ct2">กลุ่มลูกค้ารายงานผู้บริหาร</div></div>
+    <p style="font-size:12.5px;color:var(--TX2);margin:4px 0 10px">กลุ่มที่ตั้งตรงนี้ใช้ในรายงาน LINE รายวัน, รายสัปดาห์ (ร้านค้า / ห้าง) และ Excel สิ้นเดือน มีผลตั้งแต่รายงานฉบับถัดไป · รหัสที่ไม่ได้ตั้งเองใช้กลุ่มจากมาสเตอร์ไฟล์ฝ่ายขาย</p>
+    <div id="eg-sum" style="font-size:12.5px;color:var(--TX2)"></div>
+    <div id="eg-unknown" style="margin-top:10px"></div></div>
+  <div class="card" style="margin-top:12px">
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;font-size:12.5px">
+      <label style="display:flex;flex-direction:column;gap:3px">ค้นรหัสหรือชื่อลูกค้า<input id="eg-q" type="search" value="${esc(_EG.q)}" oninput="_egQueue()" style="${_lrInp};width:240px"></label>
+      <label style="display:flex;flex-direction:column;gap:3px">ประเภท<select id="eg-type" onchange="_EG.type=this.value;_EG.grp='';_egFillGrp();_egLoad()" style="${_lrInp}"></select></label>
+      <label style="display:flex;flex-direction:column;gap:3px">กลุ่มลูกค้า<select id="eg-grp" onchange="_EG.grp=this.value;_egLoad()" style="${_lrInp};max-width:220px"></select></label>
+      <label style="display:flex;flex-direction:column;gap:3px">ที่มา<select id="eg-src" onchange="_EG.source=this.value;_egLoad()" style="${_lrInp}">
+        <option value="">ทั้งหมด</option><option value="override" ${_EG.source==='override'?'selected':''}>ตั้งเองเท่านั้น</option><option value="master" ${_EG.source==='master'?'selected':''}>มาสเตอร์เท่านั้น</option></select></label>
+    </div>
+    <div id="eg-list" style="margin-top:10px"><div style="padding:10px;font-size:12px;color:var(--TX3)">⏳ กำลังโหลด…</div></div></div>`;
+  const o=await apiFetch('/api/exec_groups/options');
+  if(o.error){document.getElementById('eg-list').innerHTML=`<div class="al ald">โหลดไม่ได้: ${esc(o.error.message)}</div>`;return;}
+  _EG.opts=o.data;
+  document.getElementById('eg-type').innerHTML=`<option value="">ทุกประเภท</option>`+_EG.opts.types.map(t=>`<option value="${esc(t.type)}" ${t.type===_EG.type?'selected':''}>${esc(t.type)}</option>`).join('');
+  _egFillGrp();
+  _egLoad();_egLoadUnknown();
+}
+function _egFillGrp(){
+  const sel=document.getElementById('eg-grp');if(!sel)return;
+  const groups=_EG.type?(_EG.opts.types.find(t=>t.type===_EG.type)?.groups||[]):[...new Set(_EG.opts.types.flatMap(t=>t.groups))].sort((a,b)=>a.localeCompare(b,'th'));
+  sel.innerHTML=`<option value="">ทุกกลุ่ม</option>`+groups.map(g=>`<option value="${esc(g)}" ${g===_EG.grp?'selected':''}>${esc(g)}</option>`).join('');
+}
+function _egQueue(){clearTimeout(_EG.timer);_EG.timer=setTimeout(()=>{_EG.q=document.getElementById('eg-q')?.value.trim()||'';_egLoad();},300);}
+async function _egLoad(){
+  const box=document.getElementById('eg-list');if(!box)return;
+  const qs=new URLSearchParams({q:_EG.q,type:_EG.type,grp:_EG.grp,source:_EG.source,limit:200});
+  const {data,error}=await apiFetch('/api/exec_groups?'+qs);
+  if(error){box.innerHTML=`<div class="al ald">โหลดไม่ได้: ${esc(error.message)}</div>`;return;}
+  const c=data.counts,n=v=>Number(v||0).toLocaleString('en-US');
+  const sum=document.getElementById('eg-sum');
+  if(sum)sum.innerHTML=`ฉบับ${esc(_egSide('shop'))} <b>${n(c.shop)}</b> ราย · ฉบับ${esc(_egSide('mt'))} <b>${n(c.mt)}</b> ราย · ไม่อยู่ในรายงานรายสัปดาห์ ${n(c.none)} ราย · ตั้งเองแล้ว <b>${n(c.override)}</b> ราย`;
+  box.innerHTML=`<div style="font-size:12px;color:var(--TX3);margin-bottom:6px">${data.total>data.rows.length?`แสดง ${n(data.rows.length)} จาก ${n(data.total)} ราย — พิมพ์ค้นหรือเลือกกลุ่มเพื่อให้แคบลง`:`${n(data.total)} ราย`}</div>
+    <div class="tw"><table><thead><tr><th>รหัส</th><th>ชื่อลูกค้า</th><th>ประเภท</th><th>กลุ่มลูกค้า</th><th>อยู่ในฉบับ</th><th>ที่มา</th><th></th></tr></thead><tbody>
+    ${data.rows.map(r=>`<tr><td class="mono">${esc(r.code)}</td><td>${esc(r.name||'')}</td><td>${esc(r.type)}</td><td>${esc(r.grp)}</td><td>${esc(_egSide(r.side))}</td>
+      <td title="${esc(r.source==='override'?[r.note,r.master_grp?'มาสเตอร์: '+r.master_type+' / '+r.master_grp:'ไม่มีในมาสเตอร์',r.updated_by?'แก้โดย '+r.updated_by:''].filter(Boolean).join(' · '):'')}" style="color:${r.source==='override'?'var(--B,#2a78d6)':r.source==='none'?'var(--R)':'var(--TX3)'}">${esc(_EG_SRC[r.source]||r.source)}</td>
+      <td style="white-space:nowrap"><button class="btn btn-xs" onclick="_egEdit('${esc(r.code)}')" aria-label="ตั้งกลุ่มลูกค้า ${esc(r.code)}">ตั้งกลุ่ม</button>
+      ${r.source==='override'?`<button class="btn btn-xs" onclick="_egReset('${esc(r.code)}')" aria-label="ล้างค่าที่ตั้งเองของ ${esc(r.code)}" title="กลับไปใช้กลุ่มจากมาสเตอร์ไฟล์">ใช้ค่ามาสเตอร์</button>`:''}</td></tr>`).join('')
+      ||'<tr><td colspan="7" style="text-align:center;color:var(--TX3);padding:14px">ไม่พบลูกค้าตามเงื่อนไข</td></tr>'}
+    </tbody></table></div>`;
+  _EG.rows=Object.fromEntries(data.rows.map(r=>[r.code,r]));
+}
+async function _egLoadUnknown(){
+  const box=document.getElementById('eg-unknown');if(!box)return;
+  const {data,error}=await apiFetch('/api/exec_groups/unknown');
+  if(error||!data.rows.length){box.innerHTML=error?'':'<div style="font-size:12px;color:var(--G)">ลูกค้าที่มียอดเดือนนี้มีกลุ่มครบทุกราย</div>';return;}
+  const tot=data.rows.reduce((a,r)=>a+r.amount,0),f2=v=>v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  _EG.unknown=Object.fromEntries(data.rows.map(r=>[r.code,r]));
+  box.innerHTML=`<div class="al alw" style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap">
+      <span>ลูกค้าที่มียอดเดือนนี้แต่ยังไม่มีกลุ่ม <b>${data.rows.length}</b> ราย (รวม ${f2(tot)} บาท) — ตอนนี้นับไว้ในแถวร้านค้าทั่วไป</span>
+      <button class="btn btn-xs" onclick="_EG.unknownOpen=!_EG.unknownOpen;_egLoadUnknown()" aria-expanded="${_EG.unknownOpen}">${_EG.unknownOpen?'ซ่อนรายการ':'ดูรายการ'}</button></div>
+    ${_EG.unknownOpen?`<div class="tw" style="margin-top:6px"><table><thead><tr><th>รหัส</th><th>ชื่อลูกค้า</th><th>ยอดเดือนนี้</th><th></th></tr></thead><tbody>
+      ${data.rows.map(r=>`<tr><td class="mono">${esc(r.code)}</td><td>${esc(r.name)}</td><td class="n" style="text-align:right">${f2(r.amount)}</td>
+        <td><button class="btn btn-xs" onclick="_egEdit('${esc(r.code)}')" aria-label="ตั้งกลุ่มลูกค้า ${esc(r.code)}">ตั้งกลุ่ม</button></td></tr>`).join('')}
+    </tbody></table></div>`:''}`;
+}
+function _egEdit(code){
+  const r=_EG.rows?.[code]||_EG.unknown?.[code]||{code};
+  const types=_EG.opts?.types||[];
+  const cur=r.source==='none'||!r.source?'':r.type;
+  openMod(`<div class="mh"><div class="mt2">ตั้งกลุ่มลูกค้า ${esc(code)}</div><span class="mx" onclick="closeM()" role="button" aria-label="ปิด">✕</span></div>
+    <div style="font-size:13px;color:var(--TX2);margin-bottom:10px">${esc(r.name||'')}</div>
+    <div class="fg">
+      <div class="field"><label for="eg-f-type">ประเภท</label><select id="eg-f-type" onchange="_egFormGrp()">
+        <option value="">— เลือกประเภท —</option>${types.map(t=>`<option value="${esc(t.type)}" ${t.type===cur?'selected':''}>${esc(t.type)}</option>`).join('')}</select></div>
+      <div class="field"><label for="eg-f-grp">กลุ่มลูกค้า (เลือกจากรายการ หรือพิมพ์ชื่อกลุ่มใหม่)</label><input id="eg-f-grp" list="eg-f-grps" value="${esc(cur?r.grp:'')}" maxlength="100" oninput="_egFormHint()"><datalist id="eg-f-grps"></datalist></div>
+      <div class="field"><label for="eg-f-note">หมายเหตุ (ไม่บังคับ)</label><input id="eg-f-note" value="${esc(r.note||'')}" maxlength="300"></div>
+    </div>
+    <div id="eg-f-hint" style="font-size:12.5px;margin:4px 0 12px;color:var(--TX2)"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn" onclick="closeM()">ยกเลิก</button>
+      <button class="btn btn-p" onclick="_egSave('${esc(code)}',this)">บันทึก</button></div>`);
+  _egFormGrp();
+}
+function _egFormGrp(){
+  const t=document.getElementById('eg-f-type')?.value||'';
+  const dl=document.getElementById('eg-f-grps');
+  if(dl)dl.innerHTML=(_EG.opts.types.find(x=>x.type===t)?.groups||[]).map(g=>`<option value="${esc(g)}">`).join('');
+  _egFormHint();
+}
+function _egFormHint(){
+  const t=document.getElementById('eg-f-type')?.value||'',el=document.getElementById('eg-f-hint');if(!el)return;
+  const side=_EG.opts.types.find(x=>x.type===t)?.side;
+  el.innerHTML=!t?'':side?`ลูกค้ารายนี้จะอยู่ใน<b>รายงานรายสัปดาห์ฉบับ${esc(_egSide(side))}</b>`:`<span style="color:var(--R)">ประเภทนี้ไม่อยู่ในรายงานรายวัน/รายสัปดาห์ (ยอดจะไม่ถูกนับ)</span>`;
+}
+async function _egSave(code,btn){
+  const type=document.getElementById('eg-f-type').value,grp=document.getElementById('eg-f-grp').value.trim(),note=document.getElementById('eg-f-note').value.trim();
+  if(!type||!grp){toast('เลือกประเภทและใส่กลุ่มลูกค้าก่อนบันทึก');return;}
+  if(btn)btn.disabled=true;
+  const {error}=await apiFetch('/api/exec_groups/'+encodeURIComponent(code),{method:'PUT',body:JSON.stringify({type,grp,note})});
+  if(btn)btn.disabled=false;
+  if(error){toast('บันทึกไม่สำเร็จ: '+error.message);return;}
+  closeM();toast('ตั้งกลุ่มของ '+code+' แล้ว');
+  const o=await apiFetch('/api/exec_groups/options');if(!o.error)_EG.opts=o.data;
+  _egLoad();_egLoadUnknown();
+}
+async function _egReset(code){
+  if(!confirm('ล้างกลุ่มที่ตั้งเองของ '+code+' แล้วกลับไปใช้กลุ่มจากมาสเตอร์ไฟล์?'))return;
+  const {error}=await apiFetch('/api/exec_groups/'+encodeURIComponent(code),{method:'DELETE'});
+  toast(error?'ล้างไม่สำเร็จ: '+error.message:'กลับไปใช้กลุ่มจากมาสเตอร์ของ '+code+' แล้ว');
+  if(!error){_egLoad();_egLoadUnknown();}
 }
 // ── Dashboard ผู้บริหาร (2026-10-03, ผู้ใช้ขอ "ออกแบบ Dashboard ใหม่ทั้งหน้า") ─────────────────────────────
 // ข้อมูลทั้งหมดของส่วนนี้มาจาก GET /api/dashboard/exec (server/routes/dashboardExec.js) ครั้งเดียวต่อช่วงเวลา
@@ -16188,10 +16314,12 @@ const ALL_NAV_PAGES=[
   {id:'reports',lbl:'📄 Reports'},
   {id:'users',lbl:'👥 จัดการผู้ใช้'},
   {id:'wms',lbl:'🔗 WMS System'},
+  {id:'execgroups',lbl:'🗂️ กลุ่มลูกค้ารายงานผู้บริหาร'},
+  {id:'linereport',lbl:'📨 ส่งรายงาน LINE'},
   {id:'auditlog',lbl:'🔍 Audit Log'},
 ];
 // role keys สำหรับหน้า Permissions (5-level hierarchy)
-const ALL_ROLES_PERM=['superadmin','admin','manager','officer','worker','sales_manager','sales_secretary','sales_officer','sales_worker','marketing_manager','marketing','planning_manager','planning_officer','planning_worker'];
+const ALL_ROLES_PERM=['superadmin','admin','manager','officer','worker','sales_manager','sales_secretary','sales_officer','sales_worker','marketing_manager','marketing','report_admin','planning_manager','planning_officer','planning_worker'];
 const ROLE_LBL_P={
   superadmin:'Super Admin', admin:'Admin',
   manager:'Manager', officer:'Officer', worker:'Worker',
@@ -16228,6 +16356,8 @@ const DEFAULT_ROLES={
   // Marketing (2026-11-23)
   marketing_manager:{label:'Marketing Manager',pages:['mktpromo']},
   marketing:{label:'Marketing',pages:['mktpromo']},
+  // ผู้ดูแลรายงานผู้บริหาร (2026-12-18)
+  report_admin:{label:'ผู้ดูแลรายงานผู้บริหาร',pages:['execgroups','linereport']},
   // Planning department
   planning_manager:{label:'Planning Manager',pages:['dash','forecast','planstock','po','planbook','booksummary','prodplan','prodsummary','sample','skuadmin','groups','reports']},
   planning_officer:{label:'Planning Officer',pages:['dash','forecast','planstock','po','planbook','booksummary','prodplan','prodsummary','sample']},

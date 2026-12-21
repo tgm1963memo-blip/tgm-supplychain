@@ -119,7 +119,10 @@ function buildApp(db, opts = {}) {
   app.use('/api/sales_targets', authed, require('./routes/salesTargets')(db));
   // Dashboard ผู้บริหาร (2026-10-03): ยอดตามช่วงเวลา / 8 หมวดลูกค้า / Top 20 + KG — routes/dashboardExec.js
   app.use('/api/dashboard', authed, require('./routes/dashboardExec')(db, { readPool }));
-  app.use('/api/line_report', authed, requireRole('superadmin', 'admin'), lineReport.adminRouter(db));
+  // report_admin (2026-12-18) = ผู้ดูแลรายงานผู้บริหาร: ตั้งกลุ่มลูกค้าที่ใช้สรุปยอด + ส่ง/ตั้งเวลารายงาน LINE ได้เอง ไม่เห็นหน้าอื่น
+  const REPORT_ADMIN_ROLES = ['superadmin', 'admin', 'report_admin'];
+  app.use('/api/line_report', authed, requireRole(...REPORT_ADMIN_ROLES), lineReport.adminRouter(db));
+  app.use('/api/exec_groups', authed, requireRole(...REPORT_ADMIN_ROLES), require('./routes/execGroups')(db));
   // ยอดรายสาขาห้าง (ห้อง SKU) แทนยอด DC ในมุมมองราย Sales (2026-10-07) — routes/chainSales.js
   app.use('/api/chain_sales', require('./routes/chainSales')(db));
   app.use('/api/sales_teams', require('./routes/salesTeams')(db)); // ทีมขาย + สิทธิ์ดูยอด (2026-10-03)

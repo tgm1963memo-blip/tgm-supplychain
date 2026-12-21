@@ -1,0 +1,29 @@
+{
+  "_note": "ตั้งค่ารายงาน LINE รายสัปดาห์ 2 ฉบับ (lib/weeklyGroupReport.js, 2026-12-18) — แก้แล้ว restart service · types = ประเภทในมาสเตอร์ไฟล์ (ชุดเดียวกับ daily-report-config.json) · shops = แถวที่ใช้หมวดของระบบแทนกลุ่มในมาสเตอร์ (Shop โรงงานอยู่ใน Bplus ไม่อยู่ใน Express) ลูกค้าในหมวดนี้ไม่นับซ้ำในแถวมาสเตอร์ · choco = แทนด้วยยอด Choco POS ถ้าตั้งบัญชีไว้ · exclude/fee_docs ความหมายเดียวกับรายวัน",
+  "sides": {
+    "shop": {
+      "title": "ร้านค้า",
+      "types": [
+        { "label": "ร้านค้าทั่วไป", "match": ["ร้านค้าทั่วไป", "เอเย่น", "ซุปเปอร์"] }
+      ],
+      "shops_title": "Shop และ Online",
+      "shops": [
+        { "label": "Shop โรงงาน", "channel": "shop_factory" },
+        { "label": "Online", "channel": "online" },
+        { "label": "Shop พระรามสาม", "channel": "shop_rama3", "choco": true }
+      ]
+    },
+    "mt": {
+      "title": "ห้าง",
+      "types": [
+        { "label": "ขายขาด", "match": ["ขายขาด", "ห้าง"] },
+        { "label": "ฝากขาย", "match": ["ฝากขาย"] },
+        { "label": "ฝากขาย/ใบกำกับ", "match": ["ฝากขาย/ใบกำกับ"] }
+      ]
+    }
+  },
+  "exclude": [
+    { "type": "ฝากขาย/ใบกำกับ", "group": "โลตัส TSS" }
+  ],
+  "fee_docs": true
+}

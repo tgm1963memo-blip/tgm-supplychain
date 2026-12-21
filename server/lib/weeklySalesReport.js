@@ -20,8 +20,14 @@ const CONFIG_PATH = path.join(__dirname, '..', 'db', 'data', 'weekly-report-grou
 const loadConfig = () => JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));
 // รหัสลูกค้า → "กลุ่มลูกค้า" จากมาสเตอร์ไฟล์ของฝ่ายขาย (สร้างด้วย scripts/build-weekly-master-groups.js) · ไม่มีไฟล์ = ว่าง
 const MASTER_PATH = path.join(__dirname, '..', 'db', 'data', 'weekly-report-master-groups.json');
-function loadMasterGroups() {
-  try { return new Map(Object.entries(JSON.parse(fs.readFileSync(MASTER_PATH, 'utf8')).groups || {})); } catch { return new Map(); }
+// + ค่าที่แก้จากหน้าเว็บ (exec_customer_groups, 2026-12-18) ทับรายรหัส
+function loadMasterGroups(db) {
+  let m;
+  try { m = new Map(Object.entries(JSON.parse(fs.readFileSync(MASTER_PATH, 'utf8')).groups || {})); } catch { m = new Map(); }
+  // ไม่มี loadOverrides (ไฟล์ masterGroupSales.js รุ่นเก่า — อัปเดตไม่ครบชุด) = ใช้มาสเตอร์อย่างเดียว ไม่ให้รายงานล้ม (2026-12-21)
+  const { loadOverrides } = require('./masterGroupSales');
+  if (db && typeof loadOverrides === 'function') for (const [code, o] of loadOverrides(db)) m.set(code, o.grp);
+  return m;
 }
 
 const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -120,7 +126,7 @@ function buildWeeklyReport(db, { from, to }, now = new Date()) {
   //   · ลูกค้าที่ไม่อยู่ในมาสเตอร์ และลูกค้าโรงงาน (BP-TGM) จัดตามหมวดของระบบ (keys) — Shop โรงงาน (BP-POS) นับในร้านค้า
   //   เทียบ 1–23 พ.ย. 2568: ร้านค้า 66,152,359 (Excel 66,241,089) · เอเย่น 17,232,596 (Excel 17,267,996)
   const chMap = new Map(exec.channels.map((c) => [c.key, c]));
-  const master = loadMasterGroups();
+  const master = loadMasterGroups(db);
   const masterCh = cfg.channels.filter((c) => c.master);
   function masterTotals(lo, hi) {
     const src = dashboardExec.yearSources(Number(lo.slice(0, 4)));

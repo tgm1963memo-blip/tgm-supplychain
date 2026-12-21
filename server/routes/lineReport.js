@@ -4,14 +4,15 @@
 //   webhookRouter  POST /api/line/webhook            (ไม่ต้องล็อกอิน · ตรวจลายเซ็น LINE) บันทึกกลุ่มที่บอทถูกเชิญเข้า/ออก
 //   publicImage    GET  /public/line-reports/:token/:n.png  (ไม่ต้องล็อกอิน · token สุ่ม 128 บิต) ให้ LINE ดึงรูป
 //   publicFile     GET  /public/line-reports/file/:token    (ไม่ต้องล็อกอิน · หมดอายุ 30 วัน) Excel สิ้นเดือน (2026-12-16)
-//   adminRouter    /api/line_report/*                (admin/superadmin) ดูตัวอย่าง / ส่งทดสอบ / เลือกรายงานต่อกลุ่ม / ตั้งเวลา / ประวัติ
+//   adminRouter    /api/line_report/*                (admin/superadmin/report_admin) ดูตัวอย่าง / ส่งทดสอบ / เลือกรายงานต่อกลุ่ม / ตั้งเวลา / ประวัติ
 
 const express = require('express');
 const fs = require('fs');
 const line = require('../lib/lineMessaging');
 const { buildWeeklyReport } = require('../lib/weeklySalesReport');
 const { buildDailyReport } = require('../lib/dailySalesReport');
-const { reportHtml, dailyHtml } = require('../lib/renderReportImage');
+const { reportHtml, dailyHtml, weeklyGroupHtml } = require('../lib/renderReportImage');
+const { buildWeeklyGroupReport, applyChocoToGroupReport } = require('../lib/weeklyGroupReport');
 const { applyChocoToReport } = require('../lib/chocoPos');
 const { sendReport, imagePath, TARGET_COL } = require('../lib/lineWeeklyReport');
 const sched = require('../lib/lineReportScheduler');
@@ -48,7 +49,7 @@ function webhookRouter(db) {
             ON CONFLICT(target_id) DO UPDATE SET name = excluded.name, left_at = NULL`).run(id, src.groupId ? 'group' : 'room', name);
           console.log(`[line] bot joined ${id} ${name}`);
         } else if (ev.type === 'leave') {
-          db.prepare(`UPDATE line_targets SET active = 0, daily_active = 0, monthly_active = 0, left_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE target_id = ?`).run(id);
+          db.prepare(`UPDATE line_targets SET active = 0, daily_active = 0, monthly_active = 0, weekly_shop_active = 0, weekly_mt_active = 0, left_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE target_id = ?`).run(id);
           console.log(`[line] bot left ${id}`);
         }
       } catch (e) {
@@ -127,6 +128,10 @@ function adminRouter(db) {
           m.rep.unknown_customers ? `ลูกค้าที่ยังไม่อยู่ในมาสเตอร์ไฟล์ ${m.rep.unknown_customers} ราย (ดูแผ่น รายลูกค้า)` : '',
           m.rep.unknown_skus ? `สินค้าที่ไม่มีตัวแปลงกิโล ${m.rep.unknown_skus} รายการ (ดูแผ่น ตรวจตัวแปลง)` : '',
           'ลิงก์ตัวอย่างนี้ใช้ได้ 1 วัน'].filter(Boolean)));
+      }
+      if (report === 'weekly_shop' || report === 'weekly_mt') {
+        const rep = await applyChocoToGroupReport(buildWeeklyGroupReport(db, { ...r, side: report.slice(7) }));
+        return req.query.format === 'json' ? res.json(rep) : res.type('html').send(weeklyGroupHtml(rep));
       }
       const rep = report === 'daily' ? buildDailyReport(db, r) : await applyChocoToReport(buildWeeklyReport(db, r));
       if (req.query.format === 'json') return res.json(rep);
