@@ -39,3 +39,9 @@ deploy-shared/.tunnel-watch-ngrok.json
 
 # ผลสำรวจ Choco (มีข้อมูลจริง)
 choco-discover/
+deploy-shared/.deploy-request
+deploy-shared/.deploy-status.txt
+
+# deploy server จากเครื่องพัฒนา (2026-12-21) — token และไฟล์สำรอง/สถานะบน server
+deploy-shared/.server-deploy-token
+server/.deploy/

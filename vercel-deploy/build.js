@@ -34,6 +34,7 @@ const { extract } = require('../deploy-shared/extract');
 // New URL confirmed live via /api/health before using it here. This is what caused the reported
 // "SADM can't log in" issue — it wasn't credentials, the API host was unreachable for everyone.
 const API_BASE_URL = require('../deploy-shared/api-config').getApiBase();
+const { apiBaseScript, writeApiBaseFile } = require('../deploy-shared/api-runtime');
 // Earlier stopgap (ngrok, free bandwidth cap hit 2026-08-26 — do not use until upgraded/reset):
 // const API_BASE_URL = 'https://tactless-decency-liquefy.ngrok-free.dev';
 // Real, permanent value (restore once tgm.co.th's Nameservers point to Cloudflare):
@@ -97,7 +98,7 @@ async function build() {
   // inline app script further down the file) — found live via a real build that silently minified
   // this 1-line snippet instead of the actual app code, leaving the deployed app un-minified with no
   // error raised.
-  const inject = `<head>\n<link rel="preconnect" href="${API_BASE_URL}">\n<script id="tgm-api-base-inject">window.TGM_API_BASE='${API_BASE_URL}';window.APP_DEPT='sales';</script>`;
+  const inject = `<head>\n<link rel="preconnect" href="${API_BASE_URL}">\n<script id="tgm-api-base-inject">${apiBaseScript(API_BASE_URL)}window.APP_DEPT='sales';</script>`;
   html = html.slice(0, idx) + inject + html.slice(idx + marker.length);
 
   // Minify only the deployed COPY's inline app script — never touch ../index.html itself, which
@@ -129,6 +130,7 @@ async function build() {
 
   fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(outPath, html, 'utf8');
+  writeApiBaseFile(outDir, API_BASE_URL);
   // หน้าโหลด Excel สิ้นเดือนจากลิงก์ใน LINE (2026-12-16, server/lib/monthlyReportFiles.js fileUrl)
   const dl = fs.readFileSync(path.join(__dirname, '../deploy-shared/report-download.html'), 'utf8');
   fs.writeFileSync(path.join(outDir, 'report.html'), dl.replace('__API_BASE__', API_BASE_URL), 'utf8');

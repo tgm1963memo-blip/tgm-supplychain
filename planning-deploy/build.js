@@ -15,6 +15,7 @@ const { extract } = require('../deploy-shared/extract');
 // extensive history of why the URL is not stable). Read the current value from there before deploying.
 // UPDATE (2026-09-15): quick tunnel rotated — confirmed live via /api/health before using it here.
 const API_BASE_URL = require('../deploy-shared/api-config').getApiBase();
+const { apiBaseScript, writeApiBaseFile } = require('../deploy-shared/api-runtime');
 
 const srcPath = path.join(__dirname, '..', 'index.html');
 const outDir = path.join(__dirname, 'public');
@@ -36,7 +37,7 @@ async function build() {
   const marker = '<head>';
   const idx = html.indexOf(marker);
   if (idx === -1) throw new Error('Could not find <head> in index.html');
-  const inject = `<head>\n<link rel="preconnect" href="${API_BASE_URL}">\n<script id="tgm-api-base-inject">window.TGM_API_BASE='${API_BASE_URL}';window.APP_DEPT='planning';</script>`;
+  const inject = `<head>\n<link rel="preconnect" href="${API_BASE_URL}">\n<script id="tgm-api-base-inject">${apiBaseScript(API_BASE_URL)}window.APP_DEPT='planning';</script>`;
   html = html.slice(0, idx) + inject + html.slice(idx + marker.length);
 
   // Minify only the deployed COPY's inline app script — same approach/caveats as vercel-deploy/build.js.
@@ -55,6 +56,7 @@ async function build() {
 
   fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(outPath, html, 'utf8');
+  writeApiBaseFile(outDir, API_BASE_URL);
 
   const gzipSize = zlib.gzipSync(html).length;
   console.log(`Built ${outPath} (${(html.length / 1024).toFixed(0)} KB raw, ${(gzipSize / 1024).toFixed(0)} KB gzipped), API_BASE=${API_BASE_URL}, APP_DEPT=planning`);
