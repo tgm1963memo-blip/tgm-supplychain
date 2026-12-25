@@ -190,12 +190,12 @@ function summaryHtml(d) {
     return `<li><b>ส่วน ${si + 1} · ${e(s.title || SEC_TYPES[s.type])}</b> — ${e(s.d1)} ถึง ${e(s.d2)} · ${e(s.ptype || '-')}${items.length ? ` · สินค้า ${items.length} รายการ` : ''}</li>`;
   }).join('');
   const np = newProds(d);
-  return `<ul style="padding-left:18px;margin:6px 0">${secs}</ul>${np.length ? `<p style="color:#B3261E"><b>แจ้งฝ่ายบัญชี:</b> สินค้าต่อไปนี้ยังไม่มีรหัสในระบบ กรุณาเพิ่มรหัส<br>${np.map(x => `• ${e(x.code || '(ยังไม่มีรหัส)')} ${e(x.name)}`).join('<br>')}</p>` : ''}`;
+  return `<ul style="padding-left:18px;margin:6px 0">${secs}</ul>${np.length ? `<p style="color:#B3261E"><b>แจ้งฝ่ายบัญชี:</b> สินค้าต่อไปนี้ยังไม่มีรหัสในระบบ กรุณาเพิ่มรหัส<br>${np.map(x => `• ${e(x.code)} ${e(x.name)}`).join('<br>')}</p>` : ''}`;
 }
-// สินค้าที่ยังไม่มีรหัสในระบบ (ไม่ซ้ำ) — ใช้ในอีเมล
+// สินค้าที่ยังไม่มีรหัสในระบบ (ไม่ซ้ำ) — ใช้ในอีเมล · แถวที่ไม่ใส่รหัสเลย ไม่ต้องแจ้งเตือน (2026-12-23)
 function newProds(d) {
   const seen = new Set();
-  return (d.body.secs || []).flatMap(s => s.subs.filter(u => u.kind === 'items').flatMap(u => u.items)).filter(x => x.newp)
+  return (d.body.secs || []).flatMap(s => s.subs.filter(u => u.kind === 'items').flatMap(u => u.items)).filter(x => x.newp && x.code)
     .filter(x => { const k = (x.code || '') + '|' + x.name; if (seen.has(k)) return false; seen.add(k); return true; });
 }
 const custLabel = d => (d.body?.customers?.length ? d.body.customers : [{ code: d.customer_code, name: d.customer_name }]).map(c => `${c.name} (${c.code})`).join(', ');

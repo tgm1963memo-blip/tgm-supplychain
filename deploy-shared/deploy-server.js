@@ -6,6 +6,7 @@
 //   node deploy-shared/deploy-server.js --yes lib/a.js routes/b.js   ส่งเฉพาะไฟล์ที่ระบุ
 //   node deploy-shared/deploy-server.js --status   ดูผล deploy ล่าสุด
 //   node deploy-shared/deploy-server.js --rollback ย้อน deploy ล่าสุดที่ยืนยันแล้ว
+//   node deploy-shared/deploy-server.js --restart  บังคับเปิด server ใหม่ (ไฟล์ตรงกันแล้วจาก OneDrive แต่ยังรันโค้ดเก่า)
 // token: env TGM_DEPLOY_TOKEN หรือไฟล์ deploy-shared/.server-deploy-token (ไม่อยู่ใน git) ต้องตรงกับ DEPLOY_TOKEN ใน server/.env ของเครื่อง server
 // ฝั่ง server: server/routes/serverDeploy.js + server/lib/serverDeploy.js
 
@@ -41,6 +42,7 @@ async function call(method, url, body) {
   });
   const text = await res.text();
   let j; try { j = JSON.parse(text); } catch { j = { error: text.slice(0, 300) }; }
+  if (res.status === 404 && url === '/api/_deploy/restart') throw new Error('server ที่รันอยู่ยังเป็นโค้ดก่อนมี --restart — ต้องเปิด server ใหม่ด้วยมือ (restart บริการ NSSM) ครั้งเดียว ครั้งต่อไปใช้ --restart ได้');
   if (res.status === 404 && url.startsWith('/api/_deploy')) throw new Error('server ยังไม่มีช่องทาง deploy (หรือยังไม่ได้ตั้ง DEPLOY_TOKEN) — ต้องลง zip ครั้งแรกด้วยมือก่อน');
   if (!res.ok) throw new Error(`${res.status}: ${j.error || text.slice(0, 300)}`);
   return j;
@@ -76,6 +78,23 @@ function printResult(r) {
 async function main() {
   const args = process.argv.slice(2);
   if (args.includes('--status')) { const s = await call('GET', '/api/_deploy/status'); console.log(JSON.stringify(s, null, 2)); return; }
+  if (args.includes('--restart')) {
+    const before = await call('GET', '/api/_deploy/status');
+    console.log(`server: ${getApiBase()} (pid ${before.pid}, เปิดมา ${Math.round(before.uptime / 60)} นาที)`);
+    await call('POST', '/api/_deploy/restart');
+    const until = Date.now() + 3 * 60000;
+    process.stdout.write('รอ server เปิดใหม่');
+    while (Date.now() < until) {
+      await sleep(3000);
+      process.stdout.write('.');
+      let s;
+      try { s = await call('GET', '/api/_deploy/status'); } catch { continue; } // ระหว่างปิด/เปิด
+      if (s.pid !== before.pid) { console.log(`\n\x1b[32mOK: เปิดใหม่แล้ว (pid ${s.pid})\x1b[0m`); return; }
+    }
+    console.log('\n\x1b[33mยังไม่เห็น server เปิดใหม่ใน 3 นาที — เช็คบริการ NSSM บนเครื่อง server\x1b[0m');
+    process.exitCode = 1;
+    return;
+  }
   if (args.includes('--rollback')) {
     const before = await call('GET', '/api/_deploy/status');
     const out = await call('POST', '/api/_deploy/rollback');
@@ -101,7 +120,19 @@ async function main() {
     if (r && r.sha === sha) continue;
     changes.push({ rel, buf, sha, isNew: !r, serverNewer: r && r.mtime > fs.statSync(p).mtimeMs + 60000, serverMtime: r && r.mtime });
   }
-  if (!changes.length) { console.log('ไฟล์บน server ตรงกับเครื่องนี้ทุกไฟล์ — ไม่มีอะไรต้องส่ง'); return; }
+  if (!changes.length) {
+    console.log('ไฟล์บน server ตรงกับเครื่องนี้ทุกไฟล์ — ไม่มีอะไรต้องส่ง');
+    // ไฟล์อาจมาทาง OneDrive หลัง server เปิด → process ยังรันโค้ดเก่า
+    const startedAt = Date.now() - (remote.uptime || 0) * 1000;
+    const newer = Object.entries(remote.files).filter(([rel, r]) => local.includes(rel) && r.mtime > startedAt).map(([rel]) => rel);
+    if (remote.uptime && newer.length) {
+      console.log(`\x1b[33mแต่ server เปิดตั้งแต่ ${when(startedAt)} ก่อนไฟล์เหล่านี้ถูกแก้ = ยังรันโค้ดเก่า:\x1b[0m`);
+      for (const rel of newer.slice(0, 10)) console.log(`  ${rel}`);
+      if (newer.length > 10) console.log(`  …อีก ${newer.length - 10} ไฟล์`);
+      console.log('สั่งเปิดใหม่ด้วย: node deploy-shared/deploy-server.js --restart');
+    }
+    return;
+  }
 
   console.log(`ไฟล์ที่ต่างจาก server ${changes.length} ไฟล์:`);
   for (const c of changes) {

@@ -8,6 +8,8 @@
 // กติกายอดอยู่ใน lib/masterGroupSales.js (ชุดเดียวกับรายวัน) · ตั้งค่าแถวที่ db/data/weekly-group-config.json
 // Shop โรงงานอยู่ใน Bplus (ไม่อยู่ในยอด Express ของรายวัน) → แถว Shop ใช้หมวดของระบบแบบรายงานรายสัปดาห์เดิม (lib/weeklySalesReport.js shopTotals)
 // และลูกค้าที่นับในแถว Shop แล้วจะไม่นับซ้ำในแถวมาสเตอร์
+// Online (by_master, 2026-12-23): ยึดกลุ่มในมาสเตอร์และกติกายอดเดียวกับรายวัน/ไฟล์ฝ่ายขาย (รวม TSS-NV + IT/IV ไม่รวม Bplus)
+// หมวด online ของระบบใช้เฉพาะลูกค้าที่ยังไม่อยู่ในมาสเตอร์
 
 const fs = require('fs');
 const path = require('path');
@@ -74,23 +76,25 @@ function makeContext(db, cfg) {
 // รวมยอดช่วงหนึ่งของฉบับ side → Map<section, Map<row label, บาท>> + รายการรหัสที่ยังไม่อยู่ในมาสเตอร์
 function collect(db, cfg, ctx, side, { from, to }) {
   const sc = cfg.sides[side];
-  const shopRows = new Map((sc.shops || []).map((s) => [s.channel, s.label]));
+  const shopRows = new Map((sc.shops || []).filter((s) => !s.by_master).map((s) => [s.channel, s.label]));
+  const masterRows = new Map((sc.shops || []).filter((s) => s.by_master).map((s) => [s.channel, s.label]));
   const acc = new Map();
   const add = (section, label, amount) => {
     if (!acc.has(section)) acc.set(section, new Map());
     const g = acc.get(section);
     g.set(label, (g.get(label) || 0) + amount);
   };
-  const shopLabels = new Set(shopRows.values());
+  const shopLabels = new Set([...shopRows.values(), ...masterRows.values()]);
   const unknown = [];
   for (const [code, amount] of mgs.salesByCustomer(db, { from, to, consi: true, feeDocs: cfg.fee_docs !== false })) {
     const p = ctx.place(code);
     if (!p || p.side !== side) continue;
     if (shopRows.has(ctx.chOf(code))) continue; // นับในแถว Shop ด้านล่าง
     // กลุ่มในมาสเตอร์ที่ชื่อตรงกับแถว Shop (เช่น "Online") รวมเข้าแถวนั้น ไม่แยกเป็นแถวซ้ำชื่อ
-    if (shopLabels.has(p.group)) add(sc.shops_title, p.group, amount);
-    else add(p.section, p.group, amount);
-    if (!p.known && Math.abs(amount) >= ZERO) unknown.push({ code, group: p.group, amount });
+    const group = (!p.known && masterRows.get(ctx.chOf(code))) || p.group;
+    if (shopLabels.has(group)) add(sc.shops_title, group, amount);
+    else add(p.section, group, amount);
+    if (!p.known && Math.abs(amount) >= ZERO) unknown.push({ code, group, amount });
   }
   if (shopRows.size) {
     for (const [code, amount] of shopSales(db, from, to)) {

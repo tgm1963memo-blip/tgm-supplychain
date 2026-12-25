@@ -98,7 +98,13 @@ async function main() {
       run('npm', ['i', '--prefix', cache, '--no-audit', '--no-fund', 'terser@^5.51.0', 'acorn@^8.11.3'], cache);
     }
     const ws = path.join(tmpRoot, 'src');
-    const copy = rel => fs.cpSync(path.join(ROOT, rel), path.join(ws, rel), { recursive: true });
+    // คัดลอกทีละไฟล์ — fs.cpSync({recursive}) ของ Node 24.10 บน Windows ปิดโปรแกรมเงียบ ๆ (exit 127, lock ค้าง) เมื่อ path มีภาษาไทย (2026-12-25)
+    const copy = rel => {
+      const from = path.join(ROOT, rel), to = path.join(ws, rel);
+      if (fs.statSync(from).isDirectory()) { fs.mkdirSync(to, { recursive: true }); fs.readdirSync(from).forEach(n => copy(path.join(rel, n))); return; }
+      fs.mkdirSync(path.dirname(to), { recursive: true });
+      fs.copyFileSync(from, to);
+    };
     ['index.html', 'shared', 'deploy-shared/api-config.js', 'deploy-shared/api-runtime.js', 'deploy-shared/app-manifest.js',
       'deploy-shared/extract.js', 'deploy-shared/report-download.html'].forEach(copy);
     fs.symlinkSync(path.join(cache, 'node_modules'), path.join(ws, 'node_modules'), 'junction');

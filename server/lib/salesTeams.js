@@ -7,6 +7,10 @@
 //   scope: 'self' | 'dept' | 'team' | 'teams' | 'members' | 'all' — ไม่ได้ตั้ง = ค่าเริ่มต้นตามตำแหน่ง (defaultScope)
 //   'teams' (2026-10-03 รองรับการตั้งค่าผู้บริหาร): ดูเฉพาะทีมที่เลือก {teams:[id]} · 'members' ของผู้ที่ไม่อยู่ในทีมขาย
 //   (เช่น ผู้บริหาร) เลือกได้จากทุกทีม
+// ใครเห็นยอดของใคร (2026-12-25): ลำดับ = ตั้งรายคน (scopes) → ค่าตั้งต้นของแผนก (dept_defaults) → ตามตำแหน่ง (defaultScope)
+//   follow_members: true = ยอดของคนที่เลือกตามมาเอง (รหัสที่คนนั้นเป็นเจ้าของ) · ยังไม่เปิด = กติกา 2026-12-07 (รหัสที่ติ๊กเองเท่านั้น)
+//   next: {scopes, dept_defaults} = ค่าที่ตั้งเตรียมไว้ก่อนเปิดใช้ (ยังไม่มีผล) · rollback = ค่าเดิมสำหรับย้อนกลับ · ดู lib/salesAccess.js
+//   'members' เลือกปนกันได้ {members:[uid], depts:[แผนก], teams:[id]}
 // ยอดขายผูกกับผู้ใช้ผ่านรหัส Sales ใน Express (sc_users.slm_codes คั่น ,)
 const ENTITY = 'sales_teams';
 const SCOPES = ['self', 'dept', 'team', 'teams', 'members', 'all'];
@@ -14,6 +18,8 @@ const DEFAULT_TEAMS = [
   { id: 'mt', name: 'ทีมห้าง', depts: ['แผนกขายธุรกิจค้าปลีก'] },
   { id: 'store', name: 'ทีมร้านค้า', depts: ['ฝ่ายขายร้านค้า', 'ธุรกิจค้าส่ง'] },
 ];
+// sales_secretary = เลขาฝ่ายขาย (2026-12-14): เห็นเหมือนผู้จัดการ (ทั้งทีมร้านค้า+ค้าส่ง) แต่ไม่อยู่ในรายการ role ที่อนุมัติได้
+const SALES_ROLES = new Set(['sales', 'sales_manager', 'sales_officer', 'sales_worker', 'sales_secretary']);
 const ALL_ROLES = new Set(['superadmin', 'admin', 'manager', 'planning_manager']);
 const parse = v => { try { return typeof v === 'string' ? JSON.parse(v) : v; } catch { return null; } };
 // + รหัสพนักงาน Bplus โรงงาน (2026-10-07, sc_users.bplus_codes "05") → "BP-05" = รหัส Sales ของยอดโรงงานที่ยังไม่จับคู่รหัส Express
@@ -29,7 +35,19 @@ function loadConfig(db) {
   const v = parse(row?.levels_json);
   const teams = Array.isArray(v?.teams) && v.teams.length ? v.teams : DEFAULT_TEAMS;
   const scopes = v?.scopes && typeof v.scopes === 'object' ? v.scopes : {};
-  return { teams, scopes, saved: !!row };
+  const obj = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : null);
+  return { teams, scopes, saved: !!row, dept_defaults: obj(v?.dept_defaults) || {}, follow_members: v?.follow_members === true, next: obj(v?.next), rollback: obj(v?.rollback) };
+}
+// บันทึก config ทั้งก้อน — ฟิลด์ที่ยังไม่ใช้ไม่เก็บ
+function saveConfig(db, cfg, byUid) {
+  const value = { teams: cfg.teams, scopes: cfg.scopes || {} };
+  if (Object.keys(cfg.dept_defaults || {}).length) value.dept_defaults = cfg.dept_defaults;
+  if (cfg.follow_members) value.follow_members = true;
+  if (cfg.next) value.next = cfg.next;
+  if (cfg.rollback) value.rollback = cfg.rollback;
+  db.prepare(`INSERT INTO approval_workflow_templates (entity_type, levels_json, updated_by, updated_at) VALUES (?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+    ON CONFLICT(entity_type) DO UPDATE SET levels_json = excluded.levels_json, updated_by = excluded.updated_by, updated_at = excluded.updated_at`)
+    .run(ENTITY, JSON.stringify(value), byUid || null);
 }
 function validateConfig(cfg) {
   if (!cfg || !Array.isArray(cfg.teams)) return 'รูปแบบการตั้งค่าทีมไม่ถูกต้อง';
@@ -67,6 +85,21 @@ function defaultScope(u, teams) {
   return 'self';
 }
 
+// อยู่ฝ่ายขาย (role ขาย หรือแผนกในทีมขาย) — นอกนั้นไม่ถูกจำกัดจนกว่าจะตั้งรายคน/รายแผนก
+const isSalesSide = (u, teams) => SALES_ROLES.has(u?.role) || !!teamOfDept(teams, u?.department);
+
+// ค่าที่มีผลกับผู้ใช้ + มาจากไหน: set (รายคน) / dept (แผนก) / default (ตำแหน่ง)
+function effectiveSet(me, cfg) {
+  const own = cfg.scopes[me.uid];
+  if (own?.scope && SCOPES.includes(own.scope)) return { set: own, source: 'set' };
+  return inheritedSet(me, cfg);
+}
+function inheritedSet(me, cfg) {
+  const dept = cfg.follow_members ? cfg.dept_defaults?.[me.department || ''] : null;
+  if (dept?.scope && SCOPES.includes(dept.scope)) return { set: dept, source: 'dept' };
+  return { set: { scope: cfg.follow_members && !isSalesSide(me, cfg.teams) ? 'all' : defaultScope(me, cfg.teams) }, source: 'default' };
+}
+
 function usersOf(db) {
   return db.prepare('SELECT uid, name, role, department, position, slm_id, slm_codes, bplus_codes, is_active FROM sc_users').all();
 }
@@ -75,8 +108,8 @@ function usersOf(db) {
 function scopeFor(db, uid, cfg = loadConfig(db), users = usersOf(db)) {
   const me = users.find(u => u.uid === uid);
   if (!me) return { scope: 'self', source: 'none', all: false, uids: [], codes: [], members: [] };
-  const set = cfg.scopes[uid];
-  const scope = set?.scope && SCOPES.includes(set.scope) ? set.scope : defaultScope(me, cfg.teams);
+  const { set, source } = effectiveSet(me, cfg);
+  const scope = set.scope;
   const team = teamOfDept(cfg.teams, me.department);
   const active = users.filter(u => u.is_active !== 0);
   let pool;
@@ -87,19 +120,31 @@ function scopeFor(db, uid, cfg = loadConfig(db), users = usersOf(db)) {
     pool = active.filter(u => depts.has(u.department));
   }
   else if (scope === 'dept') pool = active.filter(u => u.department && u.department === me.department);
-  else if (scope === 'members') { const m = new Set([uid, ...(set?.members || [])]); pool = active.filter(u => m.has(u.uid)); }
+  else if (scope === 'members') {
+    const m = new Set([uid, ...(set.members || [])]);
+    const depts = new Set([...(set.depts || []), ...cfg.teams.filter(t => (set.teams || []).includes(t.id)).flatMap(t => t.depts || [])]);
+    pool = active.filter(u => m.has(u.uid) || (u.department && depts.has(u.department)));
+  }
   else pool = [me];
   if (pool && !pool.some(u => u.uid === uid)) pool.push(me);
   // รหัสที่ดูยอดได้ = รหัสที่ติ๊กไว้ในหน้าจัดการผู้ใช้ของคนนั้นเท่านั้น (2026-12-07, ผู้ใช้สั่ง "ปรับสิทธิการมองเห็นยอดขายให้ตรงกับ
   // ที่ตั้งค่า") — เดิมรวมรหัสของทุกคนในทีม/ลูกทีม (pool) ทำให้คุณเป็ดเห็นยอดทั้งฝ่ายร้านค้าทั้งที่ในฟอร์มติ๊กแค่ 500,108
   // ทีม/ลูกทีม (pool → uids) ยังใช้กับรายชื่อในตัวกรอง และลูกค้าเจ้า MT ของลูกทีม (lib/customerScope.js) ตามเดิม
   // เลขาฝ่ายขาย (sales_secretary) ไม่มีรหัสขายของตัวเอง → เห็นรหัสของทุกคนในขอบเขต (ทั้งทีม) · ถ้าติ๊กรหัสเองไว้ ใช้ที่ติ๊ก
-  const codes = !pool ? [] : me.role === 'sales_secretary' && !codesOf(me).length ? [...new Set(pool.flatMap(codesOf))] : codesOf(me);
+  // follow_members (2026-12-25, ผู้ใช้เลือก "ยอดตามมาเอง"): + รหัสที่คนใน pool เป็นเจ้าของ (codeOwners) — ไม่รวมรหัสที่คนนั้นแค่ติ๊กไว้ดู
+  // ไม่งั้นสิทธิ์ไหลต่อจากผู้จัดการคนอื่น · แทนกติกา 2026-12-07 เมื่อเปิดใช้แล้วเท่านั้น
+  const codes = !pool ? [] : cfg.follow_members ? followCodes(me, pool, active) : me.role === 'sales_secretary' && !codesOf(me).length ? [...new Set(pool.flatMap(codesOf))] : codesOf(me);
   return {
-    scope, source: set?.scope ? 'set' : 'default', all: !pool, scope_teams: scope === 'teams' ? (set?.teams || []) : [], team: team ? { id: team.id, name: team.name } : null,
+    scope, source, all: !pool, scope_teams: ['teams', 'members'].includes(scope) ? (set.teams || []) : [], scope_depts: scope === 'members' ? (set.depts || []) : [], team: team ? { id: team.id, name: team.name } : null,
     uids: pool ? pool.map(u => u.uid) : [], codes,
-    members: pool ? pool.map(u => ({ uid: u.uid, name: u.name, department: u.department || '', position: u.position || '', codes: codesOf(u) })) : [],
+    members: pool ? pool.map(u => ({ uid: u.uid, name: u.name, department: u.department || '', position: u.position || '', codes: cfg.follow_members ? codesOf(u).filter(c => codes.includes(c)) : codesOf(u) })) : [],
   };
+}
+
+function followCodes(me, pool, active) {
+  const uids = new Set(pool.map(u => u.uid)), out = new Set(codesOf(me));
+  for (const [c, u] of codeOwners(active)) if (uids.has(u.uid)) out.add(c);
+  return [...out];
 }
 
 // ตัวเลือกกรองตามทีม/แผนก (สำหรับผู้ที่ดูได้ทั้งหมด หรือทั้งทีม): [{label, codes}]
@@ -107,12 +152,17 @@ function teamFilters(cfg, users, sc) {
   const active = users.filter(u => u.is_active !== 0);
   const out = [];
   const teams = sc.all ? cfg.teams : sc.scope === 'team' && sc.team ? cfg.teams.filter(t => t.id === sc.team.id)
-    : sc.scope === 'teams' ? cfg.teams.filter(t => (sc.scope_teams || []).includes(t.id)) : [];
+    : (sc.scope_teams || []).length ? cfg.teams.filter(t => (sc.scope_teams || []).includes(t.id)) : [];
   for (const t of teams) {
     const tu = active.filter(u => (t.depts || []).includes(u.department));
     out.push({ kind: 'team', label: t.name, codes: [...new Set(tu.flatMap(codesOf))] });
     for (const d of t.depts || []) out.push({ kind: 'dept', label: d, codes: [...new Set(tu.filter(u => u.department === d).flatMap(codesOf))] });
   }
+  for (const d of (sc.scope_depts || []).filter(x => !out.some(o => o.kind === 'dept' && o.label === x))) {
+    out.push({ kind: 'dept', label: d, codes: [...new Set(active.filter(u => u.department === d).flatMap(codesOf))] });
+  }
+  // เมื่อยอดตามคนแล้ว ตัวกรองต้องไม่พารหัสที่ผู้ใช้ไม่มีสิทธิ์มาด้วย (เช่น รหัสที่ผู้จัดการคนอื่นติ๊กไว้ดู)
+  if (cfg.follow_members && !sc.all) { const ok = new Set(sc.codes); out.forEach(f => { f.codes = f.codes.filter(c => ok.has(c)); }); }
   return out;
 }
 
@@ -148,4 +198,4 @@ function withOwnCodes(users, { keepManagers = false } = {}) {
   });
 }
 
-module.exports = { ENTITY, SCOPES, DEFAULT_TEAMS, loadConfig, validateConfig, defaultScope, scopeFor, teamFilters, usersOf, codesOf, teamOfDept, codeOwners, withOwnCodes };
+module.exports = { ENTITY, SCOPES, SALES_ROLES, DEFAULT_TEAMS, isSalesSide, effectiveSet, inheritedSet, saveConfig, loadConfig, validateConfig, defaultScope, scopeFor, teamFilters, usersOf, codesOf, teamOfDept, codeOwners, withOwnCodes };

@@ -37,6 +37,15 @@ const { buildDailyReport } = require('../lib/dailySalesReport');
   console.log(`\nรายวันรวมช่วงนี้           ${f(daily)}`);
   console.log(`ร้านค้า + ห้าง              ${f(sum(shop) + sum(mt))}`);
   console.log(`ส่วนต่าง                   ${f(sum(shop) + sum(mt) - daily)}  (แถว Shop/Online รวม ${f(shopRows)} — ส่วนต่างควรมาจากแถวเหล่านี้)`);
+  // เทียบทีละแถวกับรายวัน — Online ต้องเท่ากัน · แถวอื่นต่างได้เฉพาะลูกค้า Shop โรงงาน/พระรามสาม ที่ย้ายไปแถว Shop
+  const byGroup = new Map();
+  for (const p of buildDailyReport(db, r).parts) for (const s of p.sections.filter((x) => x.title === 'ร้านค้าทั่วไป')) for (const x of s.rows) byGroup.set(x.label, (byGroup.get(x.label) || 0) + x.amount);
+  const wk = new Map(shop.parts.flatMap((p) => p.sections.flatMap((s) => s.rows.map((x) => [x.label, x.v.week]))));
+  console.log(`\n${'ฉบับร้านค้าเทียบรายวัน'.padEnd(28)}${['รายสัปดาห์', 'รายวันรวม', 'ต่าง'].map((x) => x.padStart(16)).join('')}`);
+  for (const g of new Set([...wk.keys(), ...byGroup.keys()])) {
+    const w = wk.get(g) || 0, d = byGroup.get(g) || 0;
+    console.log(`${g.padEnd(28)}${[w, d, w - d].map((v) => f(v).padStart(16)).join('')}`);
+  }
   const rama3 = () => shop.parts.flatMap((p) => p.sections.flatMap((s) => s.rows.filter((x) => x.label === 'Shop พระรามสาม').map((x) => ({ ...x.v }))));
   const before = rama3();
   await applyChocoToGroupReport(shop);
