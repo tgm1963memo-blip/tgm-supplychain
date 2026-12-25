@@ -42,15 +42,23 @@ function webhookRouter(db) {
         continue;
       }
       try {
-        if (ev.type === 'join') {
+        const register = async (why) => {
           const name = src.groupId ? await line.groupName(src.groupId) : '';
           // เข้ากลุ่มใหม่ = ยังไม่ส่งรายงานใด จนกว่า admin จะเปิดในหน้าตั้งค่า
           db.prepare(`INSERT INTO line_targets (target_id, kind, name, active) VALUES (?, ?, ?, 0)
             ON CONFLICT(target_id) DO UPDATE SET name = excluded.name, left_at = NULL`).run(id, src.groupId ? 'group' : 'room', name);
-          console.log(`[line] bot joined ${id} ${name}`);
+          console.log(`[line] bot ${why} ${id} ${name}`);
+        };
+        if (ev.type === 'join') {
+          await register('joined');
         } else if (ev.type === 'leave') {
           db.prepare(`UPDATE line_targets SET active = 0, daily_active = 0, monthly_active = 0, weekly_shop_active = 0, weekly_mt_active = 0, left_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE target_id = ?`).run(id);
           console.log(`[line] bot left ${id}`);
+        } else if (ev.type === 'message') {
+          // กันพลาด event join (2026-12-22): webhook ล่ม/ยังไม่ได้ตั้งตอนเชิญบอท → พิมพ์อะไรก็ได้ในกลุ่มก็บันทึกกลุ่มให้
+          // ไม่แตะสถานะการส่งรายงานเดิม · กลุ่มที่มีอยู่และยังไม่ออกไม่ต้องเรียก LINE API ซ้ำ
+          const row = db.prepare('SELECT left_at FROM line_targets WHERE target_id = ?').get(id);
+          if (!row || row.left_at) await register('found via message in');
         }
       } catch (e) {
         console.error('[line] webhook event failed:', e.message);

@@ -136,6 +136,8 @@ function startScheduler(db, { beforeSend } = {}) {
   const clean = () => { try { require('./monthlyReportFiles').cleanupFiles(db); } catch (e) { console.warn('[lineReport] ลบไฟล์หมดอายุ:', e.message); } };
   clean();
   setInterval(clean, 3600 * 1000).unref();
+  // Webhook URL ใน LINE ตามที่อยู่ tunnel ปัจจุบัน (2026-12-22) — เริ่มจากตรงนี้เพราะ server.js deploy ผ่าน API ไม่ได้
+  require('./lineWebhookSync').startWebhookSync();
   return timer;
 }
 

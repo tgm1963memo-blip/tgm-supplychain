@@ -52,4 +52,8 @@ function verifySignature(rawBody, signature) {
   return got.length === expected.length && crypto.timingSafeEqual(got, expected);
 }
 
-module.exports = { lineConfigured, pushMessages, replyMessages, groupName, verifySignature };
+// Webhook URL ที่ตั้งใน LINE Developers (2026-12-22, lib/lineWebhookSync.js) — { endpoint, active }
+const getWebhookEndpoint = () => call('GET', '/channel/webhook/endpoint');
+const setWebhookEndpoint = (endpoint) => call('PUT', '/channel/webhook/endpoint', { endpoint });
+
+module.exports = { lineConfigured, pushMessages, replyMessages, groupName, verifySignature, getWebhookEndpoint, setWebhookEndpoint };

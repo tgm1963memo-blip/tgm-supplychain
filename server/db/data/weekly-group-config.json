@@ -1,5 +1,5 @@
 {
-  "_note": "ตั้งค่ารายงาน LINE รายสัปดาห์ 2 ฉบับ (lib/weeklyGroupReport.js, 2026-12-18) — แก้แล้ว restart service · types = ประเภทในมาสเตอร์ไฟล์ (ชุดเดียวกับ daily-report-config.json) · shops = แถวที่ใช้หมวดของระบบแทนกลุ่มในมาสเตอร์ (Shop โรงงานอยู่ใน Bplus ไม่อยู่ใน Express) ลูกค้าในหมวดนี้ไม่นับซ้ำในแถวมาสเตอร์ · choco = แทนด้วยยอด Choco POS ถ้าตั้งบัญชีไว้ · exclude/fee_docs ความหมายเดียวกับรายวัน",
+  "_note": "ตั้งค่ารายงาน LINE รายสัปดาห์ 2 ฉบับ (lib/weeklyGroupReport.js, 2026-12-18) — แก้แล้ว restart service · types = ประเภทในมาสเตอร์ไฟล์ (ชุดเดียวกับ daily-report-config.json) · shops = แถวที่ใช้หมวดของระบบแทนกลุ่มในมาสเตอร์ (Shop โรงงานอยู่ใน Bplus ไม่อยู่ใน Express) ลูกค้าในหมวดนี้ไม่นับซ้ำในแถวมาสเตอร์ · by_master = ยึดกลุ่มชื่อเดียวกันในมาสเตอร์ ยอดแบบรายวัน · choco = แทนด้วยยอด Choco POS ถ้าตั้งบัญชีไว้ · exclude/fee_docs ความหมายเดียวกับรายวัน",
   "sides": {
     "shop": {
       "title": "ร้านค้า",
@@ -9,7 +9,7 @@
       "shops_title": "Shop และ Online",
       "shops": [
         { "label": "Shop โรงงาน", "channel": "shop_factory" },
-        { "label": "Online", "channel": "online" },
+        { "label": "Online", "channel": "online", "by_master": true },
         { "label": "Shop พระรามสาม", "channel": "shop_rama3", "choco": true }
       ]
     },

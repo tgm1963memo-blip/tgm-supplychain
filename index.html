@@ -470,6 +470,66 @@ td{border-bottom-color:#ECEEF4}
 tr:hover td{background:#FAFAFD}
 .mono{font-size:12.5px}
 /* ตารางจัดการผู้ใช้ (2026-12-01) */
+/* ใครเห็นยอดของใคร (2026-12-25) — ตาม DESIGN.md · Hallmark · component: access settings · states: hover focus active disabled loading error success */
+#sa-root{--sa-line:#ECEEF4;--sa-soft:#FAFAFD;font-size:14px;overflow-wrap:anywhere}
+#sa-root button{white-space:nowrap}
+.sa-sub{color:var(--TX2);margin:0 0 10px;max-width:72ch}
+.sa-mut{color:var(--TX3);font-size:12.5px;font-weight:400}
+.sa-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.sa-note{border-radius:8px;padding:8px 12px;font-size:13px;background:var(--LY);color:var(--A);margin:8px 0 0}
+.sa-sub+.sa-note{margin:0 0 12px}
+.sa-box{background:var(--W);border:1px solid var(--BD);border-radius:10px;min-width:0}
+.sa-tabs{display:flex;border-bottom:1px solid var(--BD);margin-bottom:14px;overflow-x:auto}
+.sa-tabs button{font:inherit;border:0;border-bottom:2px solid transparent;background:none;padding:10px 16px;cursor:pointer;color:var(--TX2)}
+.sa-tabs button:hover{color:var(--N)}.sa-tabs button[aria-selected=true]{color:var(--N);border-color:var(--N);font-weight:600}
+.sa-tabs button:focus-visible,.sa-person:focus-visible{outline-offset:-3px}
+#sa-root input[type=search],#sa-root select{height:38px;border:1px solid var(--BD);border-radius:8px;padding:0 10px;background:var(--W);width:100%;min-width:0;font:inherit;font-size:13.5px;color:var(--TX)}
+.sa-filters{display:flex;flex-wrap:wrap;gap:8px;padding:12px}
+#sa-root .sa-filters input{flex:1 1 100%}#sa-root .sa-filters select{flex:1 1 130px;width:auto}
+.sa-split{display:grid;grid-template-columns:minmax(280px,380px) minmax(0,1fr);gap:16px;align-items:start}
+.sa-people{max-height:640px;overflow:auto;border-top:1px solid var(--BD)}
+.sa-grp{position:sticky;top:0;background:var(--sa-soft);font-size:12px;font-weight:500;color:var(--TX3);padding:5px 14px;border-bottom:1px solid var(--sa-line);z-index:1}
+.sa-person{font:inherit;color:inherit;display:flex;width:100%;gap:10px;justify-content:space-between;align-items:center;text-align:left;border:0;border-bottom:1px solid var(--sa-line);background:none;padding:9px 14px;min-height:52px;cursor:pointer}
+#sa-root .sa-person{white-space:normal}
+.sa-person:hover{background:var(--sa-soft)}.sa-person[aria-current=true]{background:var(--LBL)}
+.sa-person b{font-weight:600;display:block;line-height:1.4}.sa-person>span:first-child{min-width:0}
+.sa-tags{display:flex;flex-direction:column;gap:3px;align-items:flex-end;flex:none}
+.sa-tag{display:inline-block;border-radius:4px;padding:0 8px;font-size:12px;line-height:20px;background:var(--LBL);color:var(--N);white-space:nowrap}
+.sa-tag.w{background:var(--LY);color:var(--A)}.sa-tag.g{background:var(--LG);color:var(--G)}.sa-tag.r{background:var(--LR);color:var(--red-700)}.sa-tag.o{background:none;box-shadow:inset 0 0 0 1px var(--BD);color:var(--TX2)}
+.sa-panel{padding:18px 20px 20px}
+.sa-panel h3{font-size:17px;line-height:1.4;font-weight:600;color:var(--N);margin:0}.sa-panel h3:focus{outline:0}
+.sa-back{display:none!important;margin-bottom:12px}
+.sa-panel fieldset{border:0;padding:0;margin:16px 0 0;min-width:0}.sa-panel legend{font-weight:600;padding:0;margin-bottom:6px}
+.sa-opt{display:flex;gap:10px;padding:9px 12px;border:1px solid var(--BD);border-radius:8px;margin-bottom:6px;cursor:pointer}
+.sa-opt:hover{border-color:var(--navy-300)}.sa-opt:has(input:checked){border-color:var(--N);background:var(--LBL)}
+.sa-opt b{font-weight:600;display:block;line-height:1.5}
+#sa-root input[type=radio],#sa-root input[type=checkbox]{accent-color:var(--N);width:16px;height:16px;flex:none;margin:3px 0 0}
+.sa-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:4px 0 0}
+.sa-chip{display:inline-flex;align-items:center;background:var(--W);border:1px solid var(--BD);border-radius:6px;padding-left:9px;font-size:13px}
+.sa-chip button{border:0;background:none;width:30px;height:30px;cursor:pointer;color:var(--TX3);font-size:16px;line-height:1}.sa-chip button:hover{color:var(--R)}
+.sa-pick{border:1px solid var(--BD);border-radius:8px;margin-top:8px;max-width:560px}.sa-pick .top{padding:8px}
+.sa-pick ul{list-style:none;margin:0;padding:0 0 6px;max-height:280px;overflow:auto}.sa-pick li.h{font-size:12px;color:var(--TX3);padding:6px 12px 2px}
+.sa-pick label{display:flex;gap:9px;align-items:center;padding:6px 12px;cursor:pointer;min-height:36px}.sa-pick label:hover{background:var(--sa-soft)}
+.sa-pick label .sa-mut{margin-left:auto;text-align:right}#sa-root .sa-pick input[type=checkbox]{margin:0}
+.sa-res{border-top:1px solid var(--BD);margin-top:16px;padding-top:14px}.sa-res h4{font-size:14px;font-weight:600;margin:0 0 6px}
+.sa-res dl{display:grid;grid-template-columns:130px minmax(0,1fr);gap:6px 12px;margin:0}.sa-res dt{color:var(--TX3)}.sa-res dd{margin:0}
+.sa-acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.sa-head{padding:14px 16px;margin:0;display:flex;flex-wrap:wrap;gap:10px 16px;justify-content:space-between;align-items:center;color:var(--TX2)}.sa-head span{flex:1 1 300px;max-width:72ch}
+.sa-t{width:100%;border-collapse:collapse;font-size:13px}
+.sa-t th{text-align:left;padding:8px 16px;border-block:1px solid var(--BD)}.sa-t td{padding:10px 16px;vertical-align:top;border-bottom:1px solid var(--sa-line);text-align:left}
+#sa-root .sa-t select{height:36px;max-width:300px}
+.sa-sum{display:flex;margin-bottom:12px}.sa-sum div{flex:1;padding:12px 18px}.sa-sum div+div{border-left:1px solid var(--BD)}.sa-sum b{display:block;font-size:22px;line-height:1.4;color:var(--N);font-weight:600}
+@media (max-width:820px){
+  .sa-split{grid-template-columns:minmax(0,1fr)}.sa-people{max-height:none}.sa-panel{display:none}
+  .sa-split.open .sa-list{display:none}.sa-split.open .sa-panel{display:block}.sa-back{display:inline-flex!important}
+}
+@media (max-width:640px){
+  #sa-root .btn,.sa-tabs button{min-height:44px}.sa-tabs button{padding:10px 8px;font-size:13px}#sa-root input[type=search],#sa-root select,#sa-root .sa-t select{height:44px;font-size:16px;max-width:none}
+  .sa-chip button{width:40px;height:40px}.sa-pick label{min-height:44px}.sa-panel{padding:14px}
+  .sa-res dl{grid-template-columns:1fr;gap:0}.sa-res dd{margin-bottom:8px}.sa-sum div{padding:10px}
+  .sa-t thead{display:none}.sa-t,.sa-t tbody{display:block}.sa-t tr{display:block;padding:10px 14px;border-bottom:1px solid var(--BD)}
+  .sa-t td{display:block;border:0;padding:3px 0}.sa-t td[data-l]::before{content:attr(data-l);display:block;font-size:12px;color:var(--TX3)}
+}
 .usr-t td{vertical-align:top;padding-top:12px;padding-bottom:12px}
 .usr-t th{position:sticky;top:0;z-index:2}
 .usr-who{display:flex;gap:10px;align-items:flex-start;min-width:220px}
@@ -6133,7 +6193,7 @@ function myHist(){
   const slmOverride=window._dashSlmF||'';
   if(slmOverride) return SLM_HIST[slmOverride]||{};
   if(window._salesHistCache) return window._salesHistCache;
-  if(isMgrView()) return ALL_HIST;
+  if(isMgrView()||_scopeNow()?.all) return ALL_HIST;
   const u=DB.get('users')||[];
   const me=u.find(x=>x.uid===UID);
   const slmId=me?.slm_id||UID;
@@ -6285,6 +6345,8 @@ function myScopeKey(){
   return (s.codes||[]).join(',')||'(ไม่มีรหัส)';
 }
 // ดูได้มากกว่าตัวเอง (ทั้งหมด/ทั้งทีม/ทั้งแผนก/ลูกทีม) → มี dropdown เลือกพนักงานขาย
+// ดูยอดของคนอื่นได้ด้วย: role ผู้จัดการ หรือได้สิทธิ์จาก "ใครเห็นยอดของใคร" (เช่น บัญชีเห็นทุกคน) — server กรองข้อมูลมาให้แล้ว (2026-12-25)
+function _sdMgr(){return isMgrView()||_scopeMulti();}
 function _scopeMulti(){const s=_scopeNow();return s?(s.all||(s.uids||[]).length>1):isMgrView();}
 // ตัวเลือกกรองตามทีม/แผนก/คนในความดูแล: [{value, label}]
 function _scopeFilterOptions(){
@@ -6391,7 +6453,6 @@ function _slmMsApply(id,all){
   st.onApply([...st.sel].join(','));
 }
 document.addEventListener('click',()=>document.querySelectorAll('.slm-ms-pop').forEach(p=>{p.hidden=true;}));
-const _SCOPE_LABELS={self:'เฉพาะตัวเอง',dept:'ทั้งแผนก',team:'ทั้งทีม',teams:'เฉพาะทีมที่เลือก',members:'เฉพาะคนที่เลือก',all:'ทั้งหมด'};
 // เปิดแอปจาก session เดิม: ดึงข้อมูลผู้ใช้ล่าสุด (รหัส Sales ที่เพิ่งผูก, แผนก/ตำแหน่ง) จาก server ก่อนแสดงหน้า
 async function _refreshCurrentUser(){
   try{
@@ -8841,7 +8902,7 @@ function _sdLoadSlm(){return _scopeMulti()?'':myScopeKey();}
 function _sdEffSlm(){
   if(!_scopeMulti()) return ''; // ดูเฉพาะตัวเอง: server กรองตามรหัสตัวเองมาแล้ว
   if(_sd.slmF) return String(_sd.slmF);
-  if(isMgrView()&&!_sd.mgrView) return mySlmKey()||'(ไม่มีรหัส)';
+  if(_sdMgr()&&!_sd.mgrView) return mySlmKey()||'(ไม่มีรหัส)';
   return myScopeKey(); // '' = ทั้งหมด
 }
 function _sdRowSlmMatch(r,s){return slmRowMatch(r,s);}
@@ -10415,7 +10476,7 @@ async function sdLoadCustom(){
 }
 
 function pgMySales(opts){
-  const isAll=isMgrView();
+  const isAll=_sdMgr();
   document.getElementById('tb-r').innerHTML=`<button class="btn btn-sm btn-ai" onclick="aiSalesInsight()" style="margin-right:6px">🤖 AI วิเคราะห์</button><button class="btn btn-sm" onclick="sdBrOpen()" style="margin-right:6px" title="สร้างไฟล์ PowerPoint แบบ Business Review จากยอดขาย">📊 Business Review</button><button class="btn btn-sm btn-g" onclick="sdExport()">⬇ Export Excel</button>`;
   const now=new Date();
   const _pad=n=>String(n).padStart(2,'0');
@@ -10453,7 +10514,7 @@ function pgMySales(opts){
     ${isAll?`<div style="width:1px;background:var(--BD);align-self:stretch;margin:0 2px"></div>
     <span style="font-size:12px;color:var(--TX2);align-self:center">มุมมอง:</span>
     <button class="btn btn-sm" id="sd-rv" onclick="sdTogView()">${_sd.mgrView?'Manager':'Sales'}</button>`
-    :(isSales()&&!isMgrView())?`<div style="width:1px;background:var(--BD);align-self:stretch;margin:0 2px"></div>
+    :isSales()?`<div style="width:1px;background:var(--BD);align-self:stretch;margin:0 2px"></div>
     ${mySlmKey()?`<span class="badge bbl" style="font-size:11px;align-self:center" title="รหัส Sales: ${esc(slmKeyName(mySlmKey()))}">🔒 ข้อมูลของคุณเท่านั้น (${esc(mySlmKey())})</span>`:'<span class="badge" style="font-size:11px;align-self:center;background:var(--LA,#fff4e0);color:var(--A)">⚠️ บัญชียังไม่ได้ผูกรหัส Sales ใน Express — แสดงยอดรวมทั้งหมด</span>'}`:''}
   </div>
   <div id="sd-custom-range" style="display:${isCustom?'block':'none'};margin-bottom:10px;background:var(--LBL);padding:12px 14px;border-radius:8px;border:1px solid rgba(21,83,160,.2)">
@@ -11321,7 +11382,7 @@ function sdShowTop10(key){
 }
 function sdCust(){
   if(!document.getElementById('sd-ta')) return; // page navigated away while an async load was in flight
-  const isAll=isMgrView()&&_sd.mgrView;
+  const isAll=_sdMgr()&&_sd.mgrView;
   const q=(_sd.q||'').toLowerCase().trim();
   const me=(DB.get('users')||[]).find(x=>x.uid===UID);
   const slmId=mySlmKey();
@@ -11509,7 +11570,7 @@ function sdProd(){
     const F=_sdFiltered();
     // Pivot ติ๊กเลือกมิติ (2026-10-12) — กำหนดเองแล้วใช้ตาราง pivot แทนมุมมองมาตรฐาน
     // กรองลูกค้า → ใช้ pivot จากบรรทัดใบกำกับจริงเสมอ (มุมมองมาตรฐานเป็นการปรับสัดส่วนจากออเดอร์ ไม่แม่นรายลูกค้า)
-    if((_sdPv.prod||(F&&F.cust))&&_sdApi.invoiceBased){_sdEnsureBuilt('cust');const isAllP=isMgrView()&&_sd.mgrView,me=mySlmKey();document.getElementById('sd-ta').innerHTML=_sdPivotBar('prod')+_sdPivotHtml('prod',F?F.custs:(isAllP?_sdApi.custs:_sdApi.custs.filter(c=>custHasSlm(c,me))),F?F.slm:'');return;}
+    if((_sdPv.prod||(F&&F.cust))&&_sdApi.invoiceBased){_sdEnsureBuilt('cust');const isAllP=_sdMgr()&&_sd.mgrView,me=mySlmKey();document.getElementById('sd-ta').innerHTML=_sdPivotBar('prod')+_sdPivotHtml('prod',F?F.custs:(isAllP?_sdApi.custs:_sdApi.custs.filter(c=>custHasSlm(c,me))),F?F.slm:'');return;}
     const T=(F?F.total:_sdApi.total)||1;
     const yoyM=_sdYoYMaps();
     const _vc=(cur,prev)=>_sd.showYoY?(_sdApi.yoyLoading?'<span style="color:var(--TX3);font-size:11px">⏳</span>':_yoyPct(cur,prev||0)):'—';
@@ -11530,7 +11591,7 @@ function sdProd(){
     // (/api/invoice_detail/pivot ชุดเดียวกับ pivot) แยกตามหน่วย ไม่บวกต่างหน่วยรวมกัน · ยอดเงินยังเป็นแบบประมาณเหมือนเดิม
     let QC=()=>'',MC=()=>'',MT=()=>'',ML=()=>false;
     if(_sdApi.invoiceBased){
-      const isAllQ=isMgrView()&&_sd.mgrView,meQ=mySlmKey();
+      const isAllQ=_sdMgr()&&_sd.mgrView,meQ=mySlmKey();
       const pv=_sdPvLoad(F?F.slm:'');
       if(pv.loading){QC=()=>'<td class="r" style="color:var(--TX3);font-size:11px">⏳</td>';MC=()=>_sdCostCells(null,{loading:1});}
       else{
@@ -11906,7 +11967,7 @@ async function sdExport(){
       const slmId=mySlmKey();
       // corp groups can span >1 customer code/salesperson, so filter by membership (_slms) rather
       // than equality on the single .slm field — see the matching note in sdCust().
-      let custs=F?[...F.custs]:(isMgrView()&&_sd.mgrView)?[...(_sdApi.custs||[])]:(_sdApi.custs||[]).filter(c=>custHasSlm(c,slmId));
+      let custs=F?[...F.custs]:(_sdMgr()&&_sd.mgrView)?[...(_sdApi.custs||[])]:(_sdApi.custs||[]).filter(c=>custHasSlm(c,slmId));
       if(q) custs=_sdCustSearch(custs,q);
       if(_sd.sort.col==='val') custs=_sdByValue(custs);
       // บรรทัดสินค้าต่อสาขาจากใบกำกับ (ชุดเดียวกับ Pivot) — ยอดตามบรรทัดสินค้า (ก่อนหักลดหนี้ระดับใบ) + ปริมาณตามหน่วย
@@ -11937,7 +11998,7 @@ async function sdExport(){
       });
       return toXLSX([['รายลูกค้า', cols, rows]], `Sales_${period}_รายลูกค้า.xlsx`);
     }
-    const isAll=isMgrView()&&_sd.mgrView;
+    const isAll=_sdMgr()&&_sd.mgrView;
     const q=(_sd.q||'').toLowerCase().trim();
     const allCusts=salesCustomers();
     const me=(DB.get('users')||[]).find(x=>x.uid===UID);
@@ -13368,7 +13429,7 @@ function showAddUser(){
   </div>`);
 }
 // ช่องเลือกรหัส Sales ใน Express (เลือกได้หลายรหัส) — รายชื่อจากตาราง salesmen ที่ sync จาก Express
-function _userSlmCodesField(cur){
+function _userSlmCodesField(cur,uid){
   const sel=slmKeySet(cur);
   const list=(DB.get('remote_salesmen_cache')||[]).map(x=>({code:String(x.slm_id||'').trim(),name:String(x.name||'')}))
     .filter(x=>x.code&&!/^\*+$/.test(x.name)).sort((a,b)=>a.code.localeCompare(b.code,'th',{numeric:true}));
@@ -13376,7 +13437,8 @@ function _userSlmCodesField(cur){
   // ที่เลือกไว้แล้วขึ้นก่อน
   list.sort((a,b)=>(sel.has(b.code)?1:0)-(sel.has(a.code)?1:0));
   const opts=list.map(x=>`<label class="slmc-it" title="${esc(x.code+' '+x.name)}"><input type="checkbox" class="u-slmc" value="${esc(x.code)}" ${sel.has(x.code)?'checked':''}><span class="mono">${esc(x.code)}</span><span class="nm">${esc(x.name)}</span></label>`).join('');
-  return `<div class="field" style="grid-column:1/-1"><label>รหัส Sales ใน Express (ใช้กรองยอดขาย/ลูกค้าของผู้ใช้นี้ — เลือกได้หลายรหัส)</label>
+  return `<div class="field" style="grid-column:1/-1"><label>รหัส Sales ของคนนี้ (เลือกได้หลายรหัส)</label>
+    <div style="font-size:12px;color:var(--TX3);margin-bottom:4px">เลือกเฉพาะรหัสที่คนนี้ขายเอง ถ้าต้องการให้เห็นยอดของคนอื่น ตั้งที่ "ใครเห็นยอดของใคร"${uid&&_stmCanEdit()?` <button type="button" class="btn btn-xs" data-v="${esc(uid)}" onclick="saOpen(this.dataset.v)">ตั้งสิทธิ์ดูยอด</button>`:''}</div>
     <input type="text" placeholder="🔍 ค้นหารหัส/ชื่อ" oninput="const q=this.value.toLowerCase();this.nextElementSibling.querySelectorAll('label').forEach(l=>l.style.display=l.innerText.toLowerCase().includes(q)?'':'none')" style="margin-bottom:4px">
     <div class="slmc-list">${opts||'<span style="color:var(--TX3);font-size:12px">ยังไม่มีรายชื่อ Sales จาก Express</span>'}</div></div>`;
 }
@@ -13390,7 +13452,7 @@ function showEditUser(i){
     <div class="field"><label>ตำแหน่ง</label><input type="text" id="u-pos" value="${esc(u.position||'')}"></div>
     <div class="field"><label>Role</label><select id="u-role">${userRoleOptions(u.role)}</select></div>
     <div class="field"><label>SLM ID</label><input type="text" id="u-slm" value="${u.slm_id||''}"></div>
-    ${_userSlmCodesField(u.slm_codes||'')}
+    ${_userSlmCodesField(u.slm_codes||'',u.uid)}
     ${_userBplusField(u.bplus_codes||'')}
     ${_userMinTierField(u.min_price_tier||'E')}
     ${_userSeeCostField(u.can_see_cost,u.role)}
@@ -13627,7 +13689,7 @@ function crVisibleCustomerRows(){
   if(_scopeNow()?.restricted) return rows; // server ส่งเฉพาะลูกค้าที่มีสิทธิ์เห็นมาแล้ว (2026-10-06)
   const me=(DB.get('users')||[]).find(u=>u.uid===UID)||{};
   const mySlm=mySlmKey();
-  if(isMgrView()) return rows;
+  if(isMgrView()||_scopeNow()?.all) return rows;
   if(isSales() && mySlm) return rows.filter(c=>slmKeySet(mySlm).has(String(c.slm||'')));
   return rows.filter(c=>String(c.slm||'')==='' || String(c.slm||'')===String(UID));
 }
@@ -14932,7 +14994,7 @@ function realSalesmenList(){
     .sort((a,b)=>String(a.code).localeCompare(String(b.code),'th',{numeric:true}));
 }
 // ── 👥 ทีมขาย + สิทธิ์ดูยอดขาย (2026-10-03) — server: routes/salesTeams.js ─────────────────────────
-let _stm=null; // {teams, scopes, users, edits:{scopes:{uid:{scope,members}|null}, codes:{uid:'101,17'}}}
+let _stm=null; // {teams, users, edits:{codes:{uid:'101,17'}}}
 const _stmCanEdit=()=>['admin','superadmin'].includes(ROLE);
 async function renderSalesTeams(force){
   const el=document.getElementById('grp-body');if(!el)return;
@@ -14940,42 +15002,23 @@ async function renderSalesTeams(force){
     el.innerHTML='<div class="al ali">⏳ กำลังโหลดทีมขาย…</div>';
     const r=await apiFetch('/api/sales_teams');
     if(r.error){el.innerHTML=`<div class="al alw">โหลดไม่สำเร็จ: ${esc(r.error.message)}</div>`;return;}
-    _stm={...r.data,edits:{scopes:{},codes:{}}};
+    _stm={...r.data,edits:{codes:{}}};
   }
   const dis=_stmCanEdit()?'':'disabled',ed=_stm.edits;
   const depts=[...new Set(_stm.users.map(u=>u.department).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'th'));
   const teamOf=d=>_stm.teams.find(t=>(t.depts||[]).includes(d));
-  const scopeOf=u=>u.uid in ed.scopes?ed.scopes[u.uid]:(_stm.scopes[u.uid]||null);
-  const codesOf=u=>u.uid in ed.codes?ed.codes[u.uid]:(u.slm_codes||'');
-  const userRow=u=>{
-    const sc=scopeOf(u),eff=sc?.scope||u.default_scope,team=teamOf(u.department);
-    // ผู้ที่ไม่อยู่ในทีมขาย (เช่น ผู้บริหาร) เลือกคนได้จากทุกทีม
-    const mates=_stm.users.filter(x=>x.uid!==u.uid&&(team?(team.depts||[]).includes(x.department):!!teamOf(x.department)));
-    const pickTeams=new Set(sc?.teams||[]);
-    const mem=new Set(sc?.members||[]);
-    const codes=codesOf(u),changed=u.uid in ed.codes&&ed.codes[u.uid]!==(u.slm_codes||'');
-    return `<tr><td class="l"><b>${esc(u.name)}</b><div style="font-size:11px;color:var(--TX3)">${esc(u.position||'')} · ${esc(u.role)}</div></td>
-      <td class="l" style="font-size:12px">${esc(u.department||'—')}</td>
-      <td><input type="text" value="${esc(codes)}" ${dis} placeholder="เช่น 103,17" onchange="stmCodes('${esc(u.uid)}',this.value)" style="width:150px;padding:3px 7px;font-size:12px;${changed?'background:#fff7d6;':''}${codes||eff==='all'||!team?'':'border-color:var(--A);'}">${codes||eff==='all'||!team?'':'<div style="font-size:10.5px;color:var(--A)">ยังไม่ผูกรหัส — ไม่เห็นยอด</div>'}</td>
-      <td><select ${dis} onchange="stmScope('${esc(u.uid)}',this.value)" style="font-size:12px;padding:3px 6px">
-        <option value=""${sc?'':' selected'}>ตามตำแหน่ง (${esc(_SCOPE_LABELS[u.default_scope]||u.default_scope)})</option>
-        ${Object.entries(_SCOPE_LABELS).map(([k,l])=>`<option value="${k}"${sc?.scope===k?' selected':''}>${l}</option>`).join('')}</select></td>
-      <td class="l" style="font-size:12px">${eff==='teams'?_stm.teams.map(t=>`<label style="margin-right:10px"><input type="checkbox" ${dis} ${pickTeams.has(t.id)?'checked':''} onchange="stmTeamPick('${esc(u.uid)}','${esc(t.id)}',this.checked)"> ${esc(t.name)}</label>`).join('')+(pickTeams.size?'':'<div style="color:var(--A);font-size:11px">ยังไม่เลือกทีม</div>'):eff==='members'?(mates.length?`<details><summary style="cursor:pointer">${mem.size?`${mem.size} คน: ${esc(_stm.users.filter(x=>mem.has(x.uid)).map(x=>(x.name.match(/\(([^)]+)\)/)||[,x.name])[1]).join(', '))}`:'<span style="color:var(--A)">ยังไม่เลือกลูกทีม</span>'}</summary>
-        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 10px;padding:6px 0">${mates.map(x=>`<label style="font-size:11.5px"><input type="checkbox" ${dis} ${mem.has(x.uid)?'checked':''} onchange="stmMember('${esc(u.uid)}','${esc(x.uid)}',this.checked)"> ${esc(x.name)}</label>`).join('')}</div></details>`:'—'):`<span style="color:var(--TX3)">${eff==='all'?'ทุกคน':eff==='team'?esc(team?.name||'—'):eff==='dept'?esc(u.department||'—'):'—'}</span>`}</td></tr>`;
-  };
-  const groups=[..._stm.teams.map(t=>({title:t.name,us:_stm.users.filter(u=>(t.depts||[]).includes(u.department))})),{title:'แผนกอื่น (ไม่อยู่ในทีมขาย)',us:_stm.users.filter(u=>!teamOf(u.department))}];
-  el.innerHTML=`<div class="card"><div class="ch"><div class="ct2">👥 ทีมขาย</div></div>
-    <div class="al ali" style="font-size:12px;margin-bottom:8px">กำหนดว่าแผนกไหนอยู่ทีมไหน · <b>ยอดขายที่แต่ละคนเห็น = รหัส Sales ที่ติ๊กไว้ในช่องรหัส (หน้าจัดการผู้ใช้) เท่านั้น</b> — ผู้จัดการที่ดูยอดลูกทีมต้องติ๊กรหัสของลูกทีมด้วย · สิทธิ์ด้านล่างกำหนดรายชื่อคนในตัวกรองพนักงานขาย และลูกค้าห้าง (ไฟล์ MT) ของลูกทีม · ค่าเริ่มต้นตามตำแหน่ง: Sales Director / Sales Manager = ทั้งแผนก, Senior Sales Manager = ลูกทีมที่เลือก, Sales = เฉพาะตัวเอง, ผู้บริหาร/admin = ทั้งหมด · ผู้บริหารตั้งให้ดู "เฉพาะทีมที่เลือก" หรือ "เฉพาะคนที่เลือก" (จากทุกทีม) ได้</div>
+  const nCodes=Object.keys(ed.codes).length;
+  el.innerHTML=`<div class="card"><div class="ch"><div class="ct2">ทีมขาย</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">${_stmCanEdit()?`<button class="btn btn-sm" onclick="stmAutoMatch()">จับคู่รหัส Sales จากชื่อเล่น</button><button class="btn btn-sm btn-g" onclick="stmSave(this)">บันทึกทีมขาย</button>`:''}</div></div>
+    <div class="al ali" style="font-size:12px;margin-bottom:8px">กำหนดว่าแผนกไหนอยู่ทีมไหน ทีมใช้ในตัวกรองพนักงานขาย และใช้เลือกทั้งทีมในส่วน "ใครเห็นยอดของใคร" ด้านล่าง</div>
+    ${nCodes?`<div class="al alw" style="font-size:12px;margin-bottom:8px">มีรหัส Sales รอบันทึก ${nCodes} คน กดบันทึกทีมขายเพื่อใช้รหัสที่เลือก</div>`:''}
     ${_stm.teams.map((t,i)=>`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0"><input type="text" value="${esc(t.name)}" ${dis} onchange="_stm.teams[${i}].name=this.value" style="width:140px;padding:4px 8px;font-weight:600">
       ${depts.map(d=>{const on=(t.depts||[]).includes(d),other=!on&&teamOf(d);return `<label class="esc-item" style="font-size:12px;${other?'opacity:.45':''}"><input type="checkbox" ${dis} ${on?'checked':''} ${other?'disabled':''} onchange="stmTeamDept(${i},'${esc(d)}',this.checked)"> ${esc(d)}</label>`;}).join('')}</div>`).join('')}
   </div>
-  <div class="card"><div class="ch"><div class="ct2">สิทธิ์ดูยอดขายรายคน + รหัส Sales ใน Express</div>
-    <div style="display:flex;gap:6px">${_stmCanEdit()?`<button class="btn btn-sm" onclick="stmAutoMatch()">🔗 จับคู่รหัส Sales จากชื่อเล่น</button><button class="btn btn-sm btn-g" onclick="stmSave(this)">💾 บันทึก</button>`:''}</div></div>
-    <div class="tw"><table class="draft-trail"><thead><tr><th>ชื่อ</th><th>แผนก</th><th>รหัส Sales (Express)</th><th>สิทธิ์ดูยอดขาย</th><th>ดูยอดของ</th></tr></thead><tbody>
-    ${groups.filter(g=>g.us.length).map(g=>`<tr><td colspan="5" class="l" style="background:var(--LBL);font-weight:700;color:var(--BL)">${esc(g.title)} (${g.us.length} คน)</td></tr>`+g.us.map(userRow).join('')).join('')}
-    </tbody></table></div></div>
+  <div class="card"><div class="ch"><div class="ct2">ใครเห็นยอดของใคร</div></div><div id="sa-root"></div></div>
   <div class="card" id="stm-mt">${_stmMtHtml()}</div>
   <div class="card" id="stm-chain">${_chmHtml()}</div>`;
+  saMount();
   if(!_stmMt) stmMtLoad();
   if(!_chm) chmLoad();
 }
@@ -15100,17 +15143,6 @@ async function stmMtSave(btn){
   toast(`บันทึกการจับคู่แล้ว ${r.data.count} ชื่อ — มีผลกับสิทธิ์การเห็นทันที`);
   stmMtLoad();
 }
-function stmCodes(uid,v){_stm.edits.codes[uid]=[...new Set(String(v||'').split(',').map(x=>x.trim()).filter(Boolean))].join(',');renderSalesTeams();}
-function stmScope(uid,v){const cur=_stm.edits.scopes[uid]??_stm.scopes[uid];_stm.edits.scopes[uid]=v?{scope:v,members:cur?.members||[],teams:cur?.teams||[]}:null;renderSalesTeams();}
-function stmTeamPick(uid,id,on){
-  const cur=_stm.edits.scopes[uid]??_stm.scopes[uid]??{scope:'teams',teams:[]};const set=new Set(cur.teams||[]);on?set.add(id):set.delete(id);
-  _stm.edits.scopes[uid]={...cur,scope:'teams',teams:[...set]};renderSalesTeams();
-}
-function stmMember(uid,m,on){
-  const u=_stm.users.find(x=>x.uid===uid);const cur=_stm.edits.scopes[uid]??_stm.scopes[uid]??{scope:u.default_scope,members:[]};
-  const set=new Set(cur.members||[]);on?set.add(m):set.delete(m);
-  _stm.edits.scopes[uid]={scope:cur.scope||'members',members:[...set]};renderSalesTeams();
-}
 function stmTeamDept(i,d,on){const t=_stm.teams[i];t.depts=on?[...new Set([...(t.depts||[]),d])]:(t.depts||[]).filter(x=>x!==d);renderSalesTeams();}
 // จับคู่รหัส Sales ใน Express กับผู้ใช้จากชื่อเล่น (เช่น "ห้าง-เมย์.08…" → คุณเมย์, "คุณฐา.08…" → คุณฐา, "ขนิษฐา 08…" → ชื่อจริง)
 // ชื่อซ้ำหลายคน: 1xx = ทีมร้านค้า, 2xx = ทีมห้าง · แสดงให้ยืนยันก่อนใช้
@@ -15134,10 +15166,10 @@ async function stmAutoMatch(){
     const add=(prop[u.uid]||[]).filter(p=>!cur.has(p.code));return{u,cur:[...cur],add};});
   window._stmProp=rows;
   openMod(`<div class="mh"><div class="mt2">🔗 จับคู่รหัส Sales จากชื่อเล่น</div><span class="mx" onclick="closeM()">✕</span></div>
-    <div style="font-size:12px;color:var(--TX2);margin-bottom:6px">ติ๊กรหัสที่ถูกต้อง แล้วกด "ใช้รหัสที่เลือก" (ยังไม่บันทึกจนกว่าจะกด 💾 บันทึก) · คนที่ไม่พบรหัส ให้กรอกเองในตาราง</div>
+    <div style="font-size:12px;color:var(--TX2);margin-bottom:6px">ติ๊กรหัสที่ถูกต้อง แล้วกด "ใช้รหัสที่เลือก" (ยังไม่บันทึกจนกว่าจะกด "บันทึกทีมขาย") · คนที่ไม่พบรหัส เพิ่มเองได้ที่หน้าจัดการผู้ใช้</div>
     <div class="tw" style="max-height:60vh;overflow:auto"><table class="draft-trail"><thead><tr><th>ชื่อ</th><th>รหัสเดิม</th><th>รหัสที่พบ (ชื่อใน Express)</th></tr></thead><tbody>
     ${rows.map((r,i)=>`<tr><td class="l">${esc(r.u.name)}<div style="font-size:11px;color:var(--TX3)">${esc(r.u.department)}</div></td><td class="mono">${esc(r.cur.join(', ')||'—')}</td>
-      <td class="l" style="font-size:12px">${r.add.length?r.add.map((p,j)=>`<label style="display:block"><input type="checkbox" class="stm-prop" data-i="${i}" data-j="${j}" checked> <span class="mono">${esc(p.code)}</span> ${esc(p.name)}</label>`).join(''):'<span style="color:var(--A)">ไม่พบ — กรอกเอง</span>'}</td></tr>`).join('')}
+      <td class="l" style="font-size:12px">${r.add.length?r.add.map((p,j)=>`<label style="display:block"><input type="checkbox" class="stm-prop" data-i="${i}" data-j="${j}" checked> <span class="mono">${esc(p.code)}</span> ${esc(p.name)}</label>`).join(''):'<span style="color:var(--A)">ไม่พบ เพิ่มที่หน้าจัดการผู้ใช้</span>'}</td></tr>`).join('')}
     </tbody></table></div>
     <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px"><button class="btn" onclick="closeM()">ปิด</button><button class="btn btn-p" onclick="stmApplyMatch()">ใช้รหัสที่เลือก</button></div>`);
 }
@@ -15146,17 +15178,206 @@ function stmApplyMatch(){
   document.querySelectorAll('.stm-prop:checked').forEach(cb=>{const r=rows[+cb.dataset.i],p=r.add[+cb.dataset.j];
     const cur=String(r.u.uid in _stm.edits.codes?_stm.edits.codes[r.u.uid]:r.u.slm_codes||'').split(',').filter(Boolean);
     _stm.edits.codes[r.u.uid]=[...new Set([...cur,p.code])].join(',');});
-  closeM();toast('ใส่รหัสที่เลือกแล้ว — ตรวจแล้วกด 💾 บันทึก');renderSalesTeams();
+  closeM();toast('ใส่รหัสที่เลือกแล้ว กดบันทึกทีมขายเพื่อใช้งาน');renderSalesTeams();
 }
 async function stmSave(btn){
-  const scopes={...(_stm.scopes||{})};
-  Object.entries(_stm.edits.scopes).forEach(([uid,v])=>{if(v&&v.scope)scopes[uid]=v;else delete scopes[uid];});
   if(btn){btn.disabled=true;btn.textContent='⏳ กำลังบันทึก…';}
-  const r=await apiFetch('/api/sales_teams',{method:'PUT',body:JSON.stringify({teams:_stm.teams,scopes,slm_codes:_stm.edits.codes})});
-  if(btn){btn.disabled=false;btn.textContent='💾 บันทึก';}
+  const r=await apiFetch('/api/sales_teams',{method:'PUT',body:JSON.stringify({teams:_stm.teams,slm_codes:_stm.edits.codes})});
+  if(btn){btn.disabled=false;btn.textContent='บันทึกทีมขาย';}
   if(r.error){toast('บันทึกไม่สำเร็จ: '+r.error.message,'warn');return;}
   toast('บันทึกทีมขายแล้ว');loadMyScope();renderSalesTeams(true);
 }
+// ── ใครเห็นยอดของใคร (2026-12-25) — server: lib/salesAccess.js · แสดงที่ สิทธิ์การใช้งาน และ จัดการกลุ่ม › ทีมขาย ──
+// ลำดับสิทธิ์: ตั้งรายคน → ค่าของแผนก → ตามตำแหน่ง · ก่อนกด "เปิดใช้" ทุกการแก้ยังไม่มีผลกับใคร
+let _sa={data:null,draft:{},pv:{},tab:'people',sel:'',open:false,pick:false,q:'',fd:'',flt:'',rv:null,busy:false};
+const _SA_LBL={all:'ทุกคน',self:'เฉพาะตัวเอง',dept:'ทั้งแผนกของตัวเอง',team:'ทั้งทีมของตัวเอง',teams:'เฉพาะทีมที่เลือก',members:'ตัวเอง + ที่เลือก'};
+const _saUser=uid=>_sa.data.users.find(u=>u.uid===uid);
+const _saSet=u=>u.uid in _sa.draft?_sa.draft[u.uid]:u.set;
+const _saRes=u=>u.uid in _sa.draft?_sa.pv[u.uid]:u.result;
+function saOpen(uid){ // เปิดหน้าตั้งค่าจากฟอร์มผู้ใช้ / หน้าอื่น
+  closeM();Object.assign(_sa,{tab:'people',sel:uid||'',open:!!uid,q:'',fd:'',flt:'',data:null});
+  if(ROLE==='superadmin'){_permTab='access';nav('perms');}else{_grpTab='team';nav('groups');}
+}
+async function saLoad(){
+  const r=await apiFetch('/api/sales_teams/access');
+  if(r.error){const el=document.getElementById('sa-root');if(el)el.innerHTML=`<div class="al alw">โหลดไม่สำเร็จ: ${esc(r.error.message)} <button class="btn btn-sm" onclick="saMount()">ลองอีกครั้ง</button></div>`;return false;}
+  _sa.data=r.data;
+  if(!_saUser(_sa.sel)) _sa.sel=(r.data.users.find(u=>u.set)||r.data.users[0]||{}).uid||'';
+  Object.keys(_sa.draft).forEach(k=>{if(!_saUser(k))delete _sa.draft[k];});
+  return true;
+}
+async function saMount(){
+  const el=document.getElementById('sa-root');if(!el)return;
+  if(!_stmCanEdit()){el.innerHTML='<div class="al ali">การตั้งว่าใครเห็นยอดของใคร แก้ได้เฉพาะ Admin และ Super Admin</div>';return;}
+  if(!_sa.data) el.innerHTML='<div class="al ali">กำลังโหลดรายชื่อ…</div>';
+  _sa.rv=null;
+  if(await saLoad()){if(_sa.tab==='review')saReview();else saRender();}
+}
+function saRender(){
+  const el=document.getElementById('sa-root');if(!el||!_sa.data)return;
+  const a=document.activeElement,id=a&&el.contains(a)?a.id:'',pos=a&&a.type==='search'?a.selectionStart:null;
+  const sc=[...el.querySelectorAll('[data-sc]')].map(e=>[e.dataset.sc,e.scrollTop]);
+  const D=_sa.data,tabs=[['dept','1. ค่าตั้งต้นของแผนก'],['people','2. รายคน'],['review',D.active?'ผลที่เปิดใช้แล้ว':'3. ตรวจผลก่อนเปิดใช้']];
+  el.innerHTML=`<p class="sa-sub">ตั้งค่าของแผนกก่อน แล้วแก้เฉพาะคนที่ต่างจากแผนก เมื่อเลือกชื่อใคร ยอดของคนนั้นจะตามมาด้วย</p>
+    ${D.active?'':'<div class="sa-note">ค่าที่ตั้งในหน้านี้ยังไม่มีผล ทุกคนยังใช้สิทธิ์แบบเดิมจนกว่าจะกดเปิดใช้ในขั้นที่ 3</div>'}
+    <div class="sa-tabs" role="tablist">${tabs.map(([k,l])=>`<button type="button" role="tab" id="sa-t-${k}" aria-selected="${_sa.tab===k}" onclick="saTab('${k}')">${l}</button>`).join('')}</div>
+    ${_sa.tab==='dept'?_saDeptHtml():_sa.tab==='review'?_saReviewHtml():_saPeopleHtml()}`;
+  sc.forEach(([k,t])=>{const e=el.querySelector(`[data-sc="${k}"]`);if(e)e.scrollTop=t;});
+  if(id){const e=document.getElementById(id);if(e){e.focus({preventScroll:true});if(pos!=null)try{e.setSelectionRange(pos,pos);}catch(_){}}}
+}
+function saTab(t){_sa.tab=t;_sa.pick=false;if(t==='review')saReview();else saRender();}
+// จำนวนคนอื่นที่เห็นยอด + เรื่องที่ต้องดู
+function _saBrief(u){
+  const s=_saSet(u),k=s?s.scope:u.inherited.scope,r=_saRes(u);
+  if(k!=='members') return _SA_LBL[k]||k;
+  const n=r?r.people.filter(p=>p.codes.length).length:0;
+  return !r?'กำลังคำนวณ':n?`ตัวเอง + ${n} คน`:'ยังไม่มียอดคนอื่น';
+}
+const _saEmpty=s=>!!s&&s.scope==='members'&&!['members','depts','teams'].some(k=>(s[k]||[]).length);
+function _saIssues(u){
+  const r=_saRes(u),s=_saSet(u),out=[];if(!r||r.all)return out;
+  const names=a=>a.slice(0,5).map(esc).join(', ')+(a.length>5?` และอีก ${a.length-5} คน`:'');
+  if(_saEmpty(s)) out.push('ยังไม่ได้เลือกคน แผนก หรือทีม ตอนนี้จึงเห็นเฉพาะของตัวเอง');
+  if(!r.codes.length&&!r.all_mt) out.push(u.sales_side?'ยังไม่มีรหัส Sales ให้ดูยอด เพิ่มรหัสได้ที่หน้าจัดการผู้ใช้':'ไม่มีรหัส Sales จึงไม่เห็นยอดขาย');
+  if(r.no_code.length) out.push(`${names(r.no_code)} ยังไม่มีรหัส Sales ของตัวเอง จึงยังไม่มียอดให้ดู`);
+  if(r.unowned.length) out.push(`รหัส ${r.unowned.map(esc).join(', ')} มีหลายคนใช้ร่วมกัน ระบบระบุเจ้าของไม่ได้ จึงไม่ตามมาเอง ถ้าต้องการให้เห็น เพิ่มรหัสที่หน้าจัดการผู้ใช้`);
+  return out;
+}
+function _saPeopleHtml(){
+  const D=_sa.data,q=_sa.q.trim().toLowerCase();
+  const L=D.users.filter(u=>(!_sa.fd||u.department===_sa.fd)&&(!q||[u.name,u.department,u.position,u.uid,...u.own_codes].join(' ').toLowerCase().includes(q))
+    &&(!_sa.flt||(_sa.flt==='own'?!!_saSet(u):_sa.flt==='bad'?_saIssues(u).length>0:u.uid in _sa.draft)));
+  const groups=[...D.departments,''].map(d=>[d,L.filter(u=>u.department===d)]).filter(g=>g[1].length),cur=_saUser(_sa.sel);
+  return `<div class="sa-split ${_sa.open?'open':''}"><section class="sa-box sa-list" aria-label="รายชื่อ">
+    <div class="sa-filters"><input type="search" id="sa-q" aria-label="ค้นหา" placeholder="ค้นหาชื่อ แผนก หรือรหัส" value="${esc(_sa.q)}" oninput="_sa.q=this.value;saRender()">
+      <select id="sa-fd" aria-label="แผนก" onchange="_sa.fd=this.value;saRender()"><option value="">ทุกแผนก</option>${D.departments.map(d=>`<option value="${esc(d)}" ${_sa.fd===d?'selected':''}>${esc(d)}</option>`).join('')}</select>
+      <select id="sa-flt" aria-label="สถานะ" onchange="_sa.flt=this.value;saRender()">${[['','ทุกสถานะ'],['own','ตั้งค่าเอง'],['bad','มีเรื่องต้องดู'],['draft','ยังไม่บันทึก']].map(([v,l])=>`<option value="${v}" ${_sa.flt===v?'selected':''}>${l}</option>`).join('')}</select></div>
+    <div class="sa-people" data-sc="ppl">${groups.map(([d,us])=>`<div class="sa-grp">${esc(d||'ไม่ระบุแผนก')}</div>`+us.map(u=>`<button type="button" class="sa-person" id="sa-p-${esc(u.uid)}" aria-current="${u.uid===_sa.sel}" data-v="${esc(u.uid)}" onclick="saChoose(this.dataset.v)"><span><b>${esc(u.name)}</b><span class="sa-mut">${esc(u.position||u.role)}</span></span>
+      <span class="sa-tags">${u.uid in _sa.draft?'<span class="sa-tag w">ยังไม่บันทึก</span>':_saIssues(u).length?'<span class="sa-tag w">ต้องดู</span>':''}<span class="sa-tag ${_saSet(u)?'':'o'}">${esc(_saBrief(u))}</span></span></button>`).join('')).join('')||'<p class="sa-mut" style="padding:20px;text-align:center">ไม่พบคนที่ตรงกับตัวกรอง</p>'}</div></section>
+    ${cur?_saPanelHtml(cur):''}</div>`;
+}
+function _saPanelHtml(u){
+  const s=_saSet(u),m=s?s.scope:'',dirty=u.uid in _sa.draft;
+  const src=u.inherited.source==='dept'?`ค่าตั้งต้นของ${u.department} ถ้าแก้ที่แผนก คนนี้จะเปลี่ยนตาม`:u.sales_side?'ค่าตามตำแหน่ง':'แผนกนี้ยังไม่ได้ตั้งค่า จึงเห็นทุกคนเหมือนเดิม';
+  const opts=[['',`ตามค่าตั้งต้น: ${_SA_LBL[u.inherited.scope]}`,src],['all','ทุกคน','เห็นยอดทั้งบริษัท'],['self','เฉพาะตัวเอง','เห็นเฉพาะรหัส Sales ของตัวเอง'],['members','ตัวเอง + ที่เลือก','เลือกเป็นรายคน ทั้งแผนก หรือทั้งทีม']];
+  const old=u.set?.scope;if(['dept','team','teams'].includes(old)) opts.push([old,_SA_LBL[old],old==='teams'?_sa.data.teams.filter(t=>(u.set.teams||[]).includes(t.id)).map(t=>t.name).join(', '):'ค่าที่ตั้งไว้ก่อนหน้านี้']);
+  return `<section class="sa-box sa-panel" aria-label="ตั้งค่า ${esc(u.name)}"><button type="button" class="btn sa-back" onclick="_sa.open=false;saRender()">กลับไปรายชื่อ</button>
+    <h3 id="sa-h" tabindex="-1">${esc(u.name)}</h3><div class="sa-mut">${esc([u.position,u.department].filter(Boolean).join(', '))}${u.own_codes.length?` · รหัส Sales <span class="mono">${u.own_codes.map(esc).join(', ')}</span>`:''}</div>
+    <fieldset><legend>ดูยอดขายของใครได้บ้าง</legend>${opts.map(([v,l,h])=>`<label class="sa-opt"><input type="radio" name="sa-m" id="sa-m-${v||'inh'}" ${m===v?'checked':''} onchange="saMode('${v}')"><span><b>${esc(l)}</b><span class="sa-mut">${esc(h)}</span></span></label>`).join('')}
+    ${m==='members'?_saChipsHtml(u,s):''}</fieldset><div aria-live="polite">${_saResultHtml(u)}</div>
+    <div class="sa-acts"><button type="button" class="btn" ${dirty&&!_sa.busy?'':'disabled'} onclick="saUndo()">ยกเลิก</button><button type="button" class="btn ${_sa.data.active?'btn-p':'btn-n'}" id="sa-save" ${dirty&&!_sa.busy?'':'disabled'} onclick="saSave()">${_sa.busy?'กำลังบันทึก…':'บันทึก'}</button></div></section>`;
+}
+function _saChipsHtml(u,s){
+  const D=_sa.data,chip=(k,v,l)=>`<span class="sa-chip">${esc(l)}<button type="button" aria-label="เอา ${esc(l)} ออก" data-v="${esc(v)}" onclick="saTog('${k}',this.dataset.v)">×</button></span>`;
+  return `<div class="sa-chips">${(s.teams||[]).map(t=>chip('teams',t,D.teams.find(x=>x.id===t)?.name||t)).join('')}${(s.depts||[]).map(d=>chip('depts',d,d)).join('')}${(s.members||[]).map(x=>chip('members',x,_saUser(x)?.name||x)).join('')}
+    <button type="button" class="btn btn-sm" id="sa-add" aria-expanded="${_sa.pick}" onclick="_sa.pick=!_sa.pick;saRender()">${_sa.pick?'ปิดรายการ':'เพิ่มคน แผนก หรือทีม'}</button></div>${_sa.pick?_saPickHtml(u,s):''}`;
+}
+function _saPickHtml(u,s){
+  const D=_sa.data;let n=0;
+  const li=(k,v,l,sub)=>`<li data-q="${esc((l+' '+sub).toLowerCase())}"><label><input type="checkbox" id="sa-k-${n++}" ${(s[k]||[]).includes(v)?'checked':''} data-v="${esc(v)}" onchange="saTog('${k}',this.dataset.v)">${esc(l)}<span class="sa-mut">${esc(sub)}</span></label></li>`;
+  const sales=[...new Set(D.teams.flatMap(t=>t.depts||[]))].filter(d=>D.departments.includes(d));
+  return `<div class="sa-pick"><div class="top"><input type="search" id="sa-pq" aria-label="ค้นหาในรายการ" placeholder="ค้นหาชื่อหรือรหัส" oninput="saPickFilter()"></div><ul data-sc="pk">
+    <li class="h">ทีม</li>${D.teams.map(t=>li('teams',t.id,t.name,(t.depts||[]).join(', '))).join('')}
+    <li class="h">แผนกขาย</li>${sales.map(d=>li('depts',d,d,D.users.filter(x=>x.department===d).length+' คน')).join('')}
+    <li class="h">คน</li>${D.users.filter(x=>x.uid!==u.uid&&(x.sales_side||x.own_codes.length||(s.members||[]).includes(x.uid))).map(x=>li('members',x.uid,x.name,x.own_codes.join(', ')||'ยังไม่มีรหัส')).join('')}</ul></div>`;
+}
+function saPickFilter(){const v=(document.getElementById('sa-pq')?.value||'').trim().toLowerCase();document.querySelectorAll('.sa-pick li').forEach(e=>{e.hidden=!!v&&!(e.dataset.q||'').includes(v);});}
+function _saResultHtml(u){
+  const r=_saRes(u);
+  if(!r) return `<div class="sa-res"><h4>ผลที่จะเห็น</h4>${_sa.pv[u.uid]===null?'<div class="sa-note">คำนวณผลไม่สำเร็จ ลองเลือกใหม่อีกครั้ง</div>':'<span class="sa-mut">กำลังคำนวณ…</span>'}</div>`;
+  const ppl=[...(u.own_codes.length?['ตัวเอง']:[]),...r.people.filter(p=>p.codes.length).map(p=>p.name)],rows=[];
+  rows.push(['ยอดของ',r.all?'ทุกคนในบริษัท':ppl.map(esc).join(', ')||'ยังไม่มี'],['รหัส Sales',r.all?'ทุกรหัส':r.codes.length?`<span class="mono">${r.codes.map(esc).join(', ')}</span>`:'ยังไม่มี']);
+  if(r.extra.length) rows.push(['รหัสที่เปิดเพิ่มเอง',`<span class="mono">${r.extra.map(esc).join(', ')}</span> <span class="sa-mut">เป็นรหัสของคนอื่นที่ติ๊กไว้ในหน้าจัดการผู้ใช้</span>`]);
+  if(r.all_mt) rows.push(['ลูกค้าห้าง','ทุกเจ้า']);
+  if(r.secretary_of.length) rows.push(['เลขาของแผนก',r.secretary_of.map(d=>esc(d?.department||d)).join(', ')]);
+  return `<div class="sa-res"><h4>ผลที่ ${esc(u.name)} จะเห็น</h4><dl>${rows.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>${_saIssues(u).map(i=>`<div class="sa-note">${i}</div>`).join('')}${!r.all&&_saPlans(u)?'<div class="sa-note">คนนี้ใช้หน้า Forecast ถ้าจำกัดสิทธิ์ รายชื่อลูกค้าและยอดในหน้านั้นจะลดลงด้วย</div>':''}</div>`;
+}
+const _saPlans=u=>/^planning/.test(u.role);
+function saChoose(uid){
+  _sa.sel=uid;_sa.open=true;_sa.pick=false;saRender();
+  if(matchMedia('(max-width:820px)').matches){document.getElementById('sa-root')?.scrollIntoView();document.getElementById('sa-h')?.focus({preventScroll:true});}
+}
+const _saNorm=s=>!s?'':JSON.stringify([s.scope,...['members','depts','teams'].map(k=>[...(s[k]||[])].sort())]);
+async function _saPut(s){
+  const u=_saUser(_sa.sel),pq=document.getElementById('sa-pq')?.value||'';
+  if(_saNorm(s)===_saNorm(u.set)) delete _sa.draft[u.uid];else{_sa.draft[u.uid]=s;delete _sa.pv[u.uid];}
+  const draw=()=>{saRender();const e=document.getElementById('sa-pq');if(e&&pq&&!e.value){e.value=pq;saPickFilter();}};
+  draw();
+  if(!(u.uid in _sa.draft)) return;
+  const r=await apiFetch('/api/sales_teams/access/preview',{method:'POST',body:JSON.stringify({uid:u.uid,scope:s})});
+  if(_sa.draft[u.uid]!==s) return;
+  _sa.pv[u.uid]=r.error?null:r.data;
+  const p2=document.getElementById('sa-pq')?.value||'';saRender();const e=document.getElementById('sa-pq');if(e&&p2){e.value=p2;saPickFilter();}
+}
+function saMode(m){
+  const u=_saUser(_sa.sel),old=u.set;_sa.pick=m==='members';
+  if(!m) return _saPut(null);
+  if(m==='members') return _saPut({scope:m,members:old?.scope==='members'?[...(old.members||[])]:[],depts:old?.scope==='members'?[...(old.depts||[])]:[],teams:['members','teams'].includes(old?.scope)?[...(old.teams||[])]:[]});
+  _saPut(m===old?.scope?old:{scope:m});
+}
+function saTog(k,v){const c=structuredClone(_saSet(_saUser(_sa.sel))),a=c[k]=c[k]||[],i=a.indexOf(v);if(i<0)a.push(v);else a.splice(i,1);_saPut(c);}
+function saUndo(){delete _sa.draft[_sa.sel];_sa.pick=false;saRender();}
+async function saSave(){
+  const uid=_sa.sel,u=_saUser(uid);if(_sa.busy||!(uid in _sa.draft))return;
+  _sa.busy=true;saRender();
+  const r=await apiFetch('/api/sales_teams/access/user/'+encodeURIComponent(uid),{method:'PUT',body:JSON.stringify({scope:_sa.draft[uid]})});
+  _sa.busy=false;
+  if(r.error){toast('บันทึกไม่สำเร็จ: '+r.error.message,'warn');saRender();return;}
+  delete _sa.draft[uid];_sa.pick=false;_sa.rv=null;
+  if(await saLoad())saRender();
+  toast(`บันทึกสิทธิ์ของ ${u.name} แล้ว${_sa.data.active?'':' จะมีผลเมื่อเปิดใช้'}`);if(uid===UID)loadMyScope();
+}
+function _saDeptHtml(){
+  const D=_sa.data;
+  return `<section class="sa-box"><p class="sa-head">ทุกคนในแผนกใช้ค่านี้ ยกเว้นคนที่ตั้งค่าเอง พนักงานใหม่ได้สิทธิ์ตามแผนกทันที</p><table class="sa-t"><thead><tr><th>แผนก</th><th>ค่าตั้งต้น</th><th>ใช้ค่านี้</th><th>ตั้งค่าเอง</th></tr></thead><tbody>
+  ${D.departments.map((d,i)=>{const us=D.users.filter(u=>u.department===d),own=us.filter(u=>u.set),v=D.dept_defaults[d]?.scope||'',team=D.teams.some(t=>(t.depts||[]).includes(d));
+    const o=[['',team?'ตามตำแหน่ง':'ยังไม่ตั้ง (เห็นทุกคนเหมือนเดิม)'],['all','ทุกคน'],['dept','ทั้งแผนกของตัวเอง'],...(team||v==='team'?[['team','ทั้งทีมของตัวเอง']]:[]),['self','เฉพาะตัวเอง']];
+    return `<tr><td><b>${esc(d)}</b></td><td data-l="ค่าตั้งต้น"><select id="sa-d-${i}" aria-label="ค่าตั้งต้นของ${esc(d)}" ${_sa.busy?'disabled':''} onchange="saDept(${i},this.value)">${o.map(([x,l])=>`<option value="${x}" ${v===x?'selected':''}>${l}</option>`).join('')}</select>${v&&v!=='all'&&us.some(_saPlans)?'<div class="sa-note">แผนกนี้มีคนใช้หน้า Forecast ถ้าจำกัดสิทธิ์ รายชื่อลูกค้าและยอดในหน้านั้นจะลดลงด้วย</div>':''}</td>
+      <td data-l="ใช้ค่านี้">${us.length-own.length} คน</td><td data-l="ตั้งค่าเอง">${own.map(u=>esc(u.name)).join(', ')||'ไม่มี'}</td></tr>`;}).join('')}</tbody></table></section>`;
+}
+async function saDept(i,v){
+  const D=_sa.data,d=D.departments[i],n=D.users.filter(u=>u.department===d&&!u.set).length;
+  if(D.active&&!confirm(`เปลี่ยนสิทธิ์ของ${d} มีผลทันทีกับ ${n} คน`)){saRender();return;}
+  _sa.busy=true;saRender();
+  const r=await apiFetch('/api/sales_teams/access/dept',{method:'PUT',body:JSON.stringify({department:d,scope:v?{scope:v}:null})});
+  _sa.busy=false;_sa.rv=null;
+  if(r.error){toast('บันทึกไม่สำเร็จ: '+r.error.message,'warn');saRender();return;}
+  if(await saLoad())saRender();
+  toast(`บันทึกค่าตั้งต้นของ${d}แล้ว`);loadMyScope();
+}
+async function saReview(){
+  _sa.rv=null;saRender();
+  const r=await apiFetch('/api/sales_teams/access/review');
+  _sa.rv=r.error?{error:r.error.message}:r.data;if(_sa.tab==='review')saRender();
+}
+function _saReviewHtml(){
+  const R=_sa.rv;
+  if(!R) return '<div class="al ali">กำลังเทียบสิทธิ์เดิมกับสิทธิ์ใหม่…</div>';
+  if(R.error) return `<div class="al alw">ตรวจผลไม่สำเร็จ: ${esc(R.error)} <button class="btn btn-sm" onclick="saReview()">ลองอีกครั้ง</button></div>`;
+  const T={less:['r','เห็นลดลง'],both:['w','เปลี่ยนทั้งเพิ่มและลด'],more:['g','เห็นเพิ่ม'],same:['o','เท่าเดิม']},ord=Object.keys(T),n=k=>R.rows.filter(x=>x.kind===k).length;
+  const see=x=>x.all?'ทุกรหัส':x.codes.length?`<span class="mono">${x.codes.map(esc).join(', ')}</span>`:'ไม่เห็นยอด';
+  const note=(x)=>[x.added.length?`เพิ่ม ${x.added.map(esc).join(', ')}`:'',x.lost.length?`หาย ${x.lost.map(esc).join(', ')}`:'',x.chain_added?`ลูกค้าห้างเพิ่ม ${x.chain_added} เจ้า`:'',x.chain_lost?`ลูกค้าห้างหาย ${x.chain_lost} เจ้า`:''].filter(Boolean).join(' · ');
+  return `<div class="sa-box sa-sum">${ord.filter(k=>k!=='both'||n(k)).map(k=>`<div><span class="sa-mut">${T[k][1]}</span><b>${n(k)} คน</b></div>`).join('')}</div>
+  <section class="sa-box"><div class="sa-head"><span>${R.active?'เปิดใช้แล้ว ตารางนี้คือผลตอนที่เปิดใช้ ถ้าพบปัญหา ย้อนกลับไปใช้สิทธิ์แบบเดิมได้':`ตรวจคนที่เห็นเพิ่มหรือลดลงก่อน แล้วจึงเปิดใช้${R.cleaned?` ระบบจะเอารหัสลูกน้องที่ติ๊กซ้ำไว้ออกจากผู้ใช้ ${R.cleaned} คน เพราะยอดตามมาจากชื่อแล้ว`:''}`}</span>
+    ${R.active?(R.can_rollback?`<button type="button" class="btn" ${_sa.busy?'disabled':''} onclick="saRollback()">ย้อนกลับ</button>`:''):`<button type="button" class="btn btn-p" id="sa-go" ${_sa.busy?'disabled':''} onclick="saActivate()">${_sa.busy?'กำลังเปิดใช้…':'เปิดใช้สิทธิ์ชุดนี้'}</button>`}</div>
+  <table class="sa-t"><thead><tr><th>ชื่อ</th><th>ผล</th><th>เดิมเห็น</th><th>${R.active?'เห็น':'จะเห็น'}</th><th><span class="sa-sr">แก้ไข</span></th></tr></thead><tbody>${[...R.rows].sort((a,b)=>ord.indexOf(a.kind)-ord.indexOf(b.kind)).map(x=>`<tr><td><b>${esc(x.name)}</b><div class="sa-mut">${esc(x.department)}</div></td><td><span class="sa-tag ${T[x.kind][0]}">${T[x.kind][1]}</span><div class="sa-mut">${note(x)}</div></td>
+    <td data-l="เดิมเห็น">${see(x.before)}${x.before.server_all&&!x.before.all?'<div class="sa-mut">หน้าจอไม่แสดง แต่ระบบยังส่งข้อมูลให้ทั้งหมด</div>':''}</td><td data-l="${R.active?'เห็น':'จะเห็น'}">${see(x.after)}${x.after.all_mt?'<div class="sa-mut">ลูกค้าห้างทุกเจ้า</div>':''}</td><td><button type="button" class="btn btn-sm" data-v="${esc(x.uid)}" onclick="saEdit(this.dataset.v)">แก้สิทธิ์</button></td></tr>`).join('')}</tbody></table></section>`;
+}
+function saEdit(uid){if(!_saUser(uid)){toast('ผู้ใช้นี้ปิดใช้งานแล้ว','warn');return;}Object.assign(_sa,{q:'',fd:'',flt:'',tab:'people'});saChoose(uid);}
+async function _saSwitch(path,body,msg){
+  _sa.busy=true;saRender();
+  const r=await apiFetch('/api/sales_teams/access/'+path,{method:'POST',body:JSON.stringify(body)});
+  _sa.busy=false;
+  toast(r.error?r.error.message:msg,r.error?'warn':undefined);
+  if(!r.error){CACHE.clear('users');_stm=null;await loadMyScope();}
+  if(await saLoad())saReview();
+}
+function saActivate(){
+  if(Object.keys(_sa.draft).length){toast('มีรายการที่ยังไม่บันทึก บันทึกหรือยกเลิกก่อนเปิดใช้','warn');return;}
+  const R=_sa.rv,n=R.rows.filter(x=>x.kind!=='same').length;
+  if(confirm(`เปิดใช้สิทธิ์ชุดนี้กับทุกคนทันที\nมี ${n} คนที่เห็นยอดต่างจากเดิม`)) _saSwitch('activate',{token:R.token},'เปิดใช้แล้ว');
+}
+function saRollback(){if(confirm('ย้อนกลับไปใช้สิทธิ์แบบเดิมกับทุกคนทันที\nค่าที่ตั้งในหน้านี้ยังเก็บไว้ เปิดใช้ใหม่ได้')) _saSwitch('rollback',{},'ย้อนกลับไปใช้สิทธิ์แบบเดิมแล้ว');}
 let _stYear=new Date().getFullYear(),_stDirty={};
 const _stCanEdit=()=>['superadmin','admin','manager','sales_manager'].includes(ROLE);
 async function renderSalesTargets(){
@@ -16383,11 +16604,14 @@ function pgPerms(skipSync){
   document.getElementById('ct').innerHTML=`
   <div class="tabs" style="margin-bottom:12px">
     <div class="tab ${_permTab==='pages'?'act':''}" onclick="_permTab='pages';pgPerms()">🔒 สิทธิ์หน้าระบบ</div>
+    <div class="tab ${_permTab==='access'?'act':''}" onclick="_permTab='access';pgPerms()">ใครเห็นยอดของใคร</div>
     <div class="tab ${_permTab==='roles'?'act':''}" onclick="_permTab='roles';pgPerms()">🏷️ จัดการ Role</div>
     <div class="tab ${_permTab==='flags'?'act':''}" onclick="_permTab='flags';pgPerms()">🚫 ปิดใช้งานฟังก์ชัน</div>
   </div>
   <div id="perm-body"></div>`;
-  if(_permTab==='flags'){
+  if(_permTab==='access'){
+    document.getElementById('perm-body').innerHTML='<div id="sa-root"></div>';saMount();
+  } else if(_permTab==='flags'){
     const flags=DB.get('feature_flags')||{};
     document.getElementById('perm-body').innerHTML=`
   <div class="al ali">ปิดฟังก์ชันนี้สำหรับ<b>ทุกคนในระบบ</b>ทันที ไม่ว่าจะมีสิทธิ์ตามตารางด้านบนหรือไม่ (ต่างจากแท็บ "สิทธิ์หน้าระบบ" ที่ซ่อนเฉพาะรายแผนก/ตำแหน่ง) — Superadmin ยังเข้าได้เสมอแม้ปิดไว้</div>
@@ -22091,6 +22315,14 @@ function _mkRange(a, b) {
 }
 // วันที่แบบปี 2 หลัก (dd/mm/yy พ.ศ.) สำหรับช่องแคบบน A4 เช่น Pro สุดท้าย (2026-12-17)
 const _mkShortYY = v => { const A = _mkPd(String(v || '').slice(0, 10)); return A ? `${String(A.d).padStart(2, '0')}/${String(A.m).padStart(2, '0')}/${String(A.y + 543).slice(-2)}` : '–'; };
+// สินค้าระบายหลาย Lot (2026-12-18, ตาม mockup docs/mockups/mkt-promo-clr-lots.html): x.clr_lots = [{ lot, mfg, exp, q }]
+// ใบที่บันทึกก่อนหน้านี้มีแค่ clr_mfg/clr_exp → นับเป็น Lot 1 (ยังไม่มีจำนวน) · fix=true ย้ายลง clr_lots เลย (ใช้ตอนแก้ไข ไม่ใช้ตอนพิมพ์)
+function _mkClrLots(x, fix) {
+  if (Array.isArray(x.clr_lots) && x.clr_lots.length) return x.clr_lots;
+  const L = [{ lot: '', mfg: x.clr_mfg || '', exp: x.clr_exp || '', q: 0 }];
+  if (fix) { x.clr_lots = L; delete x.clr_mfg; delete x.clr_exp; }
+  return L;
+}
 const _mkShort = v => { const A = _mkPd(String(v || '').slice(0, 10)); return A ? `${String(A.d).padStart(2, '0')}/${String(A.m).padStart(2, '0')}/${A.y + 543}` : '–'; };
 const _mkDays = s => { const n = Math.round((new Date(s.d2) - new Date(s.d1)) / 864e5) + 1; return n > 0 ? n : 0; };
 const _mkSku = c => _mk.pmap ? _mk.pmap.get(String(c || '').trim()) : null;
@@ -22181,6 +22413,19 @@ function _mkCss() {
 .mkp .clr-box .req{color:var(--red);font-weight:700}.mkp .clr-box .opt{font-weight:400;color:var(--ink-3)}
 .mkp .clr-box .err-msg{display:none;font-size:12px;font-weight:600;color:var(--red);white-space:nowrap}
 .mkp tr.clr-row.bad input[data-it="clr_why"]{border-color:var(--red);box-shadow:0 0 0 2px rgba(195,22,27,.15)}.mkp tr.clr-row.bad .err-msg{display:inline}
+.mkp .clr-lots{margin:8px 0 2px 104px;max-width:800px}
+.mkp table.clt{border-collapse:collapse;width:100%;background:#fff;border:1px solid #F1D2D2}
+.mkp table.clt th{font-size:11.5px;font-weight:600;color:var(--ink-2);background:#FDEBEB;padding:5px 8px;text-align:left;white-space:nowrap;border-bottom:1px solid #F1D2D2}
+.mkp table.clt th.n,.mkp table.clt td.n{text-align:right}
+.mkp table.clt>tbody>tr>td{padding:4px 8px;border-bottom:1px solid #F6E3E3;background:#fff}
+.mkp table.clt td.ln{font-weight:600;color:var(--ink-3);text-align:center;width:28px}
+.mkp table.clt td.lo input{width:160px;font-family:var(--mono)}.mkp table.clt td.dt input{width:150px}
+.mkp table.clt td.q input{width:110px;text-align:right;font-weight:600}
+.mkp table.clt tr.bad td.q input{border-color:var(--red);box-shadow:0 0 0 2px rgba(195,22,27,.15)}
+.mkp table.clt tfoot td{background:#FFF8F8;border-top:1px solid #F1D2D2;padding:4px 8px;font-size:12.5px}
+.mkp table.clt .sum{font-weight:700;white-space:nowrap}.mkp table.clt .of{color:var(--ink-3);margin-left:6px;white-space:nowrap}
+.mkp table.clt .opt{font-weight:400;color:var(--ink-3)}.mkp table.clt .req{color:var(--red);font-weight:700}
+.mkp table.clt .btn-add{border-style:dashed;border-color:#E3A9AB;color:var(--red)}.mkp table.clt .btn-add:hover{border-style:solid;border-color:var(--red)}
 .mkp td.nm{min-width:220px;text-align:left!important;color:var(--ink)!important;white-space:normal!important}
 .mkp td.nm .err{color:var(--red);font-weight:600}.mkp td.nm .newp{display:block;margin-top:3px;font-size:11px;color:var(--red);font-weight:600}.mkp td.nm input[data-it="name"]{text-align:left}
 .mkp td.code input{font-family:var(--mono);min-width:110px}
@@ -22247,7 +22492,7 @@ function _mkPaperCss() {
 .mkpaper .pt td.code{font-family:'IBM Plex Mono',monospace;font-size:11.5px;white-space:nowrap}
 .mkpaper .pt th.mk,.mkpaper .pt td.mk{background:var(--paper-mark);-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .mkpaper .pt th.chk{background:#fff}.mkpaper .pt th.chk,.mkpaper .pt td.chk{border-left:2px solid var(--paper-rule)}
-.mkpaper .newp{color:#B3261E;font-weight:700}.mkpaper .p-newp{display:block;color:#B3261E;font-weight:600;margin-bottom:3px}.mkpaper .pt tr.kid td{font-size:11px;padding-top:2px;padding-bottom:2px}.mkpaper .pt td.kn{padding-left:14px}.mkpaper .pt td.kt{color:#555}
+.mkpaper .newp{color:#B3261E;font-weight:700}.mkpaper .pt tr.kid td{font-size:11px;padding-top:2px;padding-bottom:2px}.mkpaper .pt td.kn{padding-left:14px}.mkpaper .pt td.kt{color:#555}
 .mkpaper .pt tr.tot td{background:var(--paper-soft)}.mkpaper .pt tr.tot td.mk{background:var(--paper-mark)}
 .mkpaper .p-grand{display:flex;justify-content:flex-end;gap:20px;margin-top:10px;padding:6px 9px;border:1.5px solid var(--paper-rule);background:var(--paper-soft)}
 .mkpaper .p-grand span{margin-right:auto;font-weight:700}
@@ -22279,6 +22524,11 @@ function _mkPaperCss() {
 .mkpaper .clr-t{display:inline-block;border:1.2px solid #111;border-radius:2px;padding:0 4px;font-size:10px;font-weight:700;line-height:1.35;margin-left:5px;vertical-align:1px}
 .mkpaper .pt tr.clr td{font-size:11px;padding-top:3px;padding-bottom:3px}.mkpaper .pt tr.clr td.clr-n{text-align:left;padding-left:14px}
 .mkpaper .pt tr.clr .k{font-weight:600;margin-right:4px}.mkpaper .pt tr.clr .nw{white-space:nowrap}.mkpaper .pt tr.clr .sep{color:#666;margin:0 7px}
+.mkpaper .pt table.plt{border-collapse:collapse;margin:3px 0 2px;font-size:10.5px}
+.mkpaper .pt table.plt th,.mkpaper .pt table.plt td{border:1px solid #888;padding:1px 9px;background:#fff;font-weight:400;text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mkpaper .pt table.plt th{font-weight:600;background:var(--paper-soft);font-size:10px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.mkpaper .pt table.plt td.n,.mkpaper .pt table.plt th.n{text-align:right}.mkpaper .pt table.plt td.lo{font-family:var(--mono);font-size:10px}
+.mkpaper .pt table.plt tr.s td{font-weight:700;background:var(--paper-soft);-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .mkpaper .wm{position:absolute;top:40%;left:0;right:0;text-align:center;font-size:64px;font-weight:700;color:rgba(195,22,27,.12);transform:rotate(-22deg);pointer-events:none}`;
 }
 
@@ -22380,8 +22630,16 @@ function _mkIssues(d) {
         if (x.child) { if (!u.items.slice(0, r).some(y => !y.child && (y.code || +y.promo))) E.push(row + ': สินค้าในชุดต้องอยู่ใต้แถวรหัสชุด'); return; }
         if ((x.code || nm) && !(+x.promo > 0)) E.push(row + ': ยังไม่ได้กรอกราคาโปร');
         else if (+x.normal > 0 && +x.promo > +x.normal) W.push(`${row}: ราคาโปร (${_mkF0(x.promo)}) สูงกว่าราคาปกติห้าง (${_mkF0(x.normal)})`);
-        if (x.clr && !String(x.clr_why || '').trim()) E.push(row + ': สินค้าระบาย ยังไม่ระบุสาเหตุ');
-        if (x.clr && x.clr_mfg && x.clr_exp && x.clr_exp < x.clr_mfg) W.push(row + ': สินค้าระบาย วันหมดอายุอยู่ก่อนวันผลิต');
+        if (x.clr) {
+          if (!String(x.clr_why || '').trim()) E.push(row + ': สินค้าระบาย ยังไม่ระบุสาเหตุ');
+          const L = _mkClrLots(x), many = L.length > 1;
+          L.forEach((l, i) => { const ln = many ? ` Lot ${i + 1}${l.lot ? ' (' + l.lot + ')' : ''}` : '';
+            if (!(+l.q > 0)) E.push(`${row}: สินค้าระบาย${ln || ' Lot'} ยังไม่ระบุจำนวน`);
+            if (l.mfg && l.exp && l.exp < l.mfg) W.push(`${row}: สินค้าระบาย${ln} วันหมดอายุอยู่ก่อนวันผลิต`); });
+          // ผู้ใช้ยังไม่ได้ตอบว่าต้องเตือนไหม (2026-12-18) → เตือนอย่างเดียว ไม่กันการส่งอนุมัติ
+          const sum = L.reduce((a, l) => a + (+l.q || 0), 0);
+          if (_mkTgtOn(u) && +x.tgt > 0 && sum > +x.tgt) W.push(`${row}: สินค้าระบาย รวมทุก Lot ${_mkF0(sum)} แพ็ก มากกว่าเป้าจำนวน ${_mkF0(x.tgt)} แพ็ก`);
+        }
       });
       if (!u.items.some(x => x.code || +x.promo)) W.push(lab + ': ตารางสินค้ายังว่าง');
     });
@@ -22489,8 +22747,18 @@ function _mkSubForm(s, si, u, ui) {
   const clrRow = (x, r) => { const ok = !!String(x.clr_why || '').trim(), eid = `mk-clr-${si}-${ui}-${r}`;
     return `<tr class="clr-row${ok ? '' : ' bad'}"><td></td><td colspan="${nCol - 1}"><div class="clr-box"><span class="clr-tag">สินค้าระบาย</span>
     <label class="why">สาเหตุ <span class="req" aria-hidden="true">*</span><input ${A} data-r="${r}" data-it="clr_why" value="${esc(x.clr_why || '')}" maxlength="300" placeholder="เช่น สต็อกค้าง / ใกล้หมดอายุ / บรรจุภัณฑ์เปลี่ยน" aria-label="สาเหตุที่ระบาย ${lab} แถว ${r + 1} (บังคับ)" aria-describedby="${eid}" aria-invalid="${!ok}"></label><span class="err-msg" id="${eid}">กรุณาระบุสาเหตุ</span>
-    <label class="dt">วันผลิต <span class="opt">(ถ้ามี)</span><input type="date" ${A} data-r="${r}" data-it="clr_mfg" value="${esc(x.clr_mfg || '')}" aria-label="วันผลิต ${lab} แถว ${r + 1}"></label>
-    <label class="dt">วันหมดอายุ <span class="opt">(ถ้ามี)</span><input type="date" ${A} data-r="${r}" data-it="clr_exp" value="${esc(x.clr_exp || '')}" aria-label="วันหมดอายุ ${lab} แถว ${r + 1}"></label></div></td></tr>`; };
+    </div>${clrLots(x, r)}</td></tr>`; };
+  // ตาราง Lot ใต้สาเหตุ: เลขที่ Lot / วันผลิต / วันหมดอายุ ไม่บังคับ · จำนวน (แพ็ก) บังคับ · ต้องมีอย่างน้อย 1 Lot
+  const clrLots = (x, r) => { const L = _mkClrLots(x, true), sum = L.reduce((a, l) => a + (+l.q || 0), 0), at = `${A} data-r="${r}"`;
+    return `<div class="clr-lots"><table class="clt"><thead><tr><th>#</th><th>เลขที่ Lot <span class="opt">(ถ้ามี)</span></th><th>วันผลิต <span class="opt">(ถ้ามี)</span></th><th>วันหมดอายุ <span class="opt">(ถ้ามี)</span></th><th class="n">จำนวน (แพ็ก) <span class="req" aria-hidden="true">*</span></th><th></th></tr></thead><tbody>
+    ${L.map((l, i) => { const ok = +l.q > 0, nm = `Lot ${i + 1} ${lab} แถว ${r + 1}`;
+      return `<tr${ok ? '' : ' class="bad"'}><td class="ln">${i + 1}</td>
+      <td class="lo"><input ${at} data-lot="${i}" data-lk="lot" value="${esc(l.lot || '')}" maxlength="40" placeholder="เช่น L691002" aria-label="เลขที่ ${nm}"></td>
+      <td class="dt"><input type="date" ${at} data-lot="${i}" data-lk="mfg" value="${esc(l.mfg || '')}" aria-label="วันผลิต ${nm}"></td>
+      <td class="dt"><input type="date" ${at} data-lot="${i}" data-lk="exp" value="${esc(l.exp || '')}" aria-label="วันหมดอายุ ${nm}"></td>
+      <td class="q n"><input type="number" min="1" step="1" ${at} data-lot="${i}" data-lk="q" value="${+l.q || ''}" aria-label="จำนวนแพ็ก ${nm} (บังคับ)"${ok ? '' : ' aria-invalid="true"'}></td>
+      <td style="width:36px">${L.length > 1 ? `<button class="x" data-act="clrdel" ${at} data-lot="${i}" aria-label="ลบ ${nm}">×</button>` : ''}</td></tr>`; }).join('')}</tbody>
+    <tfoot><tr><td colspan="4"><button class="btn btn-xs btn-add" data-act="clradd" ${at}>+ เพิ่ม Lot</button></td><td class="n"><span class="sum">รวม ${_mkF0(sum)}</span>${tg && +x.tgt > 0 ? `<span class="of">/ เป้า ${_mkF0(x.tgt)}</span>` : ''}</td><td></td></tr></tfoot></table></div>`; };
   // แถวหมายเหตุระบายต่อท้าย "ทั้งชุด" (หลังสินค้าในชุดตัวสุดท้าย) ไม่แทรกกลางชุด
   const clrAfter = r => { if (u.items[r + 1]?.child) return ''; let k = r; while (k > 0 && u.items[k].child) k--; const x = u.items[k]; return x && !x.child && x.clr ? clrRow(x, k) : ''; };
   return `<div class="grp">${head}<div class="tw"><table class="t" style="min-width:1240px"><thead><tr>
@@ -22584,6 +22852,15 @@ function _mkOnInput(e) {
   if (ds.sf) { s[ds.sf] = t.value; if (ds.sf === 'd1' || ds.sf === 'd2') t.closest('.sec-p').querySelector('.sdays').textContent = `รวม ${_mkDays(s)} วัน`; return _mkRefresh(); }
   const u = s.subs[+ds.u]; if (!u) return;
   if (ds.uf) { u.title = t.value; return _mkRefresh(); }
+  if (ds.lk) { // ช่องในตาราง Lot ของสินค้าระบาย
+    const x = u.items[+ds.r], l = x && _mkClrLots(x, true)[+ds.lot]; if (!l) return;
+    if (ds.lk === 'q') {
+      l.q = Math.max(0, Math.round(+t.value || 0)); const ok = l.q > 0; t.closest('tr').classList.toggle('bad', !ok);
+      if (ok) t.removeAttribute('aria-invalid'); else t.setAttribute('aria-invalid', 'true');
+      const sm = t.closest('table').querySelector('.sum'); if (sm) sm.textContent = 'รวม ' + _mkF0(x.clr_lots.reduce((a, y) => a + (+y.q || 0), 0));
+    } else l[ds.lk] = t.value;
+    return _mkRefresh();
+  }
   if (ds.it) {
     const x = u.items[+ds.r], tr = t.closest('tr');
     if (ds.it === 'name') { x.name = t.value; const nb = tr.querySelector('.nm .newp'); if (!nb && t.value.trim()) t.insertAdjacentHTML('afterend', '<span class="newp">⚠ ยังไม่มีรหัสในระบบ · บัญชีต้องเพิ่มรหัส</span>'); return _mkRefresh(); }
@@ -22593,7 +22870,7 @@ function _mkOnInput(e) {
       const lp = _mk.lastPro?.[x.code];
       if (lp && !x.child && !x.lp_d2 && !(+x.lp > 0)) { x.lp_d2 = lp.d2; x.lp = lp.promo; const a = tr.querySelector('[data-it="lp_d2"]'), b = tr.querySelector('[data-it="lp"]'); if (a) a.value = lp.d2; if (b) b.value = lp.promo; }
     }
-    else if (['lp_d2', 'clr_why', 'clr_mfg', 'clr_exp'].includes(ds.it)) {
+    else if (['lp_d2', 'clr_why'].includes(ds.it)) {
       x[ds.it] = t.value;
       if (ds.it === 'clr_why') { const bad = !t.value.trim(); tr.classList.toggle('bad', bad); t.setAttribute('aria-invalid', bad); }
     }
@@ -22674,6 +22951,8 @@ function _mkOnClick(e) {
     case 'additem': u.items.push({ code: '', normal: 0, promo: 0, tgt: 0 }); break;
     case 'delitem': { const r = +ds.r; let n = 1; if (!u.items[r]?.child) while (u.items[r + n]?.child) n++; u.items.splice(r, n); break; }
     case 'addchild': { let j = +ds.r + 1; while (u.items[j]?.child) j++; u.items.splice(j, 0, { code: '', normal: 0, promo: 0, tgt: 0, child: true }); ds.focus = j; break; }
+    case 'clradd': { const L = _mkClrLots(u.items[+ds.r], true); L.push({ lot: '', mfg: '', exp: '', q: 0 }); ds.focus = L.length - 1; break; }
+    case 'clrdel': { const L = _mkClrLots(u.items[+ds.r], true); if (L.length > 1) L.splice(+ds.lot, 1); break; }
     case 'addrow': u.rows.push(u.cols.map(() => '')); break;
     case 'addcol': u.cols.push('คอลัมน์ ' + (u.cols.length + 1)); u.rows.forEach(r => r.push('')); break;
     case 'delrow': u.rows.splice(+ds.r, 1); break;
@@ -22691,6 +22970,7 @@ function _mkOnClick(e) {
   const secEl = document.querySelectorAll('#mk-secs .sec')[si]; if (!secEl) return;
   if (a === 'additem') { const ins = secEl.querySelectorAll('.grp')[ui].querySelectorAll('[data-it="code"]'); ins[ins.length - 1].focus(); }
   if (a === 'addchild') { const f = secEl.querySelectorAll('.grp')[ui].querySelector(`[data-r="${ds.focus}"][data-it="code"]`); if (f) f.focus(); }
+  if (a === 'clradd') { const f = secEl.querySelectorAll('.grp')[ui].querySelector(`[data-r="${ds.r}"][data-lot="${ds.focus}"][data-lk="lot"]`); if (f) f.focus(); }
   if (a === 'addsub') { const g = [...secEl.querySelectorAll('.grp')].pop(); g.scrollIntoView({ block: 'nearest' }); const f = g.querySelector('[data-it="code"]') || g.querySelector('textarea') || g.querySelector('[data-uf]'); if (f) f.focus(); }
 }
 
@@ -22874,7 +23154,11 @@ function _mkPaper(d) {
       let k = 0;
       const L0 = _mkLive(u), span = 6 + affs.length + (tg ? 1 : 0);
       // หมายเหตุสินค้าระบาย (2026-12-17): พิมพ์เป็นแถวใต้สินค้า (ต่อท้ายทั้งชุด) · วันผลิต/วันหมดอายุพิมพ์เฉพาะที่กรอก
-      const clrNote = x => x?.clr ? `<tr class="clr"><td></td><td></td><td colspan="${span}" class="clr-n"><b>หมายเหตุสินค้าระบาย</b><span class="sep">·</span><span class="k">สาเหตุ</span>${esc(x.clr_why || '–')}${x.clr_mfg ? `<span class="sep">·</span><span class="nw"><span class="k">วันผลิต</span>${_mkShort(x.clr_mfg)}</span>` : ''}${x.clr_exp ? `<span class="sep">·</span><span class="nw"><span class="k">วันหมดอายุ</span>${_mkShort(x.clr_exp)}</span>` : ''}</td></tr>` : '';
+      // 2026-12-18: ตามด้วยตาราง Lot (# / เลขที่ Lot / วันผลิต / วันหมดอายุ / จำนวน) · มากกว่า 1 Lot มีบรรทัดรวม · ช่องว่างพิมพ์ "–"
+      const clrNote = x => { if (!x?.clr) return ''; const L = _mkClrLots(x);
+        const rows = L.map((l, i) => `<tr><td>${i + 1}</td><td class="lo">${esc(l.lot || '') || '–'}</td><td>${l.mfg ? _mkShortYY(l.mfg) : '–'}</td><td>${l.exp ? _mkShortYY(l.exp) : '–'}</td><td class="n">${+l.q > 0 ? _mkF0(l.q) : '–'}</td></tr>`).join('');
+        const tot = L.length > 1 ? `<tr class="s"><td colspan="4">รวม</td><td class="n">${_mkF0(L.reduce((a, l) => a + (+l.q || 0), 0))}</td></tr>` : '';
+        return `<tr class="clr"><td></td><td></td><td colspan="${span}" class="clr-n"><b>หมายเหตุสินค้าระบาย</b><span class="sep">·</span><span class="k">สาเหตุ</span>${esc(x.clr_why || '–')}<table class="plt"><thead><tr><th>#</th><th>เลขที่ Lot</th><th>วันผลิต</th><th>วันหมดอายุ</th><th class="n">จำนวน (แพ็ก)</th></tr></thead><tbody>${rows}${tot}</tbody></table></td></tr>`; };
       const endOf = (x, i, arr) => arr[i + 1]?.child ? '' : clrNote(x.child ? arr.slice(0, i).reverse().find(y => !y.child) : x);
       const lpCells = x => x.child ? '<td class="hs"></td><td class="hs"></td>' : `<td class="per hs">${x.lp_d2 ? _mkShortYY(x.lp_d2) : '–'}</td><td class="n hs">${+x.lp > 0 ? _mkF0(x.lp) : '–'}</td>`;
       return sub + `<table class="pt pti${!L0[0]?.child && L0[1]?.child ? ' set1' : ''}">${colsOf(tg)}${headOf(tg)}<tbody>
@@ -22885,7 +23169,7 @@ function _mkPaper(d) {
     }).join('');
   }).join('');
   const T = _mkSum(d.body.secs.flatMap(s => _mkItemSubs(s).flatMap(_mkTgtLive)));
-  const newList = (() => { const seen = new Set(); return d.body.secs.flatMap(s => _mkItemSubs(s).flatMap(_mkLive)).filter(_mkIsNew).filter(x => { const k = (x.code || '') + '|' + (x.name || ''); if (seen.has(k)) return false; seen.add(k); return true; }); })();
+  // ไม่พิมพ์แจ้งเตือนสินค้าไม่มีรหัสในช่องหมายเหตุ (2026-12-23, ผู้ใช้ขอ) — พิมพ์เฉพาะหมายเหตุที่ผู้กรอกเขียน
   const lvls = d.levels || [];
   const sign = [['ผู้เสนอ (การตลาด)', esc(d.created_by_name || ''), _mkShort(d.submitted_at || d.doc_date)],
     ...lvls.map(l => [esc(l.label), l.status === 'approved' ? esc(l.by_name || '') : '', l.status === 'approved' && l.by ? _mkShort(l.at) : '____/____/______'])];
@@ -22902,7 +23186,7 @@ function _mkPaper(d) {
     <div class="p-box"><div class="p-row"><span>ลูกค้า / GP</span><span>${custHtml}</span></div><div class="p-2"><div class="p-row"><span>ชื่อรายการ</span><span>${esc(d.title || '')}</span></div><div class="p-row"><span>วัตถุประสงค์</span><span>${esc(d.purpose || '')}</span></div></div></div>
     ${secs}${nTgt > 1 ? `<div class="p-grand"><span>รวมเป้าจำนวนทุกส่วน</span><b>${_mkF0(T.q)} แพ็ก</b></div>` : ''}
     <div class="p-box p-fill"><div class="p-row"><span>เอกสารแนบ</span><span>${(d.attachments || []).length ? d.attachments.map((a, i) => `${i + 1}. ${esc(a.label || a.filename)}`).join(' &nbsp;·&nbsp; ') : 'ไม่มี'}</span></div>
-      <div class="p-row grow"><span>หมายเหตุ</span><span>${newList.length ? `<span class="p-newp">※ แจ้งฝ่ายบัญชี: สินค้าต่อไปนี้ยังไม่มีรหัสในระบบ กรุณาเพิ่มรหัส — ${newList.map(x => `${esc(x.code || '(ยังไม่มีรหัส)')} ${esc(x.name || '')}`).join(' · ')}</span>` : ''}${esc(d.body.note || '') || (newList.length ? '' : '&nbsp;')}</span></div></div>
+      <div class="p-row grow"><span>หมายเหตุ</span><span>${esc(d.body.note || '') || '&nbsp;'}</span></div></div>
     <div class="p-sign">${sign.map(([r, n, dt]) => `<div><span class="role">${r}</span><span class="line">${n}</span><span class="date">ว.ด.ป. ${dt}</span></div>`).join('')}</div>
     ${d.approval_mode === 'paper' && d.status === 'approved' ? `<div class="p-copy"><b>อนุมัติจากเอกสารกระดาษ</b><div>ลายเซ็นอนุมัติอยู่ในเอกสารแนบ · บันทึกในระบบโดย ${esc(lvls[0]?.recorded_by_name || lvls[0]?.by_name || '')} ${_mkShort(d.approved_at)}${lvls[0]?.note || lvls[0]?.comment ? ' · ' + esc(lvls[0].note || lvls[0].comment) : ''}</div></div>` : ''}
     <div class="p-copy"><b>แจ้งทางอีเมล (CC) หลังอนุมัติ</b><div class="lst">${fx.join('') || '<span>–</span>'}</div><span class="nt">${d.cc_sent_at ? esc(d.cc_sent_note || 'ส่งแล้ว') + ' ' + _mkShort(d.cc_sent_at) : 'ระบบส่งอัตโนมัติเมื่ออนุมัติครบ'}</span></div></div>`;

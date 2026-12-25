@@ -76,3 +76,26 @@ test('route: ไม่ตั้ง token = 404 · token ผิด = 401 · ถ�
     assert.equal((await go('/', token, { files: [f('server.js', '1;')] })).status, 409); // ยังรอยืนยัน
   } finally { srv.close(); }
 });
+
+test('route /restart: เปิดใหม่โดยไม่แตะไฟล์ · มี deploy รอยืนยัน = 409', async () => {
+  const dir = tmpServer();
+  const token = 'k'.repeat(40);
+  let exited = 0;
+  const app = express();
+  app.use('/api/_deploy', require('../routes/serverDeploy')({ serverDir: dir, exit: () => { exited++; }, tokenEnv: () => token }));
+  const srv = http.createServer(app).listen(0);
+  const base = `http://127.0.0.1:${srv.address().port}/api/_deploy`;
+  const post = (url, t, body) => fetch(base + url, { method: 'POST', headers: { 'x-deploy-token': t, 'content-type': 'application/json' }, body: JSON.stringify(body || {}) });
+  try {
+    assert.equal((await post('/restart', 'wrong')).status, 401);
+    const before = dep.manifest(dir);
+    const r = await (await post('/restart', token)).json();
+    assert.equal(r.restart, true);
+    await new Promise((res) => setTimeout(res, 1200));
+    assert.equal(exited, 1);
+    assert.deepEqual(dep.manifest(dir), before);
+    assert.equal(dep.status(dir).pending, null);
+    await post('/', token, { files: [f('lib/a.js', 'module.exports = "v2";\n')] }); // ค้าง pending
+    assert.equal((await post('/restart', token)).status, 409);
+  } finally { srv.close(); }
+});

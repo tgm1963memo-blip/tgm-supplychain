@@ -17,6 +17,9 @@ const EXCLUDED_CUSTOMERS = ['ST-001', 'ST-002'];
 const isExcludedCustomer = (code) => EXCLUDED_CUSTOMERS.includes(String(code || '').trim().toUpperCase());
 const DEFAULT_TYPE = 'ร้านค้าทั่วไป', DEFAULT_GROUP = 'ร้านค้าทั่วไป';
 
+// ลูกค้า Online เปิดรหัสใหม่เรื่อย ๆ — รหัสชุดนี้ในมาสเตอร์เป็นกลุ่ม Online ทุกราย (2026-12-23) รายใหม่จึงเข้า Online ไปก่อน ไม่ไปปนยอดร้านค้า
+const ONLINE_CODE_RE = /^01-ON-/i;
+
 const clean = (s) => String(s || '').replace(/\s+/g, ' ').trim();
 
 function loadMaster() {
@@ -25,7 +28,7 @@ function loadMaster() {
 }
 
 // → classify(code) = { type, group, known } · known = false คือรหัสที่ยังไม่อยู่ในมาสเตอร์ไฟล์
-//   ไม่อยู่ในมาสเตอร์: ออกบูธ (ตาม customer_profiles) → แถวออกบูธ · นอกนั้น → ร้านค้าทั่วไป (ตรงกับที่ฝ่ายขายลงไว้วันที่ 15 ธ.ค. 2569)
+//   ไม่อยู่ในมาสเตอร์: ออกบูธ (ตาม customer_profiles) → แถวออกบูธ · รหัส 01-ON-* → Online · นอกนั้น → ร้านค้าทั่วไป (ตรงกับที่ฝ่ายขายลงไว้วันที่ 15 ธ.ค. 2569)
 // ค่าที่แก้จากหน้าเว็บ (ตาราง exec_customer_groups, routes/execGroups.js 2026-12-18) มาก่อนมาสเตอร์ไฟล์ · source บอกที่มา
 function loadOverrides(db) {
   try {
@@ -46,7 +49,8 @@ function classifier(db, master = loadMaster(), overrides = loadOverrides(db)) {
       r = { type: clean(master.types.get(code)) || DEFAULT_TYPE, group: clean(master.groups.get(code)), known: true, source: 'master' };
     } else {
       const p = prof.get(code) || {};
-      r = { type: DEFAULT_TYPE, group: p.category === 'ออกบูธ' || p.corporate === 'ออกบูธ' ? 'ออกบูธ' : DEFAULT_GROUP, known: false, source: 'none' };
+      const booth = p.category === 'ออกบูธ' || p.corporate === 'ออกบูธ';
+      r = { type: DEFAULT_TYPE, group: booth ? 'ออกบูธ' : ONLINE_CODE_RE.test(code || '') ? 'Online' : DEFAULT_GROUP, known: false, source: 'none' };
     }
     cache.set(code, r);
     return r;
