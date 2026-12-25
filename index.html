@@ -92,26 +92,11 @@ tr[style*="color:#fff"]:hover td{background:#2B4C7E}
 .field label{display:block;font-size:12px;font-weight:600;color:var(--TX2);margin-bottom:4px}
 .field input,.field select,.field textarea{width:100%;padding:8px 10px;border:1px solid var(--BD);border-radius:7px;font-size:13px;font-family:var(--font);color:var(--TX)}
 .field input:focus,.field select:focus{outline:none;border-color:var(--BL);box-shadow:0 0 0 3px rgba(21,83,160,.1)}
-.slmc-list{max-height:180px;overflow:auto;border:1px solid var(--BD);border-radius:7px;padding:4px 6px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
-.field .slmc-list label.slmc-it{display:flex;gap:6px;align-items:center;font-size:12px;font-weight:400;color:var(--TX);margin:0;padding:3px 2px;cursor:pointer;min-width:0}
-.field .slmc-list input.u-slmc,.field .slmc-list input.u-bpc{width:14px;height:14px;padding:0;flex:none;margin:0}
-.slmc-it .mono{flex:none;min-width:44px;font-weight:600}
-.slmc-it .nm{color:var(--TX2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media (max-width:600px){.slmc-list{grid-template-columns:1fr}}
 .al{padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:11px;display:flex;align-items:flex-start;gap:8px}
 .ali{background:var(--LBL);color:var(--BL);border:1px solid rgba(21,83,160,.2)}
 .als{background:var(--LG);color:var(--G);border:1px solid rgba(10,89,64,.2)}
 .alw{background:var(--LY);color:var(--A);border:1px solid rgba(122,69,0,.2)}
 .tw table thead th{position:sticky;top:0;z-index:5}
-/* ตารางสิทธิ์ แผนก × ตำแหน่ง × หน้าระบบ: ตรึงหัวตาราง + คอลัมน์ชื่อหน้า เลื่อนภายในกรอบ (2026-11-05)
-   border-collapse:separate — แบบ collapse เส้นขอบของเซลล์ sticky หายตอนเลื่อน */
-.tw.perm-mx{max-height:calc(100vh - 250px);min-height:260px;overflow:auto;-webkit-overflow-scrolling:touch}
-.perm-mx table{border-collapse:separate;border-spacing:0}
-.perm-mx thead th{position:sticky;top:0;z-index:3;background:var(--W);box-shadow:inset 0 -1px 0 var(--BD);vertical-align:top}
-.perm-mx tbody td:first-child,.perm-mx thead th:first-child{position:sticky;left:0;background:var(--W);box-shadow:inset -1px 0 0 var(--BD)}
-.perm-mx tbody td:first-child{z-index:2;font-weight:500}
-.perm-mx thead th:first-child{z-index:4;box-shadow:inset -1px -1px 0 var(--BD)}
-.perm-mx tbody tr:hover td{background:var(--LBL)}
 @media (max-width:1024px){
   #app{grid-template-columns:220px 1fr}
   .card{padding:12px}
@@ -469,7 +454,6 @@ th{background:#FAFAFD;font-size:12px;font-weight:500;color:var(--TX3);border-bot
 td{border-bottom-color:#ECEEF4}
 tr:hover td{background:#FAFAFD}
 .mono{font-size:12.5px}
-/* ตารางจัดการผู้ใช้ (2026-12-01) */
 /* ใครเห็นยอดของใคร (2026-12-25) — ตาม DESIGN.md · Hallmark · component: access settings · states: hover focus active disabled loading error success */
 #sa-root{--sa-line:#ECEEF4;--sa-soft:#FAFAFD;font-size:14px;overflow-wrap:anywhere}
 #sa-root button{white-space:nowrap}
@@ -530,28 +514,52 @@ tr:hover td{background:#FAFAFD}
   .sa-t thead{display:none}.sa-t,.sa-t tbody{display:block}.sa-t tr{display:block;padding:10px 14px;border-bottom:1px solid var(--BD)}
   .sa-t td{display:block;border:0;padding:3px 0}.sa-t td[data-l]::before{content:attr(data-l);display:block;font-size:12px;color:var(--TX3)}
 }
-.usr-t td{vertical-align:top;padding-top:12px;padding-bottom:12px}
-.usr-t th{position:sticky;top:0;z-index:2}
-.usr-who{display:flex;gap:10px;align-items:flex-start;min-width:220px}
-.usr-av{flex:none;width:34px;height:34px;border-radius:50%;background:var(--LBL);color:var(--N);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600}
-.usr-av.off{background:var(--bg2);color:var(--TX3)}
-.usr-nm{font-weight:600;color:var(--TX);line-height:1.4}
-.usr-sub{font-size:12px;color:var(--TX3);line-height:1.5;overflow-wrap:anywhere}
-.usr-sub .mono{font-size:11.5px;color:var(--TX2)}
-.usr-dept{min-width:140px;line-height:1.4}
-.usr-chips{display:flex;flex-wrap:wrap;gap:4px;max-width:360px}
-.usr-chip{display:inline-flex;gap:4px;align-items:baseline;padding:1px 7px;border:1px solid var(--BD);border-radius:4px;background:#fff;font-size:12px;color:var(--TX2);white-space:nowrap}
-.usr-chip b{font-family:var(--mono);font-weight:500;color:var(--N)}
-.usr-chip.bp{background:#FAFAFD}
-.usr-lbl{font-size:11px;color:var(--TX3);margin:0 0 3px}
-.usr-none{font-size:12px;color:var(--TX3)}
-.usr-st{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;white-space:nowrap}
-.usr-st i{width:8px;height:8px;border-radius:50%;background:var(--G)}
-.usr-st.off{color:var(--TX3)}.usr-st.off i{background:#B5B8CC}
-.usr-act{white-space:nowrap;text-align:right}
-.usr-act .btn+.btn{margin-left:4px}
-tr.usr-off td{background:#FBFBFD}
-tr.usr-off .usr-nm{color:var(--TX2)}
+/* ผู้ใช้และสิทธิ์ (2026-12-25) — ตาม DESIGN.md · mockup: docs/mockups/users-perms.html */
+#um{font-size:14px;color:var(--TX);overflow-wrap:anywhere;--um-l:#ECEEF4;--um-s:#FAFAFD}
+#um h3{font-size:14px;font-weight:600;color:var(--N);margin:0 0 10px}.um-mut{color:var(--TX3);font-size:12.5px;font-weight:400}
+.um-tabs{display:flex;gap:4px;border-bottom:1px solid var(--BD);margin-bottom:16px;overflow-x:auto}
+.um-tabs button{font:inherit;border:0;border-bottom:2px solid transparent;background:none;padding:9px 14px;color:var(--TX2);cursor:pointer;white-space:nowrap}
+.um-tabs button:hover{color:var(--N)}.um-tabs button[aria-selected=true]{color:var(--N);font-weight:600;border-color:var(--N)}
+#um button:focus-visible,#um input:focus-visible,#um select:focus-visible{outline:2px solid var(--N);outline-offset:2px}#um .um-tabs button:focus-visible,#um .um-row:focus-visible,#um .um-it:focus-visible{outline-offset:-3px}
+#um .um-in{height:38px;border:1px solid var(--BD);border-radius:8px;padding:0 12px;background:var(--W);min-width:0;width:100%;font:inherit;color:var(--TX);margin:0}
+#um input[type=checkbox],#um input[type=radio]{accent-color:var(--N);width:16px;height:16px;flex:none;margin:0}
+.um-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}#um .um-bar input.um-in{flex:1 1 240px;max-width:400px}#um .um-bar select.um-in{width:auto}.um-bar .um-end{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.um-pill{font:inherit;font-size:13.5px;border:1px solid var(--BD);background:var(--W);border-radius:8px;min-height:38px;padding:0 13px;color:var(--TX2);white-space:nowrap;cursor:pointer}.um-pill:hover{border-color:var(--navy-300)}.um-pill[aria-pressed=true]{background:var(--N);border-color:var(--N);color:#fff}.um-pill b{font-weight:600;margin-left:5px}
+.um-note{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;border-radius:10px;padding:10px 16px;background:var(--LY);color:var(--A);margin-bottom:12px}
+.um-card{background:var(--W);border:1px solid var(--BD);border-radius:10px;min-width:0}.um-list{overflow:clip}
+.um-lay{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}.um-lay.open{grid-template-columns:minmax(0,1fr) 430px}
+.um-row,.um-hd{display:grid;grid-template-columns:minmax(200px,1.5fr) minmax(130px,1fr) minmax(130px,.9fr) minmax(170px,1.2fr) 16px;gap:16px;align-items:center;padding:0 16px}
+.open .um-row,.open .um-hd{grid-template-columns:minmax(150px,1.3fr) minmax(110px,.9fr) minmax(120px,1fr) 16px}.open .um-pos{display:none}
+.um-hd{font-size:12px;color:var(--TX3);min-height:34px;border-bottom:1px solid var(--BD)}
+.um-dept{padding:8px 16px;background:var(--um-s);border-bottom:1px solid var(--um-l)}.um-dept b{font-weight:600;color:var(--N);margin-right:8px}
+.um-row{font:inherit;color:inherit;width:100%;border:0;border-bottom:1px solid var(--um-l);background:none;text-align:left;min-height:50px;padding-block:6px;cursor:pointer}.um-row:hover{background:var(--um-s)}.um-row[aria-expanded=true]{background:var(--LBL)}.um-row>span{min-width:0}.um-row b{font-weight:600}.um-row.off{color:var(--TX3)}.um-go{color:var(--TX3);font-size:18px}
+.um-tag{display:inline-block;border-radius:4px;padding:0 7px;font-size:12px;line-height:20px;font-weight:400;background:var(--LBL);color:var(--N);white-space:nowrap}.um-tag.w{background:var(--LY);color:var(--A)}.um-tag.g{background:var(--LG);color:var(--G)}.um-warn{color:var(--A);font-weight:500;font-size:13px}
+.um-panel{position:sticky;top:12px;display:flex;flex-direction:column;max-height:calc(100vh - 90px)}
+.um-ph{display:flex;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--um-l)}.um-ph h2,.um-eh h2{font-size:16px;line-height:1.5;font-weight:600;color:var(--N);margin:0}.um-ph h2:focus{outline:0}
+.um-x{border:0;background:none;width:36px;height:36px;border-radius:8px;font-size:20px;flex:none;color:var(--TX2);cursor:pointer}.um-x:hover{background:var(--LBL)}
+.um-pb{overflow:auto;padding:0 18px}.um-sec{padding:16px 0;border-bottom:1px solid var(--um-l)}.um-sec:last-child{border:0}
+.um-f{display:grid;grid-template-columns:112px minmax(0,1fr);gap:8px 12px;align-items:center}.um-f>label{color:var(--TX2);font-size:13px;margin:0}
+.um-codes{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.um-code{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--BD);border-radius:6px;padding-left:9px;font-size:13px}.um-code button{font:inherit;border:0;background:none;min-width:30px;height:30px;color:var(--TX3);font-size:16px;cursor:pointer}.um-code button.m{font-size:12px;color:var(--N);text-decoration:underline;padding:0}.um-code button:not(.m):hover{color:var(--R)}
+.um-lnk{font:inherit;font-size:13px;border:0;background:none;color:var(--N);text-decoration:underline;text-underline-offset:3px;padding:4px 0;text-align:left;cursor:pointer}
+.um-pk{border:1px solid var(--BD);border-radius:8px;max-height:220px;overflow:auto;margin-top:6px}.um-pk button{font:inherit;font-size:13px;display:block;width:100%;text-align:left;border:0;background:none;min-height:36px;padding:4px 12px;cursor:pointer}.um-pk button:hover{background:var(--LBL)}.um-pk p{margin:0;padding:8px 12px}
+.um-pf{border-top:1px solid var(--BD);padding:12px 18px;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;background:var(--um-s);border-radius:0 0 10px 10px}.um-pf .l{margin-right:auto}
+.um-ck{display:flex;gap:10px;align-items:center;min-height:36px;cursor:pointer;font-weight:400;margin:0}
+#um fieldset{border:0;padding:0;margin:0;min-width:0}#um legend{font-weight:600;padding:0;margin-bottom:6px}
+#um details summary{cursor:pointer;font-weight:600;color:var(--N)}
+.um-two{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start}.um-nav{position:sticky;top:12px;max-height:calc(100vh - 170px);overflow:auto}
+.um-it{font:inherit;color:inherit;display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;border:0;border-bottom:1px solid var(--um-l);background:none;text-align:left;padding:7px 14px;min-height:42px;cursor:pointer}.um-it:hover{background:var(--um-s)}.um-it[aria-current=true]{background:var(--LBL);font-weight:600;color:var(--N)}.um-it>:last-child{white-space:nowrap}
+.um-eh{padding:16px 20px;border-bottom:1px solid var(--um-l);display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;align-items:center}
+.um-line,.um-grp{display:grid;grid-template-columns:180px minmax(0,1fr);gap:4px 20px;padding:12px 20px;border-bottom:1px solid var(--um-l)}.um-grp:last-child{border:0}.um-line{align-items:center}.um-line>label{font-weight:600;color:var(--N);margin:0}#um .um-line .um-in{max-width:320px}.um-line.chg{background:var(--LY)}.um-line .r{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+.um-gh{display:flex;gap:10px;align-items:flex-start;padding-top:7px;font-weight:600;color:var(--N);cursor:pointer;margin:0}#um .um-gh input{margin-top:3px}.um-gh .um-mut{display:block}
+.um-cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 14px}.um-cells .um-ck{border-radius:6px;padding:0 8px;line-height:1.4}.um-cells .um-ck:hover{background:var(--um-s)}.um-cells .um-ck.no{color:var(--TX3)}.um-cells .um-ck.chg{background:var(--LY);color:var(--A)}.um-cells .um-ck .um-mut{margin-left:auto}.um-cells .um-ck.chg .um-mut{color:var(--A)}
+.um-save{position:sticky;bottom:12px;margin-top:16px;padding:12px 18px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;border-color:var(--navy-300);box-shadow:0 12px 32px rgba(17,20,74,.18);z-index:5}.um-save p{margin:0;flex:1 1 300px}.um-save div{display:flex;gap:8px}
+.um-pg{display:grid;grid-template-columns:minmax(180px,260px) minmax(0,1fr) auto;gap:16px;align-items:center;padding:8px 16px;border-bottom:1px solid var(--um-l)}.um-pg.no{background:var(--LY)}
+.um-empty{padding:28px;text-align:center;color:var(--TX3);margin:0}
+@media (max-width:1180px){.um-lay.open{grid-template-columns:minmax(0,1fr)}.um-lay.open>.um-main{display:none}.um-panel{position:static;max-height:none}.um-grp{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:860px){.um-two{grid-template-columns:minmax(0,1fr)}.um-nav{position:static;max-height:240px}.um-line{grid-template-columns:minmax(0,1fr)}
+  #um .btn,.um-pill,.um-it,.um-cells .um-ck,.um-tabs button,.um-pk button{min-height:44px}#um .um-in{height:44px;font-size:16px}.um-code button{min-width:40px;height:40px}
+  .um-hd{display:none}.um-row,.open .um-row{grid-template-columns:minmax(0,1fr) 16px;gap:2px 10px;padding-block:10px}.um-row>span:not(.um-go){grid-column:1}.um-row .um-go{grid-column:2;grid-row:1/5}
+  .um-f{grid-template-columns:minmax(0,1fr);gap:4px}#um .um-f>.um-in{margin-bottom:8px}.um-pg{grid-template-columns:minmax(0,1fr) auto;gap:2px 12px}.um-pg .w{grid-column:1/-1;grid-row:2}.um-bar .um-end{margin-left:0}}
 /* badges & alerts: สีมีความหมาย + ข้อความกำกับเสมอ */
 .badge{border-radius:4px;font-weight:500;font-size:12px;padding:1px 8px}
 .ali{border-color:transparent}.als{border-color:transparent}.alw{border-color:transparent}.ald{border-color:transparent}
@@ -5162,7 +5170,7 @@ function expAudit() {
 }
 
 // ════════════════════════════════════════════════
-// pgUsers() — จัดการผู้ใช้จาก localStorage
+// ข้อมูล Role + รหัส Bplus ที่หน้า "ผู้ใช้และสิทธิ์" ใช้ (หน้าอยู่ถัดลงไป)
 // ════════════════════════════════════════════════
 function userRoleDefs(){
   const roles=typeof _getRoles==='function'?_getRoles():{};
@@ -5170,63 +5178,6 @@ function userRoleDefs(){
 }
 function userRoleLabel(role){
   return userRoleDefs()[role]?.label||role||'';
-}
-function userRoleOptions(selected=''){
-  return Object.entries(userRoleDefs()).map(([k,r])=>`<option value="${esc(k)}" ${String(selected)===String(k)?'selected':''}>${esc(r.label||k)}</option>`).join('');
-}
-const USERS_ROLE_BADGE = {superadmin:'bbr',manager:'bba',planning:'bbl',warehouse:'bbg',sales:'bbp'};
-// Split out of pgUsers() 2026-08-27 (stale-while-revalidate pass) so Phase 1 can paint it
-// synchronously from a peeked cache before the network round-trip. `users` here can be either the
-// raw CACHE'd remote array (is_active as 0/1, no `.active`) or the post-fetch transformed one
-// (`.active` boolean added) — the template below already reads `u.active||u.is_active`, so both
-// shapes render correctly without needing to normalize on the peek path.
-function usersRenderBody(users) {
-  const ROLE_BADGE = USERS_ROLE_BADGE;
-  document.getElementById('ct').innerHTML = `
-  <div class="ch" style="margin-bottom:14px">
-    <div>
-      <div class="ct2">ผู้ใช้ทั้งหมด (${users.length})</div>
-      <div style="font-size:12px;color:var(--TX3)">Role ใช้ชุดเดียวกับหน้า "สิทธิ์การใช้งาน" และมีผลกับเมนูหลัง Login ใหม่</div>
-    </div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <button class="btn btn-sm" onclick="_permTab='roles';nav('perms')">จัดการ Role</button>
-      <button class="btn btn-sm" onclick="usersDownloadTemplate()">⬇️ Template</button>
-      <button class="btn btn-sm" onclick="document.getElementById('users-import-file').click()">⬆️ นำเข้า Excel</button>
-      <input type="file" id="users-import-file" accept=".xlsx,.xls,.csv" style="display:none" onchange="usersImportFile(event)">
-      <button class="btn btn-sm btn-p" onclick="showAddUser()">+ เพิ่มผู้ใช้</button>
-    </div>
-  </div>
-  <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
-    <input type="text" id="users-q" value="${esc(window._usersQ||'')}" placeholder="🔍 ค้นหา UID / ชื่อ / แผนก / ตำแหน่ง / Role / อีเมล / รหัส Sales / รหัส Bplus" oninput="window._usersQ=this.value;usersFilterRows()" style="flex:1;max-width:520px;padding:7px 10px;border:1px solid var(--BD);border-radius:7px;font-size:13px">
-    <span id="users-q-n" style="font-size:12px;color:var(--TX3)"></span>
-  </div>
-  <div class="card" style="padding:0;overflow:hidden"><div class="tw tw-scroll" style="border:0;border-radius:0"><table class="usr-t">
-    <thead><tr><th>ผู้ใช้</th><th>แผนก / ตำแหน่ง</th><th>Role</th><th>รหัสขายที่ผูก</th><th>สถานะ</th><th style="text-align:right">จัดการ</th></tr></thead>
-    <tbody id="users-tbody">${users.map((u,i) => {const on=!!(u.active||u.is_active);return `<tr class="${on?'':'usr-off'}" data-q="${esc([u.uid,u.name,u.department,u.position,userRoleLabel(u.role),u.role,u.email,u.slm_id,u.slm_codes,u.slm_codes?slmKeyName(u.slm_codes):'',u.bplus_codes,_userBpName(u.bplus_codes)].filter(Boolean).join(' ').toLowerCase())}">
-      <td><div class="usr-who"><span class="usr-av ${on?'':'off'}" aria-hidden="true">${esc(_usrInitial(u.name))}</span><div>
-        <div class="usr-nm">${esc(u.name||'—')}</div>
-        <div class="usr-sub">UID <span class="mono">${esc(u.uid)}</span>${u.slm_id?` · SLM <span class="mono">${esc(u.slm_id)}</span>`:''}</div>
-        ${u.email?`<div class="usr-sub">${esc(u.email)}</div>`:''}
-      </div></div></td>
-      <td class="usr-dept"><div>${esc(u.department||'—')}</div>${u.position?`<div class="usr-sub">${esc(u.position)}</div>`:''}</td>
-      <td><span class="badge ${ROLE_BADGE[u.role]||'bbgr'}" style="white-space:nowrap">${esc(userRoleLabel(u.role))}</span></td>
-      <td>${_usrCodeCell(u)}</td>
-      <td><span class="usr-st ${on?'':'off'}"><i aria-hidden="true"></i>${on?'ใช้งาน':'ระงับอยู่'}</span></td>
-      <td class="usr-act">
-        <button class="btn btn-xs" onclick="showEditUser(${i})">แก้ไข</button>
-        <button class="btn btn-xs" onclick="toggleUserActive(${i})">${on?'ระงับ':'เปิดใช้'}</button>
-      </td>
-    </tr>`;}).join('')}</tbody>
-  </table></div></div>`;
-  usersFilterRows();
-  // ชื่อพนักงาน Bplus โหลดครั้งแรก → วาดตารางใหม่ให้เห็นชื่อ (ครั้งเดียว)
-  if(!_userBpList) _userBpLoad().then(()=>{if(_isActivePage('users')) usersRenderBody(users);});
-}
-// ค้นหาผู้ใช้ (2026-10-07) — กรองแถวในตาราง (ไม่วาดใหม่ ปุ่มแก้ไขยังอ้าง index เดิมได้)
-function usersFilterRows(){
-  const q=String(window._usersQ||'').trim().toLowerCase(),rows=[...document.querySelectorAll('#users-tbody tr')];
-  let n=0;rows.forEach(tr=>{const ok=!q||q.split(/\s+/).every(w=>(tr.dataset.q||'').includes(w));tr.style.display=ok?'':'none';if(ok)n++;});
-  const el=document.getElementById('users-q-n');if(el)el.textContent=q?`พบ ${n} จาก ${rows.length} คน`:'';
 }
 // รายชื่อพนักงานขาย Bplus โรงงาน (bplus_salesman_map) — สำหรับแสดงชื่อและช่องเลือกรหัส
 let _userBpList=null;
@@ -5236,96 +5187,300 @@ async function _userBpLoad(force){
   _userBpList=r.error?[]:(r.data?.rows||[]).map(x=>({code:String(x.bp_code||'').trim(),name:String(x.bp_name||''),slm:x.slm_code||'',customers:x.customers||0}));
   return _userBpList;
 }
-// ตารางผู้ใช้: ตัวอักษรย่อในวงกลม (ข้าม "คุณ" และสระหน้า) + ป้ายรหัสขาย (ชื่อตัดเบอร์โทรออก, ชื่อเต็มอยู่ใน tooltip)
-function _usrInitial(name){
-  const s=String(name||'').replace(/^คุณ\s*/,'');const m=s.match(/[ก-ฮA-Za-z0-9]/);return m?m[0].toUpperCase():'?';
-}
 function _usrShortName(n){return String(n||'').replace(/[\s.\-]*0\d[\d\s\-]{7,}$/,'').trim();}
-function _usrChips(list,cls){
-  return `<div class="usr-chips">${list.map(([c,n])=>{const sn=_usrShortName(n);return `<span class="usr-chip ${cls}" title="${esc(n&&n!==c?`${c} ${n}`:c)}"><b>${esc(c)}</b>${sn&&sn!==c?esc(sn):''}</span>`;}).join('')}</div>`;
-}
-function _usrCodeCell(u){
-  const nm=Object.fromEntries((DB.get('remote_salesmen_cache')||[]).map(x=>[String(x.slm_id||'').trim(),String(x.name||'')]));
-  const slm=[...slmKeySet(u.slm_codes)].map(c=>[c,nm[c]||(typeof salesNameFor==='function'?salesNameFor(c):'')||'']);
-  const bp=String(u.bplus_codes||'').split(',').map(x=>x.trim()).filter(Boolean).map(c=>[c,((_userBpList||[]).find(x=>x.code===c)||{}).name||'']);
-  if(!slm.length&&!bp.length) return '<span class="usr-none">ยังไม่ผูกรหัส</span>';
-  let h='';
-  if(slm.length) h+=`<div class="usr-lbl">Express</div>${_usrChips(slm,'')}`;
-  if(bp.length) h+=`<div class="usr-lbl" style="${slm.length?'margin-top:6px':''}">Bplus โรงงาน</div>${_usrChips(bp,'bp')}`;
-  return h;
-}
-function _userBpName(codes){
-  return String(codes||'').split(',').map(x=>x.trim()).filter(Boolean).map(c=>{const m=(_userBpList||[]).find(x=>x.code===c);return m?`${c} ${m.name}`:c;}).join(', ');
-}
-// ฐานราคาต่ำสุดที่เสนอเองได้ (2026-10-07, ใบเสนอราคา) — ต่ำกว่านี้ต้องขออนุมัติ · ค่าเริ่มต้น E (Sales ทั่วไปใช้ E/F/G)
-function _userMinTierField(cur){
-  return `<div class="field"><label>ฐานราคาต่ำสุดที่เสนอเองได้ (ใบเสนอราคา)</label><select id="u-mintier">${['A','B','C','D','E','F','G'].map(t=>`<option value="${t}" ${t===cur?'selected':''}>ฐาน ${t}${t==='E'?' (ค่าเริ่มต้น)':''} — ใช้ ${t}–G ได้เอง</option>`).join('')}</select></div>`;
-}
-// สิทธิ์เห็นทุน/อัตรากำไร (2026-11-16, ผู้ใช้ยืนยัน: ติ๊กรายคน) — เฉพาะ Super Admin ตั้งได้ (server ตรวจซ้ำ) · Super Admin เห็นเสมอ
-function _userSeeCostField(cur,role){
-  if(ROLE!=='superadmin')return '';
-  return `<div class="field"><label>สิทธิ์เห็นทุนและอัตรากำไร</label><label style="display:flex;align-items:center;gap:8px;font-weight:400;cursor:pointer"><input type="checkbox" id="u-seecost" ${Number(cur)===1?'checked':''} style="width:auto"> เห็นทุนสินค้าและกำไรขั้นต้นบนหน้ายอดขาย${role==='superadmin'?' <span style="color:var(--TX3);font-size:12px">(Super Admin เห็นเสมอ)</span>':''}</label></div>`;
-}
-function _userBplusField(cur){
-  const sel=new Set(String(cur||'').split(',').map(x=>x.trim()).filter(Boolean));
-  const list=[...(_userBpList||[])];
-  [...sel].forEach(c=>{if(!list.some(x=>x.code===c))list.unshift({code:c,name:'(ไม่พบใน Bplus)',customers:0});});
-  list.sort((a,b)=>(sel.has(b.code)?1:0)-(sel.has(a.code)?1:0)||a.code.localeCompare(b.code,'th',{numeric:true}));
-  const opts=list.map(x=>`<label class="slmc-it" title="${esc(x.code+' '+x.name)}"><input type="checkbox" class="u-bpc" value="${esc(x.code)}" ${sel.has(x.code)?'checked':''}><span class="mono">${esc(x.code)}</span><span class="nm">${esc(x.name)}${x.slm?` → ${esc(x.slm)}`:''}${x.customers?` · ${x.customers} ลูกค้า`:''}</span></label>`).join('');
-  return `<div class="field" style="grid-column:1/-1"><label>รหัสพนักงานขายใน Bplus (โรงงาน TGM) — ยอดโรงงานของรหัสนี้นับเป็นของผู้ใช้นี้ (เลือกได้หลายรหัส)</label>
-    <input type="text" placeholder="🔍 ค้นหารหัส/ชื่อ" oninput="const q=this.value.toLowerCase();this.nextElementSibling.querySelectorAll('label').forEach(l=>l.style.display=l.innerText.toLowerCase().includes(q)?'':'none')" style="margin-bottom:4px">
-    <div class="slmc-list">${opts||'<span style="color:var(--TX3);font-size:12px">ยังไม่มีรายชื่อพนักงานขายจาก Bplus</span>'}</div></div>`;
-}
+// ── ผู้ใช้และสิทธิ์ (2026-12-25) — รวม "จัดการผู้ใช้" + "สิทธิ์การใช้งาน" · mockup: docs/mockups/users-perms.html ──
+// ตั้งสิทธิ์ที่ตำแหน่งที่เดียว (Role + ยอดขายที่เห็น + หน้าที่เข้าได้, server: lib/positions.js) ผู้ใช้แค่เลือกตำแหน่ง
+// แท็บตำแหน่ง/ปิดหน้า = superadmin เท่านั้น (เท่ากับหน้า "สิทธิ์การใช้งาน" เดิม) · W = ตำแหน่งที่แก้แต่ยังไม่บันทึก
+let _um={tab:'users',users:[],pos:null,active:false,teams:[],err:'',q:'',fd:'',flt:'',sel:'',d:null,o:null,cq:'',ex:false,W:{},cur:'',busy:false};
+const _umSuper=()=>ROLE==='superadmin';
+const _umDept=d=>d||'ไม่ระบุแผนก',_umPosName=p=>p?.position||'ไม่ระบุตำแหน่ง';
+const _umP=k=>(_um.pos||[]).find(p=>p.key===k);
+const _umOn=u=>!!(u.active||u.is_active);
+const _umList=s=>String(s||'').split(',').map(x=>x.trim()).filter(Boolean);
 
-// Stale-while-revalidate (2026-08-27, "เข้าหน้าไหนก็ไม่ต้องรอโหลดข้อมูล"): Phase 1 paints the
-// user list immediately if it's ever been fetched this session (CACHE.peek('users'), synchronous);
-// Phase 2 is the same SB.getUsers() call this always made — 2026-08-2x's real fix (hydrate from the
-// server, never trust only DB.get('users')) is fully preserved, only the CACHE wrapper + sequencing
-// are new. 'users' is deliberately NOT in CACHE.PERSIST_KEYS (see the object's definition) — this is
-// a low-traffic admin page, so no localStorage persistence of user/role data across browser sessions.
-async function pgUsers() {
-  const cached = CACHE.peek('users');
-  if (cached) usersRenderBody(cached);
-  else document.getElementById('ct').innerHTML = '<div style="padding:30px;text-align:center;color:var(--TX3)">กำลังโหลด...</div>';
-
-  let users;
-  try {
-    const remote = await CACHE.get('users', () => SB.getUsers());
-    if (!_isActivePage('users')) return;
-    // is_active comes back from SQLite as an integer 0/1, not a boolean — `!== false` was always
-    // true for both (found by /qa-tester review), which showed every suspended user as "Active" and
-    // made the toggle button compute the wrong next state.
-    users = remote.map(u => ({ ...u, active: !!u.is_active }));
-    DB.set('users', users);
-    // รายชื่อ Sales จาก Express สำหรับช่อง "รหัส Sales ใน Express" ในฟอร์มแก้ไขผู้ใช้
-    if (!(DB.get('remote_salesmen_cache') || []).length && SB?.getSalesmen) SB.getSalesmen().catch(e => console.warn('getSalesmen:', e.message || e));
-  } catch (e) {
-    if (!_isActivePage('users')) return;
-    console.error('pgUsers: โหลดจาก server ไม่สำเร็จ', e);
-    users = cached || DB.get('users') || [];
-    toast('โหลดรายชื่อผู้ใช้จาก server ไม่สำเร็จ (' + (e.message || e) + ') — แสดงข้อมูล cache ล่าสุดแทน', 'warn');
+async function pgUsers(){
+  const peek=CACHE.peek('users');
+  _um.users=(peek||DB.get('users')||[]).map(u=>({...u,active:_umOn(u)}));
+  if(!_umSuper()&&_um.tab!=='users') _um.tab='users';
+  umDraw();
+  const [users,pos]=await Promise.all([CACHE.get('users',()=>SB.getUsers()).catch(e=>({err:e})),apiFetch('/api/positions'),syncPermsFromServer()]);
+  // รายชื่อ Sales จาก Express สำหรับช่องค้นหารหัส
+  if(!(DB.get('remote_salesmen_cache')||[]).length&&SB?.getSalesmen) SB.getSalesmen().catch(e=>console.warn('getSalesmen:',e.message||e));
+  if(users.err) toast('โหลดรายชื่อผู้ใช้จาก server ไม่สำเร็จ ('+(users.err.message||users.err)+') แสดงข้อมูลล่าสุดในเครื่องแทน','warn');
+  else{_um.users=users.map(u=>({...u,active:!!u.is_active}));DB.set('users',_um.users);}
+  _um.err=pos.error?pos.error.message:'';
+  if(!pos.error){
+    const fresh=(_um.pos||[]).filter(p=>p.isNew&&_um.W[p.key]&&!pos.data.positions.some(x=>x.key===p.key));
+    Object.assign(_um,{pos:[...pos.data.positions,...fresh],active:pos.data.active,teams:pos.data.teams});
+    Object.keys(_um.W).forEach(k=>{if(!_umP(k)||!_umDirtyPos(k))delete _um.W[k];});
   }
-  usersRenderBody(users);
+  if(!_isActivePage('users')) return;
+  umDraw();
+  const r=await Promise.all([apiFetch('/api/sales_teams/access'),_userBpList?null:_userBpLoad()]);
+  if(!r[0].error) _sa.data=r[0].data;
+  if(_isActivePage('users')) umDraw();
 }
-async function toggleUserActive(i){
-  const us=DB.get('users')||[];const u=us[i];if(!u)return;
-  const nextActive=!(u.active||u.is_active);
+function umDraw(){
+  const ct=document.getElementById('ct');if(!ct||!_isActivePage('users'))return;
+  const a=document.activeElement,id=a&&ct.contains(a)?a.id:'',pos=a&&(a.type==='search'||a.type==='text')?a.selectionStart:null;
+  const sc=[...ct.querySelectorAll('[data-us]')].map(e=>[e.dataset.us,e.scrollTop]);
+  _sa.embed=_um.tab==='review'?'review':_um.tab==='users'&&_um.sel?'person':'';
+  const tabs=[['users','ผู้ใช้'],...(_umSuper()?[['pos','ตำแหน่งและสิทธิ์'],['pages','ปิดหน้าชั่วคราว']]:[])];
+  ct.innerHTML=`<div id="um"><div class="um-tabs" role="tablist">${tabs.map(([k,l])=>`<button type="button" role="tab" id="um-t-${k}" aria-selected="${_um.tab===k}" onclick="umTab('${k}')">${l}</button>`).join('')}</div>
+    ${_um.err?`<div class="um-note" role="alert"><span>โหลดข้อมูลตำแหน่งไม่สำเร็จ: ${esc(_um.err)} ถ้าเพิ่งอัปเดตเว็บ ให้อัปเดตและรีสตาร์ต server ด้วย</span><button type="button" class="btn btn-sm" onclick="pgUsers()">ลองอีกครั้ง</button></div>`:''}
+    ${_um.tab==='pos'?_umPosHtml():_um.tab==='pages'?_umPagesHtml():_um.tab==='review'?_umReviewHtml():_umUsersHtml()}</div>`;
+  ct.querySelectorAll('[data-ind="1"]').forEach(e=>{e.indeterminate=true;});
+  if(_sa.embed) saRender();
+  sc.forEach(([k,t])=>{const e=ct.querySelector(`[data-us="${k}"]`);if(e)e.scrollTop=t;});
+  if(id){const e=document.getElementById(id);if(e){e.focus({preventScroll:true});if(pos!=null)try{e.setSelectionRange(pos,pos);}catch(_){}}}
+}
+async function umTab(t){
+  if(_umBusyUser()) return;
+  const from=_um.tab;_sa.tab=t==='review'?'review':'people';
+  _um.sel='';_um.d=_um.o=null;_um.tab=t;umDraw();
+  if(t==='review') return saReview();
+  if(from==='review') return pgUsers(); // การเปิดใช้อาจเอารหัสที่ติ๊กซ้ำออก จึงโหลดผู้ใช้ใหม่
+}
+function _umStagedNote(){
+  return _um.pos&&!_um.active&&_stmCanEdit()?`<div class="um-note"><span>สิทธิ์ดูยอดขายที่ตั้งในหน้านี้ยังไม่มีผล ทุกคนยังเห็นยอดแบบเดิมจนกว่าจะเปิดใช้</span><button type="button" class="btn btn-sm" id="um-rv" onclick="umTab('review')">ตรวจผลและเปิดใช้</button></div>`:'';
+}
+function _umReviewHtml(){return `<div class="um-bar"><button type="button" class="btn" onclick="umTab('users')">กลับไปรายชื่อ</button></div><div id="sa-root"></div>`;}
+
+// ── รายชื่อผู้ใช้ ──
+const _umSeller=u=>['sales','sales_officer','sales_worker'].includes(u.role);
+const _umNoCode=u=>_umOn(u)&&_umSeller(u)&&!_umList(u.slm_codes).length&&!_umList(u.bplus_codes).length&&!u.slm_id;
+const _UM_FLT={'':()=>true,code:_umNoCode,off:u=>!_umOn(u)};
+function _umSlmNames(){return new Map((DB.get('remote_salesmen_cache')||[]).map(x=>[String(x.slm_id||'').trim(),String(x.name||'')]));}
+function _umCodeName(c,bp,names){return _usrShortName(bp?((_userBpList||[]).find(x=>x.code===c)||{}).name||'':names.get(c)||(typeof salesNameFor==='function'&&salesNameFor(c)!==c?salesNameFor(c):'')||'');}
+function _umUsersHtml(){
+  const names=_umSlmNames(),w=_um.q.trim().toLowerCase().split(/\s+/);
+  const hay=u=>[u.uid,u.name,u.department,u.position,userRoleLabel(u.role),u.email,u.slm_id,u.slm_codes,u.bplus_codes,..._umList(u.slm_codes).map(c=>names.get(c)||'')].filter(Boolean).join(' ').toLowerCase();
+  const L=_um.users.filter(u=>_UM_FLT[_um.flt](u)&&(!_um.fd||(u.department||'-')===_um.fd)&&(h=>w.every(x=>h.includes(x)))(hay(u)));
+  const depts=[...new Set(_um.users.map(u=>u.department||''))].sort((a,b)=>(!a)-(!b)||a.localeCompare(b,'th'));
+  return `${_umStagedNote()}<div class="um-lay ${_um.d?'open':''}"><div class="um-main"><div class="um-bar">
+    <input class="um-in" type="search" id="um-q" aria-label="ค้นหาผู้ใช้" placeholder="ค้นหาชื่อ UID อีเมล หรือรหัสขาย" value="${esc(_um.q)}" oninput="_um.q=this.value;umDraw()">
+    <select class="um-in" id="um-fd" aria-label="แผนก" onchange="_um.fd=this.value;umDraw()"><option value="">ทุกแผนก</option>${depts.map(d=>`<option value="${esc(d||'-')}" ${_um.fd===(d||'-')?'selected':''}>${esc(_umDept(d))}</option>`).join('')}</select>
+    ${[['','ทั้งหมด'],['code','เซลล์ที่ยังไม่มีรหัส'],['off','ระงับอยู่']].map(([k,l])=>`<button type="button" class="um-pill" id="um-f-${k||'all'}" aria-pressed="${_um.flt===k}" onclick="_um.flt='${k}';umDraw()">${l}<b>${_um.users.filter(_UM_FLT[k]).length}</b></button>`).join('')}
+    <div class="um-end"><button type="button" class="btn" onclick="umImportMenu()">นำเข้าหลายคน</button><input type="file" id="users-import-file" accept=".xlsx,.xls,.csv" style="display:none" onchange="usersImportFile(event)"><button type="button" class="btn btn-n" id="um-add" ${_um.pos?'':'disabled'} onclick="umAdd()">เพิ่มผู้ใช้</button></div></div>
+  <section class="um-card um-list" aria-label="รายชื่อผู้ใช้"><div class="um-hd"><span>ชื่อ</span><span class="um-pos">ตำแหน่ง</span><span>เห็นยอดขาย${_um.pos&&!_um.active?' (เมื่อเปิดใช้)':''}</span><span>รหัสขาย</span><span></span></div>
+  ${depts.map(d=>{const g=L.filter(u=>(u.department||'')===d);return g.length?`<div class="um-dept"><b>${esc(_umDept(d))}</b><span class="um-mut">${g.length} คน</span></div>`+g.map(u=>_umRowHtml(u,names)).join(''):'';}).join('')||`<p class="um-empty">${_um.users.length?'ไม่พบผู้ใช้ที่ตรงกับตัวกรอง':'กำลังโหลด…'}</p>`}</section></div>${_um.d?_umPanelHtml(names):''}</div>`;
+}
+function _umRowHtml(u,names){
+  const on=_umOn(u),c=[..._umList(u.slm_codes),..._umList(u.bplus_codes)],s=_sa.data&&_sa.data.users.find(x=>x.uid===u.uid);
+  if(!c.length&&u.slm_id) c.push(u.slm_id);
+  return `<button type="button" class="um-row ${on?'':'off'}" id="um-r-${esc(u.uid)}" aria-expanded="${_um.sel===u.uid}" data-v="${esc(u.uid)}" onclick="umPick(this.dataset.v)"><span><b>${esc(u.name||'—')}</b> <span class="um-mut">UID ${esc(u.uid)}</span>${u.role==='superadmin'?' <span class="um-tag">Super Admin</span>':''}${on?'':' <span class="um-tag w">ระงับอยู่</span>'}</span>
+    <span class="um-pos">${esc(u.position||'ไม่ระบุ')}</span><span>${s?esc(_saBrief(s)):''}${s&&s.set?' <span class="um-tag">เฉพาะคนนี้</span>':''}</span>
+    <span title="${esc(c.map(x=>`${x} ${names.get(x)||''}`.trim()).join(', '))}">${c.length?`<span class="mono">${esc(c.slice(0,3).join(', '))}</span>${c.length>3?` <span class="um-mut">และอีก ${c.length-3} รหัส</span>`:''}`:_umNoCode(u)?'<span class="um-warn">ยังไม่มีรหัส</span>':''}</span><span class="um-go" aria-hidden="true">›</span></button>`;
+}
+function umImportMenu(){
+  if(_umBusyUser()) return;
+  openMod(`<div class="mh"><div class="mt2">นำเข้าผู้ใช้หลายคน</div><span class="mx" onclick="closeM()">✕</span></div>
+    <p style="margin:0 0 14px">ดาวน์โหลดไฟล์ตัวอย่างที่มีรายชื่อปัจจุบัน แก้หรือเพิ่มแถว แล้วนำเข้ากลับ ระบบจะให้ตรวจก่อนบันทึก</p>
+    <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="btn" onclick="usersDownloadTemplate()">ดาวน์โหลดไฟล์ตัวอย่าง</button><button class="btn btn-n" onclick="closeM();document.getElementById('users-import-file').click()">เลือกไฟล์นำเข้า</button></div>`);
+}
+
+// ── แผงแก้ไขผู้ใช้ ──
+const _umForm=u=>({uid:u.uid||'',name:u.name||'',key:u.uid?_permGroupKey(u):'',email:u.email||'',pwd:'',codes:_umList(u.slm_codes),bps:_umList(u.bplus_codes),main:String(u.slm_id||'').trim(),tier:u.min_price_tier||'E',cost:Number(u.can_see_cost)===1,on:u.uid?_umOn(u):true,sup:u.role==='superadmin'});
+const _umUserDirty=()=>!!_um.d&&(JSON.stringify(_um.d)!==JSON.stringify(_um.o)||(!!_um.sel&&_um.sel in _sa.draft));
+function _umBusyUser(){if(_um.busy)return true;if(!_umUserDirty())return false;toast('บันทึกหรือยกเลิกข้อมูลผู้ใช้ที่แก้อยู่ก่อน','warn');return true;}
+function _umOpen(u){
+  _um.sel=u.uid||'';_um.d=_umForm(u);_um.o=_umForm(u);_um.cq='';_um.ex=false;Object.assign(_sa,{sel:_um.sel,pick:false});
+  umDraw();
+  if(matchMedia('(max-width:1180px)').matches){document.getElementById('um')?.scrollIntoView();document.getElementById('um-h')?.focus({preventScroll:true});}
+}
+function umPick(uid){if(uid===_um.sel||_umBusyUser())return;const u=_um.users.find(x=>x.uid===uid);if(u)_umOpen(u);}
+function umAdd(){if(_umBusyUser())return;_umOpen({});document.getElementById('um-name')?.focus();}
+function umShut(){if(_um.busy)return;const s=_um.sel;delete _sa.draft[s];_um.sel='';_um.d=_um.o=null;umDraw();document.getElementById(s?'um-r-'+s:'um-add')?.focus();}
+function umSet(k,v,re){_um.d[k]=v;if(re)umDraw();else umSync();}
+function umSync(){const b=document.getElementById('um-sv');if(b)b.disabled=_um.busy||!_umUserDirty();}
+function umCodeAdd(c,bp){
+  const d=_um.d,a=bp?d.bps:d.codes;if(!a.includes(c))a.push(c);
+  // รหัสหลัก (slm_id) = ตัวชี้ว่าใครเป็นเจ้าของรหัส — ตั้งให้เองเฉพาะรหัสที่ไม่มีคนอื่นใช้
+  if(!bp&&!d.main&&!_um.users.some(u=>u.uid!==_um.sel&&(u.slm_id===c||_umList(u.slm_codes).includes(c)))) d.main=c;
+  _um.cq='';umDraw();document.getElementById('um-cq')?.focus();
+}
+function umCodeDel(c,bp){const d=_um.d,k=bp?'bps':'codes';d[k]=d[k].filter(x=>x!==c);if(!bp&&d.main===c)d.main='';umDraw();}
+function _umCodesHtml(names){
+  const d=_um.d,chip=(c,bp)=>`<span class="um-code"><span class="mono">${esc(c)}</span>${esc(_umCodeName(c,bp,names))}${bp?'<span class="um-tag">โรงงาน</span>':c===d.main?'<span class="um-tag g">หลัก</span>':`<button type="button" class="m" data-v="${esc(c)}" onclick="umSet('main',this.dataset.v,1)">ตั้งเป็นหลัก</button>`}<button type="button" aria-label="เอารหัส ${esc(c)} ออก" data-v="${esc(c)}" onclick="umCodeDel(this.dataset.v,${bp?1:0})">×</button></span>`;
+  const q=_um.cq.trim().toLowerCase(),src=q?[...[...names].filter(([c,n])=>c&&!/^\*+$/.test(n)&&!d.codes.includes(c)).map(([c,n])=>[c,n,0]),...(_userBpList||[]).filter(x=>!d.bps.includes(x.code)).map(x=>[x.code,x.name,1])]:[];
+  const all=src.filter(x=>(x[0]+' '+x[1]).toLowerCase().includes(q)).sort((a,b)=>(b[0].toLowerCase()===q)-(a[0].toLowerCase()===q)),hit=all.slice(0,30);
+  return `<h3>รหัสขาย</h3>${d.codes.length||d.bps.length?`<div class="um-codes">${d.codes.map(c=>chip(c,0)).join('')}${d.bps.map(c=>chip(c,1)).join('')}</div>`:'<p class="um-mut" style="margin:0 0 8px">ยังไม่มีรหัส ถ้าไม่ได้ขายเองไม่ต้องใส่</p>'}
+    ${d.main&&!d.codes.includes(d.main)?`<p class="um-mut" style="margin:0 0 8px">รหัสหลักเดิม <span class="mono">${esc(d.main)}</span> <button type="button" class="um-lnk" onclick="umSet('main','',1)">เอาออก</button></p>`:''}
+    <input class="um-in" type="search" id="um-cq" aria-label="ค้นหารหัสขาย" autocomplete="off" placeholder="ค้นหารหัสหรือชื่อเพื่อเพิ่ม" value="${esc(_um.cq)}" oninput="_um.cq=this.value;umDraw()">
+    ${q?`<div class="um-pk" data-us="ck">${hit.map(([c,n,bp])=>`<button type="button" data-v="${esc(c)}" onclick="umCodeAdd(this.dataset.v,${bp})"><span class="mono">${esc(c)}</span> ${esc(n)}${bp?' <span class="um-tag">โรงงาน</span>':''}</button>`).join('')||'<p class="um-mut">ไม่พบรหัสนี้</p>'}${all.length>hit.length?`<p class="um-mut">มีอีก ${all.length-hit.length} รายการ พิมพ์เพิ่มเพื่อค้นให้แคบลง</p>`:''}</div>`:''}
+    <p class="um-mut" style="margin:6px 0 0">ใส่เฉพาะรหัสที่คนนี้ขายเอง ยอดของคนอื่นตั้งที่ตำแหน่ง</p>`;
+}
+function _umPanelHtml(names){
+  const d=_um.d,isNew=!_um.sel,u=_um.users.find(x=>x.uid===_um.sel)||{},p=_umP(d.key),fixed=u.role==='service_readonly';
+  const inp=(k,l,x='')=>`<label for="um-${k}">${l}</label><input class="um-in" id="um-${k}" value="${esc(d[k])}" oninput="umSet('${k}',this.value)" ${x}>`;
+  const depts=[...new Set((_um.pos||[]).filter(x=>!x.isNew).map(x=>x.department))];
+  const drift=!isNew&&p&&p.role&&d.key===_um.o.key&&!d.sup&&!fixed&&u.role!==p.role;
+  const custom=!!(_saUser2(_um.sel)?.set)||_um.sel in _sa.draft||d.tier!=='E'||d.cost||d.sup;
+  return `<section class="um-card um-panel" aria-label="ข้อมูลผู้ใช้"><div class="um-ph"><div><h2 id="um-h" tabindex="-1">${isNew?'เพิ่มผู้ใช้':esc(u.name)}</h2><div class="um-mut">${isNew?'เลือกตำแหน่งแล้วได้สิทธิ์ตามตำแหน่งทันที':`UID ${esc(u.uid)}, ${d.on?'ใช้งานอยู่':'ระงับอยู่'}`}</div></div><button type="button" class="um-x" aria-label="ปิด" onclick="umShut()">×</button></div>
+  <div class="um-pb" data-us="pb"><div class="um-sec"><div class="um-f">${inp('name','ชื่อ-นามสกุล','type="text"')}${isNew?inp('uid','UID','type="text" placeholder="รหัสพนักงาน"'):''}
+    <label for="um-key">ตำแหน่ง</label><select class="um-in" id="um-key" ${_um.pos?'':'disabled'} onchange="umSet('key',this.value,1)">${p?'':`<option value="${esc(d.key)}">${d.key?esc(_umPosName(u)):'เลือกตำแหน่ง'}</option>`}${depts.map(x=>`<optgroup label="${esc(_umDept(x))}">${_um.pos.filter(y=>!y.isNew&&y.department===x).map(y=>`<option value="${esc(y.key)}" ${y.key===d.key?'selected':''}>${esc(_umPosName(y))}, ${esc(_umDept(x))}</option>`).join('')}</optgroup>`).join('')}</select>
+    ${inp('email','อีเมล','type="email"')}${inp('pwd',isNew?'รหัสผ่าน':'รหัสผ่านใหม่',`type="password" autocomplete="new-password" placeholder="${isNew?'':'เว้นว่างถ้าไม่เปลี่ยน'}"`)}</div>
+    ${d.sup?'<p style="margin:12px 0 0">Super Admin เข้าได้ทุกหน้าและเห็นยอดทั้งหมด ไม่ขึ้นกับตำแหน่ง</p>':p?`<p style="margin:12px 0 0">${p.role?`สิทธิ์ตามตำแหน่ง: ${esc(userRoleLabel(p.role))} เข้าได้ ${_umBase(p).pages.length} หน้า`:'<span class="um-warn">ตำแหน่งนี้ยังไม่ได้กำหนด Role</span>'}${_umSuper()?`<br><button type="button" class="um-lnk" onclick="umToPos()">ดูและแก้สิทธิ์ของตำแหน่งนี้</button>`:''}</p>`:''}
+    ${drift?`<p class="um-warn" style="margin:6px 0 0">คนนี้ยังใช้ Role ${esc(userRoleLabel(u.role))} ไม่ตรงกับตำแหน่ง บันทึกที่หน้าตำแหน่งเพื่อปรับให้ตรงกัน</p>`:''}</div>
+  <div class="um-sec">${_umCodesHtml(names)}</div>
+  <div class="um-sec"><details id="um-ex" ${_um.ex||custom?'open':''} ontoggle="_um.ex=this.open"><summary>ตั้งต่างจากตำแหน่ง เฉพาะคนนี้</summary>
+    ${isNew?'<p class="um-mut" style="margin:10px 0">ยอดขายที่เห็นใช้ตามตำแหน่ง ถ้าต้องการให้ต่าง ให้เพิ่มผู้ใช้ก่อนแล้วกลับมาตั้ง</p>':_stmCanEdit()&&!fixed?'<div id="sa-root" style="margin:12px 0"></div>':''}
+    <div class="um-f"><label for="um-tier">เสนอราคาเองได้</label><select class="um-in" id="um-tier" onchange="umSet('tier',this.value)">${[...'ABCDEFG'].map(t=>`<option value="${t}" ${d.tier===t?'selected':''}>ฐาน ${t==='G'?'G':t+'–G'}${t==='E'?' (ปกติ)':''}</option>`).join('')}</select></div>
+    ${_umSuper()?`<label class="um-ck" style="margin-top:6px"><input type="checkbox" id="um-cost" ${d.cost?'checked':''} onchange="umSet('cost',this.checked)">เห็นทุนสินค้าและอัตรากำไร</label><label class="um-ck"><input type="checkbox" id="um-sup" ${d.sup?'checked':''} ${_um.sel===UID||fixed?'disabled':''} onchange="umSet('sup',this.checked,1)">Super Admin <span class="um-mut">เข้าได้และแก้ได้ทุกอย่าง</span></label>`:''}</details></div></div>
+  <div class="um-pf">${isNew||_um.sel===UID?'':`<button type="button" class="btn l" id="um-on" onclick="umSet('on',!_um.d.on,1)">${d.on?'ระงับผู้ใช้':'เปิดใช้อีกครั้ง'}</button>`}<button type="button" class="btn" onclick="umShut()">ยกเลิก</button><button type="button" class="btn btn-p" id="um-sv" ${_umUserDirty()&&!_um.busy?'':'disabled'} onclick="umSaveUser()">${_um.busy?'กำลังบันทึก…':isNew?'เพิ่มผู้ใช้':'บันทึก'}</button></div></section>`;
+}
+const _saUser2=uid=>_sa.data&&_sa.data.users.find(u=>u.uid===uid);
+function umToPos(){const k=_um.d.key;if(_umBusyUser())return;_um.cur=k;umTab('pos');}
+async function umSaveUser(){
+  const d=_um.d,o=_um.o,uid=(_um.sel||d.uid).trim(),isNew=!_um.sel,cur=_um.users.find(x=>x.uid===_um.sel),name=d.name.trim(),p=_umP(d.key);
+  if(_um.busy) return;
+  if(!name||!uid||!d.key){toast('กรอกชื่อ UID และเลือกตำแหน่งให้ครบ','warn');return;}
+  if(isNew&&_um.users.some(u=>u.uid===uid)){toast('UID นี้มีอยู่แล้ว','warn');return;}
+  if(isNew&&!d.pwd){toast('กรอกรหัสผ่านสำหรับผู้ใช้ใหม่','warn');return;}
+  // Role มาจากตำแหน่ง · ไม่ได้ย้ายตำแหน่งและไม่ได้แก้ Super Admin = คง Role เดิม
+  let role=cur?.role;
+  if(d.sup) role='superadmin';
+  else if(isNew||d.key!==o.key||d.sup!==o.sup){role=cur?.role==='service_readonly'?cur.role:p?.role;if(!role){toast('ตำแหน่งนี้ยังไม่ได้กำหนด Role ตั้งที่ "ตำแหน่งและสิทธิ์" ก่อน','warn');return;}}
+  const row={uid,name,role},ch=k=>isNew||JSON.stringify(d[k])!==JSON.stringify(o[k]);
+  if(ch('key')&&p){row.department=p.department||null;row.position=p.position||null;}
+  if(ch('email')) row.email=d.email.trim()||null;
+  if(ch('codes')) row.slm_codes=d.codes.join(',')||null;
+  if(ch('bps')) row.bplus_codes=d.bps.join(',')||null;
+  if(ch('main')) row.slm_id=d.main||null;
+  if(ch('tier')) row.min_price_tier=d.tier;
+  if(_umSuper()&&ch('cost')) row.can_see_cost=d.cost?1:0; // admin ส่งช่องนี้ไป server จะตอบ 403
+  if(!isNew&&ch('on')) row.is_active=d.on?1:0;
+  if(d.pwd) row.pwd=d.pwd;
+  if(!isNew&&d.sup&&!o.sup&&!confirm(`ให้ ${name} เป็น Super Admin เข้าได้และแก้ได้ทุกอย่าง`)) return;
+  const scope=uid in _sa.draft&&!isNew,formDirty=JSON.stringify(d)!==JSON.stringify(o);
+  _um.busy=true;umDraw();
   try{
-    // is_active must be an integer 0/1, not a JS boolean — node:sqlite's bind rejects booleans
-    // outright (confirmed by direct repro against DatabaseSync during /qa-tester review).
-    await sbThrow(getSupabaseClient().from('sc_users').update({is_active:nextActive?1:0}).eq('uid',u.uid),'toggleUserActive');
-    audit('TOGGLE_USER',u.uid,{active:nextActive});
-    // FIXED (code review 2026-09-15): pgUsers() reads through CACHE.get('users',...) with no force —
-    // without clearing it here, the very next line re-served the pre-toggle cached list for up to 3
-    // minutes, showing the old active state and letting a second click flip it right back.
-    CACHE.clear('users');
-    await pgUsers();
-  }catch(e){
-    console.error('toggleUserActive:',e);
-    toast('เปลี่ยนสถานะผู้ใช้ไม่สำเร็จ: '+(e.message||e),'warn');
-  }
+    if(formDirty) await SB.upsertUser(row); // server เข้ารหัสผ่าน + บันทึก audit เอง
+    CACHE.clear('users');_um.o=structuredClone(d);
+    if(scope){
+      const r=await apiFetch('/api/sales_teams/access/user/'+encodeURIComponent(uid),{method:'PUT',body:JSON.stringify({scope:_sa.draft[uid]})});
+      if(r.error) throw new Error('บันทึกข้อมูลผู้ใช้แล้ว แต่สิทธิ์ดูยอดไม่สำเร็จ: '+r.error.message);
+      delete _sa.draft[uid];
+    }
+    _um.busy=false;_um.sel='';_um.d=_um.o=null;
+    toast(`บันทึก ${name} แล้ว${scope&&!_um.active?' สิทธิ์ดูยอดจะมีผลเมื่อเปิดใช้':''}`);
+    await pgUsers();document.getElementById('um-r-'+uid)?.focus();
+    if(uid===UID) loadMyScope();
+  }catch(e){_um.busy=false;console.error('umSaveUser:',e);toast('บันทึกไม่สำเร็จ: '+(e.message||e),'warn');umDraw();}
 }
 
+// ── ตำแหน่งและสิทธิ์ ──
+const _UM_SEE=['all','team','dept','self'];
+// หน้ามาตรฐานของ Role = ที่ตั้งไว้ใน DEFAULT_ROLES/nav_roles + เมนูที่ role นั้นได้จริงใน RNAV
+function _umRolePages(role){const s=new Set([...(_getRoles()[role]?.pages||[]),...((DB.get('nav_roles')||{})[role]?[]:(RNAV[role]||[]).map(x=>x[0]))]);return ALL_NAV_PAGES.map(p=>p.id).filter(id=>s.has(id));}
+// หน้าที่ buildSB() เพิ่มให้เสมอไม่ว่าจะติ๊กหรือไม่
+const _umForced=(id,role)=>id==='npd'?!/^marketing/.test(role||'')&&role!=='report_admin':id==='mycustgroups'&&/^sales/.test(role||'');
+const _umBase=p=>({role:p.role||'',scope:p.scope||'',pages:p.pages?ALL_NAV_PAGES.map(x=>x.id).filter(id=>p.pages.includes(id)):_umRolePages(p.role)});
+const _umW=p=>_um.W[p.key]||_umBase(p);
+const _umPgDiff=(a,b)=>ALL_NAV_PAGES.map(x=>x.id).filter(id=>a.includes(id)!==b.includes(id));
+function _umDirtyPos(k){const p=_umP(k),w=_um.W[k];if(!p||!w)return 0;const b=_umBase(p);return (p.isNew?1:0)+(w.role!==b.role)+(w.scope!==b.scope)+_umPgDiff(w.pages,b.pages).length;}
+function _umEdit(fn){const p=_umP(_um.cur),w=structuredClone(_umW(p));fn(w);w.pages=ALL_NAV_PAGES.map(x=>x.id).filter(id=>w.pages.includes(id));_um.W[p.key]=w;if(!_umDirtyPos(p.key))delete _um.W[p.key];umDraw();}
+function umRole(r){_umEdit(w=>{w.role=r;w.pages=_umRolePages(r);});}
+function umScope(v){_umEdit(w=>{w.scope=v;});}
+function umPage(ids,on){_umEdit(w=>{w.pages=on?[...w.pages,...ids]:w.pages.filter(x=>!ids.includes(x));});}
+const _umLbl=id=>(ALL_NAV_PAGES.find(p=>p.id===id)?.lbl||id).replace(/^[^\p{L}\p{N}]+/u,'');
+function _umSections(){const seen=new Set(_NAV_GROUPS.flatMap(g=>g[1])),rest=ALL_NAV_PAGES.map(p=>p.id).filter(id=>!seen.has(id));return [..._NAV_GROUPS,['อื่นๆ',rest]].map(([n,ids])=>[n,ids.filter(id=>ALL_NAV_PAGES.some(p=>p.id===id))]).filter(g=>g[1].length);}
+function _umPosHtml(){
+  if(!_um.pos) return `<p class="um-empty">${_um.err?'ยังแสดงข้อมูลไม่ได้':'กำลังโหลด…'}</p>`;
+  if(!_umP(_um.cur)) _um.cur=_um.pos[0]?.key||'';
+  const p=_umP(_um.cur);if(!p) return '<p class="um-empty">ยังไม่มีตำแหน่ง</p>';
+  const w=_umW(p),b=_umBase(p),flags=DB.get('feature_flags')||{},n=p.people.length,diff=b.role||p.pages?_umPgDiff(w.pages,b.pages):[],std=_umRolePages(w.role);
+  const depts=[...new Set(_um.pos.map(x=>x.department))].sort((a,c)=>(!a)-(!c)||a.localeCompare(c,'th'));
+  const team=_um.teams.some(t=>(t.depts||[]).includes(p.department)),own=p.people.filter(x=>x.own_scope),mix=p.people.filter(x=>x.role!=='superadmin'&&x.role!==w.role);
+  const roles=Object.keys(userRoleDefs()).filter(r=>r!=='superadmin'&&(!/\(เดิม\)/.test(userRoleLabel(r))||r===w.role||r===b.role));
+  if(w.role&&!roles.includes(w.role)) roles.unshift(w.role);
+  const nm=a=>esc(a.slice(0,4).map(x=>x.name).join(', '))+(a.length>4?` และอีก ${a.length-4} คน`:''),dk=Object.keys(_um.W).filter(_umDirtyPos);
+  return `${_umStagedNote()}<div class="um-bar"><span class="um-mut" style="flex:1 1 300px">แก้ที่ตำแหน่งครั้งเดียว มีผลกับทุกคนในตำแหน่งนั้น Super Admin เข้าได้ทุกหน้าเสมอ</span><button type="button" class="btn btn-n" id="um-np" onclick="umNewPos()">เพิ่มตำแหน่ง</button></div>
+  <div class="um-two"><nav class="um-card um-nav" data-us="nav" aria-label="ตำแหน่ง">${depts.map(d=>`<div class="um-dept"><b>${esc(_umDept(d))}</b></div>`+_um.pos.map((x,i)=>x.department!==d?'':`<button type="button" class="um-it" id="um-k-${i}" aria-current="${x.key===p.key}" data-v="${esc(x.key)}" onclick="_um.cur=this.dataset.v;umDraw()"><span>${esc(_umPosName(x))} <span class="um-mut">${x.people.length} คน</span></span>${_umDirtyPos(x.key)?'<span class="um-tag w">ยังไม่บันทึก</span>':x.mixed?'<span class="um-tag w">Role ไม่ตรงกัน</span>':`<span class="um-mut">${!x.role&&x.people.length?'ทุกหน้า':_umBase(x).pages.length+' หน้า'}</span>`}</button>`).join('')).join('')}</nav>
+  <section class="um-card" aria-label="สิทธิ์ของตำแหน่ง"><div class="um-eh"><div><h2>${esc(_umPosName(p))}, ${esc(_umDept(p.department))}</h2><div class="um-mut">${n?`มีผลกับ ${n} คน: ${nm(p.people)}`:'ยังไม่มีคนในตำแหน่งนี้'}</div></div>${n?'':'<button type="button" class="btn" onclick="umDelPos()">ลบตำแหน่ง</button>'}</div>
+   <div class="um-line ${w.role!==b.role||p.isNew?'chg':''}"><label for="um-role">Role</label><div class="r"><select class="um-in" id="um-role" onchange="umRole(this.value)">${w.role?'':'<option value="">เลือก Role</option>'}${roles.map(r=>`<option value="${esc(r)}" ${r===w.role?'selected':''}>${esc(userRoleLabel(r))}</option>`).join('')}</select>${!w.role?'':_umPgDiff(w.pages,std).length?'<button type="button" class="um-lnk" onclick="umRole(_umW(_umP(_um.cur)).role)">กลับไปใช้หน้ามาตรฐานของ Role นี้</button>':'<span class="um-mut">ใช้หน้ามาตรฐานของ Role นี้</span>'}
+     ${mix.length?`<div class="um-warn" style="flex-basis:100%">${w.role?`เมื่อบันทึก ${mix.length} คนจะเปลี่ยนเป็น ${esc(userRoleLabel(w.role))}: `:'คนในตำแหน่งนี้ใช้ Role ไม่เหมือนกัน เลือกหนึ่ง Role: '}${esc(mix.slice(0,6).map(x=>`${x.name} (${userRoleLabel(x.role)})`).join(', '))}${mix.length>6?` และอีก ${mix.length-6} คน`:''}${w.role&&!_umDirtyPos(p.key)?' <button type="button" class="um-lnk" onclick="umSavePos(_um.cur)">ปรับให้ตรงกัน</button>':''}</div>`:''}</div></div>
+   <div class="um-line ${w.scope!==b.scope?'chg':''}"><label for="um-scope">เห็นยอดขายของ</label><div class="r"><select class="um-in" id="um-scope" onchange="umScope(this.value)"><option value="">ตามเดิม${p.fallback.length?`: ${esc(p.fallback.map(x=>_SA_LBL[x]||x).join(' / '))}`:''}</option>${_UM_SEE.filter(x=>x!=='team'||team||w.scope==='team').map(x=>`<option value="${x}" ${w.scope===x?'selected':''}>${_SA_LBL[x]}</option>`).join('')}</select>${own.length?`<span class="um-mut">ยกเว้น ${nm(own)} ที่ตั้งไว้เฉพาะคน</span>`:''}${['self','dept','team'].includes(w.scope)&&/^planning/.test(w.role)?'<div class="um-warn" style="flex-basis:100%">ตำแหน่งนี้ใช้หน้า Forecast ถ้าจำกัดยอด รายชื่อลูกค้าใน Forecast จะลดลงด้วย</div>':''}</div></div>
+   ${_umSections().map(([s,ids],i)=>{const free=ids.filter(id=>!_umForced(id,w.role)),c=ids.filter(id=>w.pages.includes(id)||_umForced(id,w.role)).length;return `<div class="um-grp"><label class="um-gh"><input type="checkbox" id="um-s-${i}" ${c===ids.length?'checked':''} ${free.length?'':'disabled'} data-ind="${c&&c<ids.length?1:0}" onchange="umPage(${esc(JSON.stringify(free))},this.checked)"><span>${esc(s)}<span class="um-mut">${c} จาก ${ids.length}</span></span></label><div class="um-cells">${ids.map(id=>{const f=_umForced(id,w.role),on=f||w.pages.includes(id),x=!f&&diff.includes(id);return `<label class="um-ck ${on?'':'no'} ${x?'chg':''}"><input type="checkbox" id="um-p-${id}" ${on?'checked':''} ${f?'disabled':''} onchange="umPage(['${id}'],this.checked)"><span>${esc(_umLbl(id))}</span>${x?`<span class="um-mut">${on?'เพิ่ม':'เอาออก'}</span>`:flags[id]===false?'<span class="um-mut">ปิดชั่วคราว</span>':f?'<span class="um-mut">เปิดให้เสมอ</span>':''}</label>`;}).join('')}</div></div>`;}).join('')}</section></div>
+  ${dk.length?`<section class="um-card um-save" aria-label="รายการที่ยังไม่บันทึก"><p><b>ยังไม่บันทึก ${dk.length} ตำแหน่ง</b> <span class="um-mut">${esc(dk.map(k=>_umPosName(_umP(k))+' '+_umDept(_umP(k).department)).join(', '))}</span></p><div><button type="button" class="btn" ${_um.busy?'disabled':''} onclick="umUndoPos()">ยกเลิกทั้งหมด</button><button type="button" class="btn btn-p" id="um-ps" ${_um.busy?'disabled':''} onclick="umSavePos()">${_um.busy?'กำลังบันทึก…':'บันทึก'}</button></div></section>`:''}`;
+}
+function umUndoPos(){_um.W={};_um.pos=_um.pos.filter(p=>!p.isNew);umDraw();}
+function umNewPos(){
+  const ds=[...new Set(_um.pos.map(p=>p.department).filter(Boolean))],cur=_umP(_um.cur)?.department||'';
+  openMod(`<div class="mh"><div class="mt2">เพิ่มตำแหน่ง</div><span class="mx" onclick="closeM()">✕</span></div><div class="fg">
+    <div class="field"><label for="um-nd">แผนก</label><input type="text" id="um-nd" list="um-ndl" value="${esc(cur)}"><datalist id="um-ndl">${ds.map(d=>`<option value="${esc(d)}">`).join('')}</datalist></div>
+    <div class="field"><label for="um-nn">ชื่อตำแหน่ง</label><input type="text" id="um-nn"></div></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="closeM()">ยกเลิก</button><button class="btn btn-n" onclick="umNewPosOk()">ถัดไป</button></div>`);
+  document.getElementById('um-nn')?.focus();
+}
+function umNewPosOk(){
+  const department=document.getElementById('um-nd').value.trim(),position=document.getElementById('um-nn').value.trim();
+  if(!department||!position||/\|/.test(department+position)){toast('ใส่ชื่อแผนกและตำแหน่ง (ใช้เครื่องหมาย | ไม่ได้)','warn');return;}
+  const key=_permGroupKey({department,position});
+  if(_umP(key)){toast('มีตำแหน่งนี้อยู่แล้ว','warn');return;}
+  _um.pos.push({key,department,position,role:null,mixed:false,pages:null,scope:null,fallback:[],people:[],isNew:true});
+  _um.W[key]={role:'',scope:'',pages:[]};_um.cur=key;closeM();umDraw();document.getElementById('um-role')?.focus();
+}
+async function umDelPos(){
+  const p=_umP(_um.cur);if(_um.busy)return;
+  if(!p.isNew){
+    if(!confirm(`ลบตำแหน่ง ${_umPosName(p)}, ${_umDept(p.department)}`)) return;
+    const r=await apiFetch('/api/positions?key='+encodeURIComponent(p.key),{method:'DELETE'});
+    if(r.error){toast('ลบไม่สำเร็จ: '+r.error.message,'warn');return;}
+    toast('ลบตำแหน่งแล้ว');
+  }
+  delete _um.W[p.key];_um.pos=_um.pos.filter(x=>x!==p);_um.cur='';umDraw();
+}
+// only = คีย์ตำแหน่งที่ต้องการปรับ Role ของคนให้ตรง (ไม่มีอะไรแก้ค้าง)
+async function umSavePos(only){
+  if(_um.busy) return;
+  const keys=only?[only]:Object.keys(_um.W).filter(_umDirtyPos),msg=[],items=[];
+  for(const k of keys){
+    const p=_umP(k),w=_umW(p),b=_umBase(p),nm=`${_umPosName(p)}, ${_umDept(p.department)}`;
+    const it={department:p.department,position:p.position};
+    if(p.isNew){it.create=true;if(!w.role){_um.cur=k;umDraw();toast(`เลือก Role ของ ${nm}`,'warn');return;}}
+    if(!w.pages.length){_um.cur=k;umDraw();toast(`เลือกหน้าให้ ${nm} อย่างน้อย 1 หน้า`,'warn');return;}
+    if(p.isNew||_umPgDiff(w.pages,b.pages).length) it.pages=w.pages;
+    if(p.isNew||only||w.role!==b.role){
+      const mv=p.people.filter(x=>x.role!=='superadmin'&&x.role!==w.role);
+      it.role=w.role;it.seen=mv.map(x=>x.uid);
+      if(mv.length) msg.push(`${nm}: ${mv.length} คนเปลี่ยนเป็น Role ${userRoleLabel(w.role)}\n   ${mv.slice(0,8).map(x=>x.name).join(', ')}${mv.length>8?` และอีก ${mv.length-8} คน`:''}`);
+    }
+    if(w.scope!==b.scope){it.scope=w.scope||null;if(_um.active)msg.push(`${nm}: เห็นยอดขาย ${w.scope?_SA_LBL[w.scope]:'ตามเดิม'} มีผลทันที`);}
+    items.push(it);
+  }
+  if(!items.length||(msg.length&&!confirm('ยืนยันการเปลี่ยนสิทธิ์\n\n'+msg.join('\n\n')))) return;
+  const scoped=items.some(i=>'scope' in i);
+  _um.busy=true;umDraw();
+  const r=await apiFetch('/api/positions',{method:'PUT',body:JSON.stringify({items})});
+  _um.busy=false;
+  if(r.error){toast('บันทึกไม่สำเร็จ: '+r.error.message,'warn');umDraw();return;}
+  keys.forEach(k=>{delete _um.W[k];const p=_umP(k);if(p)delete p.isNew;});
+  CACHE.clear('users');
+  toast(`บันทึกแล้ว เมนูเปลี่ยนเมื่อผู้ใช้เข้าระบบครั้งถัดไป${scoped&&!r.data.active?' สิทธิ์ดูยอดมีผลเมื่อเปิดใช้':''}`);
+  await pgUsers();loadMyScope();
+}
+
+// ── ปิดหน้าชั่วคราว (feature flags) ──
+function _umPagesHtml(){
+  if(!_um.pos) return `<p class="um-empty">${_um.err?'ยังแสดงข้อมูลไม่ได้':'กำลังโหลด…'}</p>`;
+  const flags=DB.get('feature_flags')||{},P=_um.pos.filter(p=>p.people.some(x=>x.active&&x.role!=='superadmin')).map(p=>({p,b:_umBase(p)}));
+  return `<p class="um-mut" style="margin:0 0 12px">ใช้ตอนปิดปรับปรุง ปิดแล้วทุกตำแหน่งเข้าไม่ได้ ยกเว้น Super Admin เมื่อเปิดกลับ สิทธิ์เดิมยังอยู่ครบ</p><section class="um-card um-list">${_umSections().map(([s,ids])=>`<div class="um-dept"><b>${esc(s)}</b></div>`+ids.map(id=>{
+    const off=flags[id]===false,k=P.filter(x=>x.b.pages.includes(id)||_umForced(id,x.b.role));
+    return `<div class="um-pg ${off?'no':''}"><span>${esc(_umLbl(id))}${off?' <span class="um-tag w">ปิดอยู่</span>':''}</span><span class="um-mut w" title="${esc(k.map(x=>_umPosName(x.p)+' '+x.p.department).join('\n'))}">${k.length?`${k.length} ตำแหน่ง: ${esc(k.slice(0,3).map(x=>_umPosName(x.p)+' '+x.p.department).join(', '))}${k.length>3?` และอีก ${k.length-3}`:''}`:'มีแต่ Super Admin'}</span><button type="button" class="btn btn-sm" id="um-l-${id}" onclick="toggleFeatureFlag('${id}',${off})">${off?'เปิดหน้านี้':'ปิดหน้านี้'}</button></div>`;}).join('')).join('')}</section>`;
+}
+async function toggleFeatureFlag(pageId,enabled){
+  if(!enabled&&!confirm(`ปิดหน้า "${_umLbl(pageId)}" สำหรับทุกคน`)) return;
+  const {error}=await apiFetch(`/api/perms/feature-flags/${encodeURIComponent(pageId)}`,{method:'PUT',body:JSON.stringify({enabled})});
+  if(error){toast('บันทึกไม่สำเร็จ: '+error.message,'warn');return;}
+  const flags=DB.get('feature_flags')||{};
+  flags[pageId]=enabled;
+  DB.set('feature_flags',flags);
+  window._disabledPageIds=new Set(Object.keys(flags).filter(id=>flags[id]===false));
+  audit('TOGGLE_FEATURE',pageId,{enabled});
+  umDraw();
+  toast((enabled?'เปิด':'ปิด')+'หน้า "'+_umLbl(pageId)+'" แล้ว');
+}
 
 const MONTHS=[];
 const MTH_TH={};
@@ -5562,7 +5717,7 @@ const RNAV={
     ['custreg','🏪','ข้อมูลลูกค้า'],
     ['sample','🧪','ของตัวอย่าง'],['npd','✨','พัฒนาสินค้าใหม่ (NPD)'],['skuadmin','⚙️','SKU Settings'],
     ['groups','🏷️','จัดการกลุ่ม'],['reports','📄','Reports'],['execgroups','🗂️','กลุ่มลูกค้ารายงานผู้บริหาร'],['linereport','📨','ส่งรายงาน LINE'],
-    ['users','👥','จัดการผู้ใช้'],['perms','🔐','สิทธิ์การใช้งาน'],['auditlog','🔍','Audit Log']
+    ['users','👥','ผู้ใช้และสิทธิ์'],['auditlog','🔍','Audit Log']
   ],
   admin:[
     ['dash','📊','Dashboard'],['mysales','📈','Sales Overview'],['consi','📦','ฝากขาย CONSI'],
@@ -5637,7 +5792,7 @@ const RNAV={
   warehouse:[['dash','📊','Dashboard'],['wms','🔗','WMS System'],['po','📋','PO จอง Stock'],['sample','🧪','ของตัวอย่าง']],
   manager:[['dash','📊','Dashboard'],['mysales','📈','Sales Overview'],['consi','📦','ฝากขาย CONSI'],['planstock','📦','Stock & Planning'],['po','📋','Production Planning'],['planbook','📋','จองสินค้า PO/SO'],['booksummary','📊','สรุปการจอง'],['prodsummary','📈','เปรียบเทียบผลิต'],['custreg','🏪','ข้อมูลลูกค้า'],['sample','🧪','ของตัวอย่าง'],['npd','✨','พัฒนาสินค้าใหม่ (NPD)'],['groups','🏷️','จัดการกลุ่ม'],['reports','📄','Reports']],
 };
-const PTITLES={dash:'Dashboard',execgroups:'กลุ่มลูกค้ารายงานผู้บริหาร',linereport:'รายงานยอดขายส่ง LINE',mktpromo:'ใบเคาะราคา การตลาด (ออนไลน์)',margin:'วิเคราะห์กำไร',mysales:'Sales Overview',consi:'ฝากขาย CONSI',promo_history:'เอกสารโปรโมชัน',pricetiers:'ราคากลาง A–G',promocosts:'ทุนสินค้า & ราคาหมู',quotation:'ใบเสนอราคา',forecast:'Sales Forecast',planstock:'Stock & Planning',po:'Production Planning',planbook:'จองสินค้า PO/SO',booksummary:'สรุปสถานะการจอง',prodplan:'สั่งยอดผลิต',prodsummary:'เปรียบเทียบแผน vs จริง',forecastdoc:'Forecast เอกสาร',custreg:'ข้อมูลลูกค้า',mycustgroups:'จัดกลุ่มลูกค้าของฉัน',sample:'ขอสินค้าตัวอย่าง',npd:'พัฒนาสินค้าใหม่ (NPD)',skuadmin:'SKU Settings',groups:'จัดการกลุ่มสินค้า/ลูกค้า',stock:'Stock Management',expiry:'สินค้าใกล้หมดอายุ',reports:'Reports & Export',users:'จัดการผู้ใช้',perms:'สิทธิ์การใช้งาน',wms:'WMS System',auditlog:'Audit Log'};
+const PTITLES={dash:'Dashboard',execgroups:'กลุ่มลูกค้ารายงานผู้บริหาร',linereport:'รายงานยอดขายส่ง LINE',mktpromo:'ใบเคาะราคา การตลาด (ออนไลน์)',margin:'วิเคราะห์กำไร',mysales:'Sales Overview',consi:'ฝากขาย CONSI',promo_history:'เอกสารโปรโมชัน',pricetiers:'ราคากลาง A–G',promocosts:'ทุนสินค้า & ราคาหมู',quotation:'ใบเสนอราคา',forecast:'Sales Forecast',planstock:'Stock & Planning',po:'Production Planning',planbook:'จองสินค้า PO/SO',booksummary:'สรุปสถานะการจอง',prodplan:'สั่งยอดผลิต',prodsummary:'เปรียบเทียบแผน vs จริง',forecastdoc:'Forecast เอกสาร',custreg:'ข้อมูลลูกค้า',mycustgroups:'จัดกลุ่มลูกค้าของฉัน',sample:'ขอสินค้าตัวอย่าง',npd:'พัฒนาสินค้าใหม่ (NPD)',skuadmin:'SKU Settings',groups:'จัดการกลุ่มสินค้า/ลูกค้า',stock:'Stock Management',expiry:'สินค้าใกล้หมดอายุ',reports:'Reports & Export',users:'ผู้ใช้และสิทธิ์',perms:'ผู้ใช้และสิทธิ์',wms:'WMS System',auditlog:'Audit Log'};
 
 
 // แยกแอป Sales/Planning (2026-09-15) — role ไหน "เป็นของแผนกเดียวเท่านั้น" คืนค่า 'sales'/'planning',
@@ -5834,7 +5989,7 @@ async function syncPermsFromServer(){
 
 // รายการหน้าของกลุ่มแผนก+ตำแหน่ง — รับได้ทั้งรูป { pages:[...] } และ [...] (ค่าจาก server / cache เก่า)
 function _permPagesOf(v){return Array.isArray(v)?v:(Array.isArray(v?.pages)?v.pages:[]);}
-// คีย์กลุ่มแผนก+ตำแหน่ง — ต้องตรงกับ _permGroups() ในหน้าตั้งค่าสิทธิ์ (ว่าง = Unassigned ...)
+// คีย์กลุ่มแผนก+ตำแหน่ง — ต้องตรงกับ posKeyOf ใน server/lib/salesTeams.js (ว่าง = Unassigned ...)
 function _permGroupKey(u){return `${u?.department||'Unassigned department'}|${u?.position||'Unassigned position'}`;}
 // Redesign 2026-10 (DESIGN.md): กลุ่มเมนู + ไอคอนเส้น 16px ชุดเดียวกับต้นแบบ — หน้าใหม่ที่ไม่อยู่ในกลุ่มจะไปอยู่ "อื่นๆ"
 const _NAV_GROUPS = [
@@ -5844,7 +5999,7 @@ const _NAV_GROUPS = [
   ['วางแผน & ผลิต', ['planstock', 'po', 'planbook', 'booksummary', 'prodplan', 'prodsummary', 'forecastdoc', 'stock', 'expiry', 'wms']],
   ['ลูกค้า & ตัวอย่าง', ['custreg', 'mycustgroups', 'sample', 'npd']],
   ['รายงานผู้บริหาร', ['execgroups', 'linereport']],
-  ['ตั้งค่าระบบ', ['skuadmin', 'groups', 'reports', 'users', 'perms', 'auditlog']]
+  ['ตั้งค่าระบบ', ['skuadmin', 'groups', 'reports', 'users', 'auditlog']]
 ];
 const _NAV_ICONS = {
   dash: '<rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/>',
@@ -6088,6 +6243,7 @@ function syncAndReload(){
 }
 
 function nav(page){
+  if(page==='perms'){_um.tab='pos';page='users';} // หน้า "สิทธิ์การใช้งาน" รวมเข้ากับหน้าผู้ใช้แล้ว (2026-12-25)
   // เช็คสิทธิ์ก่อน dispatch จริง — กัน devtools เรียก nav('users') ตรงๆ ทั้งที่ถูกซ่อนจากเมนู
   // (superadmin เห็น/เข้าได้ทุกหน้าเสมอ ตาม policy เดิมของ RNAV)
   if (ROLE !== 'superadmin') {
@@ -6145,7 +6301,6 @@ function nav(page){
       case 'expiry': pgExpiry(); break;
       case 'reports': pgReports(); break;
       case 'users': pgUsers(); break;
-      case 'perms': pgPerms(); break;
       case 'wms': pgWMS(); break;
       case 'auditlog': pgAudit(); break;
     }
@@ -13407,101 +13562,6 @@ async function _doImportExpress73(){
 
 // ── USER MANAGEMENT ───────────────────────────────────────────────
 
-function showAddUser(){
-  openMod(`<div class="mh"><div class="mt2">เพิ่มผู้ใช้ใหม่</div><span class="mx" onclick="closeM()">✕</span></div>
-  <div class="fg">
-    <div class="field"><label>รหัสพนักงาน (UID)</label><input type="text" id="u-uid" placeholder="เช่น 210"></div>
-    <div class="field"><label>ชื่อ-นามสกุล</label><input type="text" id="u-name"></div>
-    <div class="field"><label>แผนก</label><input type="text" id="u-dept" placeholder="เช่น Sales / Planning / Warehouse"></div>
-    <div class="field"><label>ตำแหน่ง</label><input type="text" id="u-pos" placeholder="เช่น Manager / Staff"></div>
-    <div class="field"><label>Role</label><select id="u-role">${userRoleOptions('sales')}</select></div>
-    <div class="field"><label>SLM ID (สำหรับ Sales)</label><input type="text" id="u-slm" placeholder="เช่น 210"></div>
-    ${_userSlmCodesField('')}
-    ${_userBplusField('')}
-    ${_userMinTierField('E')}
-    ${_userSeeCostField(0,'')}
-    <div class="field"><label>รหัสผ่าน</label><input type="password" id="u-pwd" value="1234"></div>
-    <div class="field"><label>อีเมล</label><input type="email" id="u-email"></div>
-  </div>
-  <div style="display:flex;gap:8px;justify-content:flex-end">
-    <button class="btn" onclick="closeM()">ยกเลิก</button>
-    <button class="btn btn-p" onclick="saveUser(-1)">เพิ่มผู้ใช้</button>
-  </div>`);
-}
-// ช่องเลือกรหัส Sales ใน Express (เลือกได้หลายรหัส) — รายชื่อจากตาราง salesmen ที่ sync จาก Express
-function _userSlmCodesField(cur,uid){
-  const sel=slmKeySet(cur);
-  const list=(DB.get('remote_salesmen_cache')||[]).map(x=>({code:String(x.slm_id||'').trim(),name:String(x.name||'')}))
-    .filter(x=>x.code&&!/^\*+$/.test(x.name)).sort((a,b)=>a.code.localeCompare(b.code,'th',{numeric:true}));
-  [...sel].forEach(c=>{if(!list.some(x=>x.code===c))list.unshift({code:c,name:'(ไม่พบใน Express)'});});
-  // ที่เลือกไว้แล้วขึ้นก่อน
-  list.sort((a,b)=>(sel.has(b.code)?1:0)-(sel.has(a.code)?1:0));
-  const opts=list.map(x=>`<label class="slmc-it" title="${esc(x.code+' '+x.name)}"><input type="checkbox" class="u-slmc" value="${esc(x.code)}" ${sel.has(x.code)?'checked':''}><span class="mono">${esc(x.code)}</span><span class="nm">${esc(x.name)}</span></label>`).join('');
-  return `<div class="field" style="grid-column:1/-1"><label>รหัส Sales ของคนนี้ (เลือกได้หลายรหัส)</label>
-    <div style="font-size:12px;color:var(--TX3);margin-bottom:4px">เลือกเฉพาะรหัสที่คนนี้ขายเอง ถ้าต้องการให้เห็นยอดของคนอื่น ตั้งที่ "ใครเห็นยอดของใคร"${uid&&_stmCanEdit()?` <button type="button" class="btn btn-xs" data-v="${esc(uid)}" onclick="saOpen(this.dataset.v)">ตั้งสิทธิ์ดูยอด</button>`:''}</div>
-    <input type="text" placeholder="🔍 ค้นหารหัส/ชื่อ" oninput="const q=this.value.toLowerCase();this.nextElementSibling.querySelectorAll('label').forEach(l=>l.style.display=l.innerText.toLowerCase().includes(q)?'':'none')" style="margin-bottom:4px">
-    <div class="slmc-list">${opts||'<span style="color:var(--TX3);font-size:12px">ยังไม่มีรายชื่อ Sales จาก Express</span>'}</div></div>`;
-}
-function showEditUser(i){
-  const users=DB.get('users')||[];const u=users[i];if(!u)return;
-  openMod(`<div class="mh"><div class="mt2">แก้ไขผู้ใช้ ${u.uid}</div><span class="mx" onclick="closeM()">✕</span></div>
-  <div class="fg">
-    <div class="field"><label>รหัสพนักงาน</label><input type="text" id="u-uid" value="${u.uid}" readonly title="แก้ไข UID ไม่ได้ในหน้านี้ — เปลี่ยนแล้วจะกลายเป็นผู้ใช้ใหม่คนละคนและทิ้งข้อมูล UID เดิมไว้ในระบบ"></div>
-    <div class="field"><label>ชื่อ-นามสกุล</label><input type="text" id="u-name" value="${u.name}"></div>
-    <div class="field"><label>แผนก</label><input type="text" id="u-dept" value="${esc(u.department||'')}"></div>
-    <div class="field"><label>ตำแหน่ง</label><input type="text" id="u-pos" value="${esc(u.position||'')}"></div>
-    <div class="field"><label>Role</label><select id="u-role">${userRoleOptions(u.role)}</select></div>
-    <div class="field"><label>SLM ID</label><input type="text" id="u-slm" value="${u.slm_id||''}"></div>
-    ${_userSlmCodesField(u.slm_codes||'',u.uid)}
-    ${_userBplusField(u.bplus_codes||'')}
-    ${_userMinTierField(u.min_price_tier||'E')}
-    ${_userSeeCostField(u.can_see_cost,u.role)}
-    <div class="field"><label>รหัสผ่านใหม่ (ว่าง=ไม่เปลี่ยน)</label><input type="password" id="u-pwd" placeholder="(ว่าง=ไม่เปลี่ยน)"></div>
-    <div class="field"><label>อีเมล</label><input type="email" id="u-email" value="${u.email||''}"></div>
-  </div>
-  <div style="display:flex;gap:8px;justify-content:flex-end">
-    <button class="btn" onclick="closeM()">ยกเลิก</button>
-    <button class="btn btn-p" onclick="saveUser(${i})">บันทึก</button>
-  </div>`);
-}
-async function saveUser(idx){
-  const uid=document.getElementById('u-uid').value.trim();
-  const name=document.getElementById('u-name').value.trim();
-  const department=document.getElementById('u-dept').value.trim();
-  const position=document.getElementById('u-pos')?.value.trim()||'';
-  const role=document.getElementById('u-role').value;
-  const slm=document.getElementById('u-slm').value.trim();
-  const pwd=document.getElementById('u-pwd').value;
-  const email=document.getElementById('u-email').value.trim();
-  if(!uid||!name||!role){alert('กรุณากรอก UID, ชื่อ และ Role');return;}
-  if(idx===-1){
-    if(!pwd){alert('กรุณากรอกรหัสผ่านสำหรับผู้ใช้ใหม่');return;}
-    const cached=DB.get('users')||[];
-    if(cached.find(u=>u.uid===uid)){alert('UID นี้มีอยู่แล้ว');return;}
-  }
-  // FIXED (2026-08-2x): used to only push/mutate DB.get('users') (localStorage) — now writes through
-  // SB.upsertUser() to the real sc_users table first (server hashes the password and logs
-  // ADD_USER/EDIT_USER to audit_log itself, see server/routes/users.js), then pgUsers() re-hydrates
-  // the local cache from the server so this save is visible to every other page/device that reads it.
-  const slmCodes=[...document.querySelectorAll('.u-slmc:checked')].map(x=>x.value).join(',');
-  const bpCodes=[...document.querySelectorAll('.u-bpc:checked')].map(x=>x.value).join(',');
-  const payload={uid,name,role,department:department||null,position:position||null,slm_id:slm||null,slm_codes:slmCodes||null,bplus_codes:bpCodes||null,min_price_tier:document.getElementById('u-mintier')?.value||'E',email:email||null};
-  // ส่งเฉพาะเมื่อฟอร์มมีช่องนี้ (= ผู้แก้เป็น Super Admin) — admin ส่งไป server จะตอบ 403
-  const seeCost=document.getElementById('u-seecost'); if(seeCost) payload.can_see_cost=seeCost.checked?1:0;
-  if(pwd) payload.pwd=pwd; // ว่าง = ไม่เปลี่ยนรหัสผ่าน (เฉพาะตอนแก้ไข); SB.upsertUser map เป็น pwd_hash ให้ server ไป hash เอง
-  try{
-    await SB.upsertUser(payload);
-    closeM();
-    toast('บันทึกผู้ใช้ '+uid+' สำเร็จ');
-    // FIXED (code review 2026-09-15): same stale-cache issue as toggleUserActive — without this,
-    // pgUsers() below re-serves the pre-save cached list for up to 3 minutes instead of the fresh save.
-    CACHE.clear('users');
-    await pgUsers();
-  }catch(e){
-    console.error('saveUser:',e);
-    toast('บันทึกผู้ใช้ไม่สำเร็จ: '+(e.message||e),'warn');
-  }
-}
 // ── นำเข้าผู้ใช้จาก Excel + Template (2026-09-23) ─────────────────────
 // คอลัมน์ตาม template: UID*, ชื่อ-นามสกุล*, แผนก, ตำแหน่ง, Role*, SLM ID, อีเมล, รหัสผ่าน, สถานะ
 // ผู้ใช้เดิม (UID ซ้ำ) = อัปเดตเฉพาะช่องที่กรอก ช่องว่าง = คงค่าเดิม, รหัสผ่านว่าง = ไม่เปลี่ยน
@@ -13519,7 +13579,8 @@ function usersDownloadTemplate(){
   const notes = [
     ['UID', 'จำเป็น — รหัสพนักงาน ถ้าตรงกับผู้ใช้เดิมจะเป็นการอัปเดต'],
     ['ชื่อ-นามสกุล', 'จำเป็นสำหรับผู้ใช้ใหม่'],
-    ['Role', 'จำเป็นสำหรับผู้ใช้ใหม่ — ใส่รหัส Role หรือชื่อ Role ตามชีต "Role"'],
+    ['Role', 'เว้นว่างได้ถ้าตำแหน่งนั้นตั้ง Role ไว้แล้ว — ถ้าใส่ต้องตรงกับ Role ของตำแหน่ง'],
+    ['SLM ID', 'รหัสขายหลักของคนนั้น'],
     ['รหัสผ่าน', `ผู้ใช้ใหม่เว้นว่างได้ (ใช้ ${USER_IMPORT_DEFAULT_PWD}) · ผู้ใช้เดิมเว้นว่าง = ไม่เปลี่ยนรหัสผ่าน`],
     ['สถานะ', 'Active / Inactive (เว้นว่าง = ผู้ใช้ใหม่ Active, ผู้ใช้เดิมคงเดิม)'],
     ['ช่องอื่น', 'ผู้ใช้เดิม: เว้นว่าง = คงค่าเดิม'],
@@ -13538,7 +13599,7 @@ function _usersBuildImportPlan(rows){
   const header = (rows[0] || []).map(h => String(h ?? '').trim());
   const col = name => header.findIndex(h => h.replace(/\*/g, '').trim().toLowerCase() === name.toLowerCase());
   const idx = Object.fromEntries(USER_IMPORT_HEADERS.map(h => [h, col(h)]));
-  if (idx['UID'] < 0) throw new Error('ไม่พบคอลัมน์ "UID" — กรุณาใช้ไฟล์จากปุ่ม ⬇️ Template');
+  if (idx['UID'] < 0) throw new Error('ไม่พบคอลัมน์ "UID" — กรุณาใช้ไฟล์จากปุ่มดาวน์โหลดไฟล์ตัวอย่าง');
   const existing = new Map((CACHE.peek('users') || DB.get('users') || []).map(u => [String(u.uid), u]));
   const seen = new Set();
   const cell = (r, h) => idx[h] >= 0 ? String(r[idx[h]] ?? '').trim() : '';
@@ -13546,7 +13607,14 @@ function _usersBuildImportPlan(rows){
     const uid = cell(r, 'UID');
     const cur = existing.get(uid);
     const item = { line, uid, isNew: !cur, name: cell(r, 'ชื่อ-นามสกุล'), errors: [] };
-    const role = _userRoleFromCell(cell(r, 'Role'));
+    const cellRole = _userRoleFromCell(cell(r, 'Role'));
+    // ตำแหน่งละหนึ่ง Role (2026-12-25) — Role มาจากตำแหน่ง ยกเว้น superadmin / ตำแหน่งที่ยังไม่ได้ตั้ง
+    const key = _permGroupKey({ department: cell(r, 'แผนก') || cur?.department, position: cell(r, 'ตำแหน่ง') || cur?.position });
+    const posRole = _umP(key)?.role || '', fixed = ['superadmin', 'service_readonly'];
+    const moved = !cur || key !== _permGroupKey(cur);
+    let role = cellRole;
+    if (cellRole && posRole && cellRole !== posRole && cellRole !== cur?.role && !fixed.includes(cellRole)) item.errors.push(`Role ไม่ตรงกับตำแหน่ง (ต้องเป็น ${userRoleLabel(posRole)})`);
+    else if (posRole && moved && !fixed.includes(cellRole) && !fixed.includes(cur?.role)) role = posRole;
     const statusCell = cell(r, 'สถานะ').toLowerCase();
     const pwd = cell(r, 'รหัสผ่าน');
     if (!uid) item.errors.push('ไม่มี UID');
@@ -13554,7 +13622,7 @@ function _usersBuildImportPlan(rows){
     seen.add(uid);
     if (role === null) item.errors.push(`ไม่รู้จัก Role "${cell(r, 'Role')}"`);
     if (item.isNew && !item.name) item.errors.push('ผู้ใช้ใหม่ต้องมีชื่อ');
-    if (item.isNew && !role) item.errors.push('ผู้ใช้ใหม่ต้องมี Role');
+    if (item.isNew && !role) item.errors.push('ผู้ใช้ใหม่ต้องมี Role หรือใช้ตำแหน่งที่ตั้ง Role ไว้แล้ว');
     if (statusCell && !['active', 'inactive'].includes(statusCell)) item.errors.push('สถานะต้องเป็น Active หรือ Inactive');
     const email = cell(r, 'อีเมล');
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) item.errors.push('อีเมลไม่ถูกต้อง');
@@ -15015,7 +15083,7 @@ async function renderSalesTeams(force){
     ${_stm.teams.map((t,i)=>`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0"><input type="text" value="${esc(t.name)}" ${dis} onchange="_stm.teams[${i}].name=this.value" style="width:140px;padding:4px 8px;font-weight:600">
       ${depts.map(d=>{const on=(t.depts||[]).includes(d),other=!on&&teamOf(d);return `<label class="esc-item" style="font-size:12px;${other?'opacity:.45':''}"><input type="checkbox" ${dis} ${on?'checked':''} ${other?'disabled':''} onchange="stmTeamDept(${i},'${esc(d)}',this.checked)"> ${esc(d)}</label>`;}).join('')}</div>`).join('')}
   </div>
-  <div class="card"><div class="ch"><div class="ct2">ใครเห็นยอดของใคร</div></div><div id="sa-root"></div></div>
+  ${ROLE==='superadmin'||window._allowedPageIds?.has('users')?`<div class="card"><div class="ch" style="margin:0"><div><div class="ct2">ใครเห็นยอดของใคร</div><div style="font-size:12.5px;color:var(--TX3)">ตั้งที่ตำแหน่ง หรือเฉพาะคน ในหน้าผู้ใช้และสิทธิ์</div></div><button class="btn btn-sm" onclick="nav('users')">เปิดหน้าผู้ใช้และสิทธิ์</button></div></div>`:'<div class="card"><div class="ch"><div class="ct2">ใครเห็นยอดของใคร</div></div><div id="sa-root"></div></div>'}
   <div class="card" id="stm-mt">${_stmMtHtml()}</div>
   <div class="card" id="stm-chain">${_chmHtml()}</div>`;
   saMount();
@@ -15189,15 +15257,12 @@ async function stmSave(btn){
 }
 // ── ใครเห็นยอดของใคร (2026-12-25) — server: lib/salesAccess.js · แสดงที่ สิทธิ์การใช้งาน และ จัดการกลุ่ม › ทีมขาย ──
 // ลำดับสิทธิ์: ตั้งรายคน → ค่าของแผนก → ตามตำแหน่ง · ก่อนกด "เปิดใช้" ทุกการแก้ยังไม่มีผลกับใคร
-let _sa={data:null,draft:{},pv:{},tab:'people',sel:'',open:false,pick:false,q:'',fd:'',flt:'',rv:null,busy:false};
+// embed: 'person' = ส่วนตั้งรายคนในแผงผู้ใช้ · 'review' = ตรวจผลก่อนเปิดใช้ · '' = หน้าเต็ม (จัดการกลุ่ม สำหรับ admin ที่ไม่มีหน้าผู้ใช้)
+let _sa={embed:'',data:null,draft:{},pv:{},tab:'people',sel:'',open:false,pick:false,q:'',fd:'',flt:'',rv:null,busy:false};
 const _SA_LBL={all:'ทุกคน',self:'เฉพาะตัวเอง',dept:'ทั้งแผนกของตัวเอง',team:'ทั้งทีมของตัวเอง',teams:'เฉพาะทีมที่เลือก',members:'ตัวเอง + ที่เลือก'};
 const _saUser=uid=>_sa.data.users.find(u=>u.uid===uid);
 const _saSet=u=>u.uid in _sa.draft?_sa.draft[u.uid]:u.set;
 const _saRes=u=>u.uid in _sa.draft?_sa.pv[u.uid]:u.result;
-function saOpen(uid){ // เปิดหน้าตั้งค่าจากฟอร์มผู้ใช้ / หน้าอื่น
-  closeM();Object.assign(_sa,{tab:'people',sel:uid||'',open:!!uid,q:'',fd:'',flt:'',data:null});
-  if(ROLE==='superadmin'){_permTab='access';nav('perms');}else{_grpTab='team';nav('groups');}
-}
 async function saLoad(){
   const r=await apiFetch('/api/sales_teams/access');
   if(r.error){const el=document.getElementById('sa-root');if(el)el.innerHTML=`<div class="al alw">โหลดไม่สำเร็จ: ${esc(r.error.message)} <button class="btn btn-sm" onclick="saMount()">ลองอีกครั้ง</button></div>`;return false;}
@@ -15208,20 +15273,23 @@ async function saLoad(){
 }
 async function saMount(){
   const el=document.getElementById('sa-root');if(!el)return;
+  _sa.embed='';
   if(!_stmCanEdit()){el.innerHTML='<div class="al ali">การตั้งว่าใครเห็นยอดของใคร แก้ได้เฉพาะ Admin และ Super Admin</div>';return;}
   if(!_sa.data) el.innerHTML='<div class="al ali">กำลังโหลดรายชื่อ…</div>';
   _sa.rv=null;
   if(await saLoad()){if(_sa.tab==='review')saReview();else saRender();}
 }
 function saRender(){
-  const el=document.getElementById('sa-root');if(!el||!_sa.data)return;
+  const el=document.getElementById('sa-root');if(!el||(!_sa.data&&!_sa.embed))return;
   const a=document.activeElement,id=a&&el.contains(a)?a.id:'',pos=a&&a.type==='search'?a.selectionStart:null;
   const sc=[...el.querySelectorAll('[data-sc]')].map(e=>[e.dataset.sc,e.scrollTop]);
-  const D=_sa.data,tabs=[['dept','1. ค่าตั้งต้นของแผนก'],['people','2. รายคน'],['review',D.active?'ผลที่เปิดใช้แล้ว':'3. ตรวจผลก่อนเปิดใช้']];
-  el.innerHTML=`<p class="sa-sub">ตั้งค่าของแผนกก่อน แล้วแก้เฉพาะคนที่ต่างจากแผนก เมื่อเลือกชื่อใคร ยอดของคนนั้นจะตามมาด้วย</p>
-    ${D.active?'':'<div class="sa-note">ค่าที่ตั้งในหน้านี้ยังไม่มีผล ทุกคนยังใช้สิทธิ์แบบเดิมจนกว่าจะกดเปิดใช้ในขั้นที่ 3</div>'}
+  const D=_sa.data,tabs=[['people','รายคน'],['review',D?.active?'ผลที่เปิดใช้แล้ว':'ตรวจผลก่อนเปิดใช้']];
+  if(_sa.embed==='review') el.innerHTML=_saReviewHtml();
+  else if(_sa.embed==='person'){const u=D&&_saUser(_sa.sel);el.innerHTML=u?_saScopeHtml(u):`<p class="sa-mut">${D?'ผู้ใช้นี้ถูกระงับ เปิดใช้ก่อนจึงตั้งสิทธิ์ดูยอดได้':'กำลังโหลดสิทธิ์ดูยอด…'}</p>`;umSync();}
+  else el.innerHTML=`<p class="sa-sub">ทุกคนใช้สิทธิ์ตามตำแหน่ง แก้เฉพาะคนที่ต้องต่าง เมื่อเลือกชื่อใคร ยอดของคนนั้นจะตามมาด้วย</p>
+    ${D.active?'':'<div class="sa-note">ค่าที่ตั้งในหน้านี้ยังไม่มีผล ทุกคนยังใช้สิทธิ์แบบเดิมจนกว่าจะเปิดใช้ในแท็บตรวจผล</div>'}
     <div class="sa-tabs" role="tablist">${tabs.map(([k,l])=>`<button type="button" role="tab" id="sa-t-${k}" aria-selected="${_sa.tab===k}" onclick="saTab('${k}')">${l}</button>`).join('')}</div>
-    ${_sa.tab==='dept'?_saDeptHtml():_sa.tab==='review'?_saReviewHtml():_saPeopleHtml()}`;
+    ${_sa.tab==='review'?_saReviewHtml():_saPeopleHtml()}`;
   sc.forEach(([k,t])=>{const e=el.querySelector(`[data-sc="${k}"]`);if(e)e.scrollTop=t;});
   if(id){const e=document.getElementById(id);if(e){e.focus({preventScroll:true});if(pos!=null)try{e.setSelectionRange(pos,pos);}catch(_){}}}
 }
@@ -15256,15 +15324,19 @@ function _saPeopleHtml(){
       <span class="sa-tags">${u.uid in _sa.draft?'<span class="sa-tag w">ยังไม่บันทึก</span>':_saIssues(u).length?'<span class="sa-tag w">ต้องดู</span>':''}<span class="sa-tag ${_saSet(u)?'':'o'}">${esc(_saBrief(u))}</span></span></button>`).join('')).join('')||'<p class="sa-mut" style="padding:20px;text-align:center">ไม่พบคนที่ตรงกับตัวกรอง</p>'}</div></section>
     ${cur?_saPanelHtml(cur):''}</div>`;
 }
-function _saPanelHtml(u){
-  const s=_saSet(u),m=s?s.scope:'',dirty=u.uid in _sa.draft;
-  const src=u.inherited.source==='dept'?`ค่าตั้งต้นของ${u.department} ถ้าแก้ที่แผนก คนนี้จะเปลี่ยนตาม`:u.sales_side?'ค่าตามตำแหน่ง':'แผนกนี้ยังไม่ได้ตั้งค่า จึงเห็นทุกคนเหมือนเดิม';
-  const opts=[['',`ตามค่าตั้งต้น: ${_SA_LBL[u.inherited.scope]}`,src],['all','ทุกคน','เห็นยอดทั้งบริษัท'],['self','เฉพาะตัวเอง','เห็นเฉพาะรหัส Sales ของตัวเอง'],['members','ตัวเอง + ที่เลือก','เลือกเป็นรายคน ทั้งแผนก หรือทั้งทีม']];
+function _saScopeHtml(u){
+  const s=_saSet(u),m=s?s.scope:'';
+  const src=u.inherited.source==='pos'?'ตั้งไว้ที่ตำแหน่ง':u.inherited.source==='dept'?`ค่าตั้งต้นของ${u.department} ถ้าแก้ที่แผนก คนนี้จะเปลี่ยนตาม`:u.sales_side?'ค่าตามตำแหน่ง':'ตำแหน่งนี้ยังไม่ได้ตั้งค่า จึงเห็นทุกคนเหมือนเดิม';
+  const opts=[['',`ตามตำแหน่ง: ${_SA_LBL[u.inherited.scope]}`,src],['all','ทุกคน','เห็นยอดทั้งบริษัท'],['self','เฉพาะตัวเอง','เห็นเฉพาะรหัส Sales ของตัวเอง'],['members','ตัวเอง + ที่เลือก','เลือกเป็นรายคน ทั้งแผนก หรือทั้งทีม']];
   const old=u.set?.scope;if(['dept','team','teams'].includes(old)) opts.push([old,_SA_LBL[old],old==='teams'?_sa.data.teams.filter(t=>(u.set.teams||[]).includes(t.id)).map(t=>t.name).join(', '):'ค่าที่ตั้งไว้ก่อนหน้านี้']);
+  return `<fieldset><legend>ดูยอดขายของใครได้บ้าง</legend>${opts.map(([v,l,h])=>`<label class="sa-opt"><input type="radio" name="sa-m" id="sa-m-${v||'inh'}" ${m===v?'checked':''} onchange="saMode('${v}')"><span><b>${esc(l)}</b><span class="sa-mut">${esc(h)}</span></span></label>`).join('')}
+    ${m==='members'?_saChipsHtml(u,s):''}</fieldset><div aria-live="polite">${_saResultHtml(u)}</div>`;
+}
+function _saPanelHtml(u){
+  const dirty=u.uid in _sa.draft;
   return `<section class="sa-box sa-panel" aria-label="ตั้งค่า ${esc(u.name)}"><button type="button" class="btn sa-back" onclick="_sa.open=false;saRender()">กลับไปรายชื่อ</button>
     <h3 id="sa-h" tabindex="-1">${esc(u.name)}</h3><div class="sa-mut">${esc([u.position,u.department].filter(Boolean).join(', '))}${u.own_codes.length?` · รหัส Sales <span class="mono">${u.own_codes.map(esc).join(', ')}</span>`:''}</div>
-    <fieldset><legend>ดูยอดขายของใครได้บ้าง</legend>${opts.map(([v,l,h])=>`<label class="sa-opt"><input type="radio" name="sa-m" id="sa-m-${v||'inh'}" ${m===v?'checked':''} onchange="saMode('${v}')"><span><b>${esc(l)}</b><span class="sa-mut">${esc(h)}</span></span></label>`).join('')}
-    ${m==='members'?_saChipsHtml(u,s):''}</fieldset><div aria-live="polite">${_saResultHtml(u)}</div>
+    ${_saScopeHtml(u)}
     <div class="sa-acts"><button type="button" class="btn" ${dirty&&!_sa.busy?'':'disabled'} onclick="saUndo()">ยกเลิก</button><button type="button" class="btn ${_sa.data.active?'btn-p':'btn-n'}" id="sa-save" ${dirty&&!_sa.busy?'':'disabled'} onclick="saSave()">${_sa.busy?'กำลังบันทึก…':'บันทึก'}</button></div></section>`;
 }
 function _saChipsHtml(u,s){
@@ -15327,24 +15399,6 @@ async function saSave(){
   if(await saLoad())saRender();
   toast(`บันทึกสิทธิ์ของ ${u.name} แล้ว${_sa.data.active?'':' จะมีผลเมื่อเปิดใช้'}`);if(uid===UID)loadMyScope();
 }
-function _saDeptHtml(){
-  const D=_sa.data;
-  return `<section class="sa-box"><p class="sa-head">ทุกคนในแผนกใช้ค่านี้ ยกเว้นคนที่ตั้งค่าเอง พนักงานใหม่ได้สิทธิ์ตามแผนกทันที</p><table class="sa-t"><thead><tr><th>แผนก</th><th>ค่าตั้งต้น</th><th>ใช้ค่านี้</th><th>ตั้งค่าเอง</th></tr></thead><tbody>
-  ${D.departments.map((d,i)=>{const us=D.users.filter(u=>u.department===d),own=us.filter(u=>u.set),v=D.dept_defaults[d]?.scope||'',team=D.teams.some(t=>(t.depts||[]).includes(d));
-    const o=[['',team?'ตามตำแหน่ง':'ยังไม่ตั้ง (เห็นทุกคนเหมือนเดิม)'],['all','ทุกคน'],['dept','ทั้งแผนกของตัวเอง'],...(team||v==='team'?[['team','ทั้งทีมของตัวเอง']]:[]),['self','เฉพาะตัวเอง']];
-    return `<tr><td><b>${esc(d)}</b></td><td data-l="ค่าตั้งต้น"><select id="sa-d-${i}" aria-label="ค่าตั้งต้นของ${esc(d)}" ${_sa.busy?'disabled':''} onchange="saDept(${i},this.value)">${o.map(([x,l])=>`<option value="${x}" ${v===x?'selected':''}>${l}</option>`).join('')}</select>${v&&v!=='all'&&us.some(_saPlans)?'<div class="sa-note">แผนกนี้มีคนใช้หน้า Forecast ถ้าจำกัดสิทธิ์ รายชื่อลูกค้าและยอดในหน้านั้นจะลดลงด้วย</div>':''}</td>
-      <td data-l="ใช้ค่านี้">${us.length-own.length} คน</td><td data-l="ตั้งค่าเอง">${own.map(u=>esc(u.name)).join(', ')||'ไม่มี'}</td></tr>`;}).join('')}</tbody></table></section>`;
-}
-async function saDept(i,v){
-  const D=_sa.data,d=D.departments[i],n=D.users.filter(u=>u.department===d&&!u.set).length;
-  if(D.active&&!confirm(`เปลี่ยนสิทธิ์ของ${d} มีผลทันทีกับ ${n} คน`)){saRender();return;}
-  _sa.busy=true;saRender();
-  const r=await apiFetch('/api/sales_teams/access/dept',{method:'PUT',body:JSON.stringify({department:d,scope:v?{scope:v}:null})});
-  _sa.busy=false;_sa.rv=null;
-  if(r.error){toast('บันทึกไม่สำเร็จ: '+r.error.message,'warn');saRender();return;}
-  if(await saLoad())saRender();
-  toast(`บันทึกค่าตั้งต้นของ${d}แล้ว`);loadMyScope();
-}
 async function saReview(){
   _sa.rv=null;saRender();
   const r=await apiFetch('/api/sales_teams/access/review');
@@ -15363,14 +15417,16 @@ function _saReviewHtml(){
   <table class="sa-t"><thead><tr><th>ชื่อ</th><th>ผล</th><th>เดิมเห็น</th><th>${R.active?'เห็น':'จะเห็น'}</th><th><span class="sa-sr">แก้ไข</span></th></tr></thead><tbody>${[...R.rows].sort((a,b)=>ord.indexOf(a.kind)-ord.indexOf(b.kind)).map(x=>`<tr><td><b>${esc(x.name)}</b><div class="sa-mut">${esc(x.department)}</div></td><td><span class="sa-tag ${T[x.kind][0]}">${T[x.kind][1]}</span><div class="sa-mut">${note(x)}</div></td>
     <td data-l="เดิมเห็น">${see(x.before)}${x.before.server_all&&!x.before.all?'<div class="sa-mut">หน้าจอไม่แสดง แต่ระบบยังส่งข้อมูลให้ทั้งหมด</div>':''}</td><td data-l="${R.active?'เห็น':'จะเห็น'}">${see(x.after)}${x.after.all_mt?'<div class="sa-mut">ลูกค้าห้างทุกเจ้า</div>':''}</td><td><button type="button" class="btn btn-sm" data-v="${esc(x.uid)}" onclick="saEdit(this.dataset.v)">แก้สิทธิ์</button></td></tr>`).join('')}</tbody></table></section>`;
 }
-function saEdit(uid){if(!_saUser(uid)){toast('ผู้ใช้นี้ปิดใช้งานแล้ว','warn');return;}Object.assign(_sa,{q:'',fd:'',flt:'',tab:'people'});saChoose(uid);}
+async function saEdit(uid){
+  if(_sa.embed){await umTab('users');umPick(uid);return;}
+  if(!_saUser(uid)){toast('ผู้ใช้นี้ปิดใช้งานแล้ว','warn');return;}Object.assign(_sa,{q:'',fd:'',flt:'',tab:'people'});saChoose(uid);}
 async function _saSwitch(path,body,msg){
   _sa.busy=true;saRender();
   const r=await apiFetch('/api/sales_teams/access/'+path,{method:'POST',body:JSON.stringify(body)});
   _sa.busy=false;
   toast(r.error?r.error.message:msg,r.error?'warn':undefined);
   if(!r.error){CACHE.clear('users');_stm=null;await loadMyScope();}
-  if(await saLoad())saReview();
+  if(await saLoad()){_um.active=_sa.data.active;saReview();}
 }
 function saActivate(){
   if(Object.keys(_sa.draft).length){toast('มีรายการที่ยังไม่บันทึก บันทึกหรือยกเลิกก่อนเปิดใช้','warn');return;}
@@ -16533,7 +16589,7 @@ const ALL_NAV_PAGES=[
   {id:'skuadmin',lbl:'⚙️ SKU Settings'},
   {id:'groups',lbl:'🏷️ จัดการกลุ่มสินค้า/ลูกค้า'},
   {id:'reports',lbl:'📄 Reports'},
-  {id:'users',lbl:'👥 จัดการผู้ใช้'},
+  {id:'users',lbl:'👥 ผู้ใช้และสิทธิ์'},
   {id:'wms',lbl:'🔗 WMS System'},
   {id:'execgroups',lbl:'🗂️ กลุ่มลูกค้ารายงานผู้บริหาร'},
   {id:'linereport',lbl:'📨 ส่งรายงาน LINE'},
@@ -16550,20 +16606,7 @@ const ROLE_LBL_P={
   planning:'Planning (เดิม)', warehouse:'Warehouse (เดิม)', sales:'Sales (เดิม)',
 };
 
-function _permGroups(){
-  const users=DB.get('users')||[];
-  const map={};
-  users.forEach(u=>{
-    const dept=u.department||'Unassigned department';
-    const pos=u.position||'Unassigned position';
-    const key=_permGroupKey(u);
-    if(!map[key])map[key]={key,dept,pos,users:0,role:u.role};
-    map[key].users++;
-  });
-  return Object.values(map).sort((a,b)=>(a.dept+a.pos).localeCompare(b.dept+b.pos,'th'));
-}
-let _permTab='pages';
-// DEFAULT_ROLES — ใช้สำหรับ Apply Role ในหน้า Permissions
+// DEFAULT_ROLES — หน้ามาตรฐานของแต่ละ Role ในหน้า "ผู้ใช้และสิทธิ์"
 // คือ page list ที่แต่ละ role ควรได้รับ (IT กด apply แล้วปรับเพิ่มได้)
 const DEFAULT_ROLES={
   // ── 5-Level roles ใหม่ ──────────────────────────────────────────────
@@ -16593,176 +16636,6 @@ function _getRoles(){
   const custom=DB.get('nav_roles')||{};
   return {...DEFAULT_ROLES,...custom};
 }
-function pgPerms(skipSync){
-  // แสดงจาก cache ก่อน แล้วโหลดค่าล่าสุดจาก server มาแสดงทับ (2026-09-25) — เดิมใช้ cache ในเครื่องอย่างเดียว
-  // เครื่องที่ไม่ได้เป็นคนบันทึกจึงเห็นค่าเก่า เหมือนระบบไม่บันทึก
-  if(!skipSync) syncPermsFromServer().then(()=>{ if(document.getElementById('perm-body')) pgPerms(true); });
-  const perms=DB.get('nav_perms_deptpos')||{};
-  const groups=_permGroups();
-  const roles=_getRoles();
-  groups.forEach(g=>{if(!perms[g.key])perms[g.key]={pages:(RNAV[g.role]||RNAV.sales||[]).map(([id])=>id)};});
-  document.getElementById('ct').innerHTML=`
-  <div class="tabs" style="margin-bottom:12px">
-    <div class="tab ${_permTab==='pages'?'act':''}" onclick="_permTab='pages';pgPerms()">🔒 สิทธิ์หน้าระบบ</div>
-    <div class="tab ${_permTab==='access'?'act':''}" onclick="_permTab='access';pgPerms()">ใครเห็นยอดของใคร</div>
-    <div class="tab ${_permTab==='roles'?'act':''}" onclick="_permTab='roles';pgPerms()">🏷️ จัดการ Role</div>
-    <div class="tab ${_permTab==='flags'?'act':''}" onclick="_permTab='flags';pgPerms()">🚫 ปิดใช้งานฟังก์ชัน</div>
-  </div>
-  <div id="perm-body"></div>`;
-  if(_permTab==='access'){
-    document.getElementById('perm-body').innerHTML='<div id="sa-root"></div>';saMount();
-  } else if(_permTab==='flags'){
-    const flags=DB.get('feature_flags')||{};
-    document.getElementById('perm-body').innerHTML=`
-  <div class="al ali">ปิดฟังก์ชันนี้สำหรับ<b>ทุกคนในระบบ</b>ทันที ไม่ว่าจะมีสิทธิ์ตามตารางด้านบนหรือไม่ (ต่างจากแท็บ "สิทธิ์หน้าระบบ" ที่ซ่อนเฉพาะรายแผนก/ตำแหน่ง) — Superadmin ยังเข้าได้เสมอแม้ปิดไว้</div>
-  <div class="card">
-    <div class="tw"><table><thead><tr><th style="min-width:220px">หน้า / ฟังก์ชัน</th><th style="text-align:center;width:120px">สถานะ</th></tr></thead>
-    <tbody>${ALL_NAV_PAGES.map(pg=>{
-      const enabled=flags[pg.id]!==false;
-      return `<tr>
-        <td style="font-size:12.5px">${pg.lbl}</td>
-        <td style="text-align:center">
-          <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">
-            <input type="checkbox" ${enabled?'checked':''} onchange="toggleFeatureFlag('${pg.id}',this.checked)" style="width:15px;height:15px;accent-color:var(--BL);cursor:pointer">
-            <span style="font-size:11px;color:${enabled?'var(--G)':'var(--R)'}">${enabled?'เปิดใช้งาน':'ปิดใช้งาน'}</span>
-          </label>
-        </td>
-      </tr>`;
-    }).join('')}</tbody></table></div>
-  </div>`;
-  } else if(_permTab==='pages'){
-    const roleOpts=Object.entries(roles).map(([k,r])=>`<option value="${esc(k)}">${esc(r.label)}</option>`).join('');
-    document.getElementById('perm-body').innerHTML=`
-  <div class="al ali">กำหนดหน้าระบบตามแผนก+ตำแหน่ง หรือใช้ Apply Role เพื่อตั้งค่าด่วน Superadmin เห็นทุกหน้าเสมอ</div>
-  <div class="card">
-    <div class="ch"><div class="ct2">แผนก × ตำแหน่ง × หน้าระบบ</div><button class="btn btn-sm btn-g" onclick="savePerms()">💾 Save</button></div>
-    <div class="tw perm-mx" data-no-stack><table><thead>
-      <tr>
-        <th style="min-width:190px">หน้า / ฟังก์ชัน</th>
-        ${groups.map(g=>`<th style="text-align:center;min-width:140px">
-          <div style="font-weight:700;font-size:12px">${esc(g.dept)}</div>
-          <div style="font-size:10px;color:var(--TX3)">${esc(g.pos)} (${g.users} คน)</div>
-          <select style="width:100%;margin-top:4px;padding:3px;border:1px solid var(--BD);border-radius:5px;font-size:11px" onchange="applyRoleToGroup('${esc(g.key)}',this.value);this.value=''">
-            <option value="">— Apply Role —</option>
-            ${roleOpts}
-          </select>
-        </th>`).join('')}
-      </tr>
-    </thead>
-    <tbody>${ALL_NAV_PAGES.map(pg=>`<tr>
-      <td style="font-size:12.5px">${pg.lbl}</td>
-      ${groups.map(g=>{const has=_permPagesOf(perms[g.key]).includes(pg.id);
-        return `<td style="text-align:center"><input type="checkbox" data-pkey="${esc(g.key)}" data-page="${pg.id}" ${has?'checked':''} style="width:15px;height:15px;accent-color:var(--BL);cursor:pointer"></td>`;
-      }).join('')}
-    </tr>`).join('')}</tbody></table></div>
-    <div style="margin-top:12px;text-align:right;display:flex;gap:8px;justify-content:flex-end">
-      <button class="btn btn-sm" onclick="resetPerms()">Reset defaults</button>
-      <button class="btn btn-sm btn-g" onclick="savePerms()">💾 Save</button>
-    </div>
-  </div>`;
-  } else {
-    const custom=DB.get('nav_roles')||{};
-    document.getElementById('perm-body').innerHTML=`
-  <div class="al ali">สร้าง Role สำหรับกำหนดสิทธิ์ นำไป Apply ให้แผนก+ตำแหน่งในแท็บ "สิทธิ์หน้าระบบ"</div>
-  <div class="frow" style="margin-bottom:12px">
-    <input id="role-new-key" type="text" placeholder="key เช่น sales2" style="width:130px;padding:6px 9px;border:1px solid var(--BD);border-radius:7px;font-size:13px;font-family:var(--font)">
-    <input id="role-new-lbl" type="text" placeholder="ชื่อ Role" style="width:160px;padding:6px 9px;border:1px solid var(--BD);border-radius:7px;font-size:13px;font-family:var(--font)">
-    <button class="btn btn-sm btn-t" onclick="addCustomRole()">+ สร้าง Role ใหม่</button>
-  </div>
-  <div class="cgrid c2">
-    ${Object.entries(roles).map(([k,r])=>{
-      const isDefault=!!DEFAULT_ROLES[k];
-      const pageChk=ALL_NAV_PAGES.map(pg=>`
-        <label style="display:flex;align-items:center;gap:5px;padding:3px 0;cursor:pointer;font-size:12px">
-          <input type="checkbox" data-rkey="${esc(k)}" data-rpage="${pg.id}" ${(r.pages||[]).includes(pg.id)?'checked':''} ${isDefault?'disabled':''} style="accent-color:var(--BL);cursor:${isDefault?'default':'pointer'}">
-          ${pg.lbl}
-        </label>`).join('');
-      return `<div class="card" style="margin-bottom:0">
-        <div class="ch">
-          <div class="ct2" style="font-size:14px">${esc(r.label)} ${isDefault?'<span class="badge bbgr" style="font-size:10px">ตั้งต้น</span>':''}</div>
-          <div style="display:flex;gap:6px">
-            ${isDefault?'':`<button class="btn btn-xs btn-g" onclick="saveCustomRole('${esc(k)}')">💾 บันทึก</button><button class="btn btn-xs btn-r" onclick="deleteCustomRole('${esc(k)}')">ลบ</button>`}
-          </div>
-        </div>
-        <div style="columns:2;gap:8px">${pageChk}</div>
-      </div>`;
-    }).join('')}
-  </div>`;
-  }
-}
-function applyRoleToGroup(pkey,roleKey){
-  if(!roleKey)return;
-  const roles=_getRoles();
-  const rolePages=roles[roleKey]?.pages||[];
-  document.querySelectorAll(`[data-pkey="${pkey}"][data-page]`).forEach(cb=>{
-    cb.checked=rolePages.includes(cb.dataset.page);
-  });
-  toast(`Apply role "${roles[roleKey]?.label}" ให้ ${pkey} แล้ว`);
-}
-async function addCustomRole(){
-  const key=(document.getElementById('role-new-key')?.value||'').trim().replace(/\s+/g,'_');
-  const lbl=(document.getElementById('role-new-lbl')?.value||'').trim();
-  if(!key||!lbl){toast('กรุณากรอก key และชื่อ Role','warn');return;}
-  const {error}=await apiFetch(`/api/perms/roles/${encodeURIComponent(key)}`,{method:'PUT',body:JSON.stringify({label:lbl,pages:[]})});
-  if(error){toast('บันทึกไม่สำเร็จ: '+error.message,'warn');return;}
-  const custom=DB.get('nav_roles')||{};
-  custom[key]={label:lbl,pages:[]};
-  DB.set('nav_roles',custom);
-  audit('ADD_ROLE',key,{lbl});
-  pgPerms();
-  toast('สร้าง Role '+lbl+' แล้ว — มีผลกับทุกเครื่องทันที');
-}
-async function saveCustomRole(key){
-  const custom=DB.get('nav_roles')||{};
-  const pages=[];
-  document.querySelectorAll(`[data-rkey="${key}"][data-rpage]`).forEach(cb=>{if(cb.checked)pages.push(cb.dataset.rpage);});
-  const label=custom[key]?.label||key;
-  const {error}=await apiFetch(`/api/perms/roles/${encodeURIComponent(key)}`,{method:'PUT',body:JSON.stringify({label,pages})});
-  if(error){toast('บันทึกไม่สำเร็จ: '+error.message,'warn');return;}
-  custom[key]={...custom[key],pages};
-  DB.set('nav_roles',custom);
-  audit('SAVE_ROLE',key,{pages});
-  toast('บันทึก Role '+key+' แล้ว — มีผลกับทุกเครื่องทันที');
-}
-async function deleteCustomRole(key){
-  if(!confirm('ลบ Role '+key+' ?'))return;
-  const {error}=await apiFetch(`/api/perms/roles/${encodeURIComponent(key)}`,{method:'DELETE'});
-  if(error){toast('ลบไม่สำเร็จ: '+error.message,'warn');return;}
-  const custom=DB.get('nav_roles')||{};
-  delete custom[key];
-  DB.set('nav_roles',custom);
-  audit('DEL_ROLE',key,{});
-  pgPerms();
-}
-async function savePerms(){
-  const groups=_permGroups();
-  const perms={};
-  groups.forEach(g=>{perms[g.key]={dept:g.dept,pos:g.pos,pages:[]};});
-  document.querySelectorAll('[data-pkey][data-page]').forEach(cb=>{if(cb.checked)perms[cb.dataset.pkey].pages.push(cb.dataset.page);});
-  const results=await Promise.all(Object.entries(perms).map(([groupKey,p])=>
-    apiFetch(`/api/perms/deptpos/${encodeURIComponent(groupKey)}`,{method:'PUT',body:JSON.stringify({pages:p.pages})})
-  ));
-  const failed=results.filter(r=>r.error);
-  if(failed.length){toast(`บันทึกไม่สำเร็จ ${failed.length} กลุ่ม: `+failed[0].error.message,'warn');return;}
-  DB.set('nav_perms_deptpos',perms);
-  toast('บันทึกสิทธิ์แล้ว — มีผลกับทุกเครื่องทันทีที่ผู้ใช้ล็อกอินครั้งถัดไป');
-}
-async function resetPerms(){
-  DB.set('nav_perms_deptpos',{});
-  pgPerms(true); // ไม่โหลดจาก server ทับ — ค่าตั้งต้นยังไม่ได้บันทึกจนกว่าจะกด Save
-  toast('Permission defaults restored (ในเครื่องนี้ — กด Save เพื่อบันทึกขึ้น server)');
-}
-async function toggleFeatureFlag(pageId,enabled){
-  const {error}=await apiFetch(`/api/perms/feature-flags/${encodeURIComponent(pageId)}`,{method:'PUT',body:JSON.stringify({enabled})});
-  if(error){toast('บันทึกไม่สำเร็จ: '+error.message,'warn');pgPerms();return;}
-  const flags=DB.get('feature_flags')||{};
-  flags[pageId]=enabled;
-  DB.set('feature_flags',flags);
-  window._disabledPageIds=new Set(Object.keys(flags).filter(id=>flags[id]===false));
-  audit('TOGGLE_FEATURE',pageId,{enabled});
-  toast((enabled?'เปิด':'ปิด')+'ใช้งาน "'+(PTITLES[pageId]||pageId)+'" แล้ว — มีผลกับทุกคนทันที');
-}
-
 // ── WMS SYSTEM ────────────────────────────────────────────────────
 function pgWMS(){
   const wmsUrl=DB.get('wms_url')||'http://localhost:3000';

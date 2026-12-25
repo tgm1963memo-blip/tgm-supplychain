@@ -7,7 +7,7 @@
 //   scope: 'self' | 'dept' | 'team' | 'teams' | 'members' | 'all' — ไม่ได้ตั้ง = ค่าเริ่มต้นตามตำแหน่ง (defaultScope)
 //   'teams' (2026-10-03 รองรับการตั้งค่าผู้บริหาร): ดูเฉพาะทีมที่เลือก {teams:[id]} · 'members' ของผู้ที่ไม่อยู่ในทีมขาย
 //   (เช่น ผู้บริหาร) เลือกได้จากทุกทีม
-// ใครเห็นยอดของใคร (2026-12-25): ลำดับ = ตั้งรายคน (scopes) → ค่าตั้งต้นของแผนก (dept_defaults) → ตามตำแหน่ง (defaultScope)
+// ใครเห็นยอดของใคร (2026-12-25): ลำดับ = ตั้งรายคน (scopes) → ตำแหน่ง (pos_defaults) → ค่าตั้งต้นของแผนก (dept_defaults) → ตามตำแหน่ง (defaultScope)
 //   follow_members: true = ยอดของคนที่เลือกตามมาเอง (รหัสที่คนนั้นเป็นเจ้าของ) · ยังไม่เปิด = กติกา 2026-12-07 (รหัสที่ติ๊กเองเท่านั้น)
 //   next: {scopes, dept_defaults} = ค่าที่ตั้งเตรียมไว้ก่อนเปิดใช้ (ยังไม่มีผล) · rollback = ค่าเดิมสำหรับย้อนกลับ · ดู lib/salesAccess.js
 //   'members' เลือกปนกันได้ {members:[uid], depts:[แผนก], teams:[id]}
@@ -36,12 +36,13 @@ function loadConfig(db) {
   const teams = Array.isArray(v?.teams) && v.teams.length ? v.teams : DEFAULT_TEAMS;
   const scopes = v?.scopes && typeof v.scopes === 'object' ? v.scopes : {};
   const obj = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : null);
-  return { teams, scopes, saved: !!row, dept_defaults: obj(v?.dept_defaults) || {}, follow_members: v?.follow_members === true, next: obj(v?.next), rollback: obj(v?.rollback) };
+  return { teams, scopes, saved: !!row, dept_defaults: obj(v?.dept_defaults) || {}, pos_defaults: obj(v?.pos_defaults) || {}, follow_members: v?.follow_members === true, next: obj(v?.next), rollback: obj(v?.rollback) };
 }
 // บันทึก config ทั้งก้อน — ฟิลด์ที่ยังไม่ใช้ไม่เก็บ
 function saveConfig(db, cfg, byUid) {
   const value = { teams: cfg.teams, scopes: cfg.scopes || {} };
   if (Object.keys(cfg.dept_defaults || {}).length) value.dept_defaults = cfg.dept_defaults;
+  if (Object.keys(cfg.pos_defaults || {}).length) value.pos_defaults = cfg.pos_defaults;
   if (cfg.follow_members) value.follow_members = true;
   if (cfg.next) value.next = cfg.next;
   if (cfg.rollback) value.rollback = cfg.rollback;
@@ -67,6 +68,8 @@ function validateConfig(cfg) {
   return null;
 }
 
+// คีย์ตำแหน่ง "แผนก|ตำแหน่ง" — ตรงกับ nav_perms_deptpos และ _permGroupKey ในหน้าเว็บ
+const posKeyOf = u => `${u?.department || 'Unassigned department'}|${u?.position || 'Unassigned position'}`;
 const teamOfDept = (teams, dept) => teams.find(t => (t.depts || []).includes(dept)) || null;
 // ค่าเริ่มต้นตามตำแหน่ง/role (ใช้เมื่อยังไม่ได้ตั้งรายคน)
 function defaultScope(u, teams) {
@@ -88,13 +91,15 @@ function defaultScope(u, teams) {
 // อยู่ฝ่ายขาย (role ขาย หรือแผนกในทีมขาย) — นอกนั้นไม่ถูกจำกัดจนกว่าจะตั้งรายคน/รายแผนก
 const isSalesSide = (u, teams) => SALES_ROLES.has(u?.role) || !!teamOfDept(teams, u?.department);
 
-// ค่าที่มีผลกับผู้ใช้ + มาจากไหน: set (รายคน) / dept (แผนก) / default (ตำแหน่ง)
+// ค่าที่มีผลกับผู้ใช้ + มาจากไหน: set (รายคน) / pos (ตั้งที่ตำแหน่ง) / dept (แผนก — ตั้งไว้ก่อนมีหน้าตำแหน่ง) / default (ตาม role)
 function effectiveSet(me, cfg) {
   const own = cfg.scopes[me.uid];
   if (own?.scope && SCOPES.includes(own.scope)) return { set: own, source: 'set' };
   return inheritedSet(me, cfg);
 }
 function inheritedSet(me, cfg) {
+  const pos = cfg.follow_members ? cfg.pos_defaults?.[posKeyOf(me)] : null;
+  if (pos?.scope && SCOPES.includes(pos.scope)) return { set: pos, source: 'pos' };
   const dept = cfg.follow_members ? cfg.dept_defaults?.[me.department || ''] : null;
   if (dept?.scope && SCOPES.includes(dept.scope)) return { set: dept, source: 'dept' };
   return { set: { scope: cfg.follow_members && !isSalesSide(me, cfg.teams) ? 'all' : defaultScope(me, cfg.teams) }, source: 'default' };
@@ -198,4 +203,4 @@ function withOwnCodes(users, { keepManagers = false } = {}) {
   });
 }
 
-module.exports = { ENTITY, SCOPES, SALES_ROLES, DEFAULT_TEAMS, isSalesSide, effectiveSet, inheritedSet, saveConfig, loadConfig, validateConfig, defaultScope, scopeFor, teamFilters, usersOf, codesOf, teamOfDept, codeOwners, withOwnCodes };
+module.exports = { ENTITY, SCOPES, SALES_ROLES, DEFAULT_TEAMS, isSalesSide, effectiveSet, inheritedSet, saveConfig, loadConfig, validateConfig, defaultScope, scopeFor, teamFilters, usersOf, codesOf, posKeyOf, teamOfDept, codeOwners, withOwnCodes };

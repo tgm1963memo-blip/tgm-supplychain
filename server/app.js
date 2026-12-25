@@ -100,6 +100,7 @@ function buildApp(db, opts = {}) {
   app.use('/api/auth', require('./routes/auth')(db));
   app.use('/api/auth', require('./routes/passwordReset')(db));
   app.use('/api/perms', require('./routes/perms')(db));
+  app.use('/api/positions', require('./routes/positions')(db)); // ตำแหน่งและสิทธิ์ (2026-12-25)
   app.use('/api/vision', require('./routes/vision')(db));
 
   const { scUsers, safeView } = usersRoutes(db);

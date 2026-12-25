@@ -27,8 +27,8 @@ function tx(db, fn) {
 
 // ค่าที่หน้าตั้งค่าใช้แก้: เปิดใช้แล้ว = ค่าจริง · ยังไม่เปิด = ค่าที่เตรียมไว้ (เริ่มจากค่าจริงปัจจุบัน)
 function editable(cfg) {
-  if (cfg.follow_members) return { scopes: cfg.scopes, dept_defaults: cfg.dept_defaults };
-  return { scopes: cfg.next?.scopes || cfg.scopes, dept_defaults: cfg.next?.dept_defaults || cfg.dept_defaults };
+  if (cfg.follow_members) return { scopes: cfg.scopes, dept_defaults: cfg.dept_defaults, pos_defaults: cfg.pos_defaults };
+  return { scopes: cfg.next?.scopes || cfg.scopes, dept_defaults: cfg.next?.dept_defaults || cfg.dept_defaults, pos_defaults: cfg.next?.pos_defaults || cfg.pos_defaults };
 }
 const planned = cfg => ({ ...cfg, ...editable(cfg), follow_members: true });
 
@@ -186,7 +186,7 @@ function activate(db, token, user) {
     if (token !== p.token) fail('ข้อมูลผู้ใช้หรือสิทธิ์เปลี่ยนไปหลังจากเปิดหน้านี้ กรุณาตรวจผลใหม่อีกครั้ง', 409);
     const up = setCodes(db);
     for (const [uid, r] of p.removed) up.run(r.after.slm_codes, r.after.bplus_codes, uid);
-    st.saveConfig(db, { ...p.after, next: null, rollback: { at: new Date().toISOString(), by: user.uid, scopes: p.cfg.scopes, dept_defaults: p.cfg.dept_defaults, codes: Object.fromEntries(p.removed), report: p.rows } }, user.uid);
+    st.saveConfig(db, { ...p.after, next: null, rollback: { at: new Date().toISOString(), by: user.uid, scopes: p.cfg.scopes, dept_defaults: p.cfg.dept_defaults, pos_defaults: p.cfg.pos_defaults, codes: Object.fromEntries(p.removed), report: p.rows } }, user.uid);
     // สิทธิ์จริงหลังบันทึกต้องตรงกับรายงานทุกคน ไม่ตรง = ยกเลิกทั้งชุด
     const cfg = st.loadConfig(db), users = st.usersOf(db);
     for (const row of p.rows) {
@@ -213,10 +213,10 @@ function rollback(db, user) {
       up.run(back('slm_codes'), back('bplus_codes'), uid);
     }
     // ค่าที่ตั้งไว้หลังเปิดใช้เก็บเป็นค่าเตรียม จะได้ไม่ต้องตั้งใหม่
-    st.saveConfig(db, { teams: cfg.teams, scopes: rb.scopes || {}, dept_defaults: rb.dept_defaults || {}, follow_members: false, next: { scopes: cfg.scopes, dept_defaults: cfg.dept_defaults } }, user.uid);
+    st.saveConfig(db, { teams: cfg.teams, scopes: rb.scopes || {}, dept_defaults: rb.dept_defaults || {}, pos_defaults: rb.pos_defaults || {}, follow_members: false, next: { scopes: cfg.scopes, dept_defaults: cfg.dept_defaults, pos_defaults: cfg.pos_defaults } }, user.uid);
     audit(db, user, 'SALES_ACCESS_ROLLBACK', st.ENTITY, { activated_at: rb.at });
     return { ok: true };
   });
 }
 
-module.exports = { overview, preview, setUser, setDept, review, activate, rollback };
+module.exports = { editable, cleanScope, overview, preview, setUser, setDept, review, activate, rollback };
