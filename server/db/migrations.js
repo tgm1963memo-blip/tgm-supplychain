@@ -1386,6 +1386,8 @@ function runForecastMigrations(db) {
   addColumnIfMissing(db, 'fc_lines', 'src_note', 'src_note TEXT');
   db.exec(`CREATE TABLE IF NOT EXISTS fc_promo_sync (draft_no TEXT PRIMARY KEY, fp TEXT, synced_at TEXT NOT NULL, summary_json TEXT NOT NULL DEFAULT '{}');
     CREATE INDEX IF NOT EXISTS idx_fc_lines_promo_ref ON fc_lines(promo_ref) WHERE promo_ref <> '';`);
+  // Role ของตำแหน่ง (2026-12-25, หน้า "ผู้ใช้และสิทธิ์") ดู lib/positions.js — NULL = ยังไม่ได้ตั้ง ใช้ role ที่คนในตำแหน่งมีอยู่
+  addColumnIfMissing(db, 'nav_perms_deptpos', 'role', 'role TEXT');
 }
 
 module.exports = { runMigrations, columnExists, addColumnIfMissing };
