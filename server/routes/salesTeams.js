@@ -3,6 +3,7 @@ const { requireAuth, requireRole } = require('../middleware/auth');
 const st = require('../lib/salesTeams');
 const cs = require('../lib/customerScope');
 const { loadCodeMap } = require('../lib/promoNumber');
+const access = require('../lib/salesAccess');
 
 // ชื่อเล่นของผู้ใช้ = ข้อความในวงเล็บท้ายชื่อ เช่น "คุณหทัยกาญจน์ แซ่เซียว (คุณเมย์)" → "เมย์" (ตัด "คุณ")
 const nickKey = v => String(v || '').replace(/^\s*คุณ\s*/, '').replace(/\s+/g, '').trim();
@@ -31,6 +32,7 @@ function suggest(users, role, name) {
 //   GET  /api/sales_teams/me     สิทธิ์ของผู้ใช้ที่ login (รหัส Sales ที่ดูได้ + ตัวเลือกกรองตามทีม)
 //   GET  /api/sales_teams        การตั้งค่า + รายชื่อผู้ใช้พร้อมสิทธิ์ที่มีผล (หน้าตั้งค่า)
 //   PUT  /api/sales_teams        บันทึกทีม/สิทธิ์รายคน + รหัส Sales ของผู้ใช้ (admin/superadmin)
+//   /access …                    หน้า "ใครเห็นยอดของใคร" (2026-12-25, admin/superadmin) — ดู lib/salesAccess.js
 module.exports = function salesTeamsRoutes(db) {
   const router = express.Router();
   router.use(requireAuth(db));
@@ -83,6 +85,17 @@ module.exports = function salesTeamsRoutes(db) {
     res.json({ ok: true, count: Object.keys(map).length });
   });
 
+  // ── ใครเห็นยอดของใคร (2026-12-25) ────────────────────────────────────────────────────────────
+  const adminOnly = requireRole('admin', 'superadmin');
+  const run = fn => (req, res) => { try { res.json(fn(req)); } catch (e) { res.status(e.status || 400).json({ error: e.message }); } };
+  router.get('/access', adminOnly, run(() => access.overview(db)));
+  router.get('/access/review', adminOnly, run(() => access.review(db)));
+  router.post('/access/preview', adminOnly, run(req => access.preview(db, String(req.body?.uid || ''), req.body?.scope || null)));
+  router.put('/access/user/:uid', adminOnly, run(req => access.setUser(db, req.params.uid, req.body?.scope || null, req.user)));
+  router.put('/access/dept', adminOnly, run(req => access.setDept(db, String(req.body?.department || ''), req.body?.scope || null, req.user)));
+  router.post('/access/activate', adminOnly, run(req => access.activate(db, String(req.body?.token || ''), req.user)));
+  router.post('/access/rollback', adminOnly, run(req => access.rollback(db, req.user)));
+
   router.get('/', (req, res) => {
     const cfg = st.loadConfig(db), users = st.usersOf(db);
     res.json({
@@ -97,9 +110,12 @@ module.exports = function salesTeamsRoutes(db) {
 
   router.put('/', requireRole('admin', 'superadmin'), (req, res) => {
     const body = req.body || {};
-    const cfg = { teams: body.teams, scopes: {} };
+    // คงฟิลด์ที่หน้านี้ไม่ได้ส่งมา (ค่าของแผนก / ค่าที่เตรียมไว้ / ค่าย้อนกลับ) · สิทธิ์รายคนแก้ที่ /access — หลังเปิดใช้แล้วหน้าเว็บรุ่นเก่า
+    // ที่ยังเปิดค้างอยู่ต้องไม่เขียนทับ (2026-12-25)
+    const cur = st.loadConfig(db), keepScopes = cur.follow_members || body.scopes === undefined;
+    const cfg = { ...cur, teams: body.teams, scopes: keepScopes ? cur.scopes : {} };
     const known = new Set(st.usersOf(db).map(u => u.uid));
-    for (const [uid, s] of Object.entries(body.scopes || {})) {
+    for (const [uid, s] of Object.entries(keepScopes ? {} : body.scopes || {})) {
       if (!known.has(uid) || !s?.scope) continue; // ไม่ได้ตั้ง = ค่าเริ่มต้นตามตำแหน่ง
       cfg.scopes[uid] = { scope: s.scope, ...(s.scope === 'members' ? { members: [...new Set((s.members || []).map(String))].filter(x => known.has(x) && x !== uid) } : {}),
         ...(s.scope === 'teams' ? { teams: [...new Set((Array.isArray(s.teams) ? s.teams : []).map(String))] } : {}) };
@@ -108,14 +124,12 @@ module.exports = function salesTeamsRoutes(db) {
     if (err) return res.status(400).json({ error: err });
     try {
       db.exec('BEGIN IMMEDIATE');
-      db.prepare(`INSERT INTO approval_workflow_templates (entity_type, levels_json, updated_by, updated_at) VALUES (?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ','now'))
-        ON CONFLICT(entity_type) DO UPDATE SET levels_json = excluded.levels_json, updated_by = excluded.updated_by, updated_at = excluded.updated_at`)
-        .run(st.ENTITY, JSON.stringify(cfg), req.user.uid);
+      st.saveConfig(db, cfg, req.user.uid);
       // รหัส Sales ใน Express ของผู้ใช้ (ผูกจากหน้านี้ได้ — เช่นจับคู่จากชื่อเล่น)
       const up = db.prepare("UPDATE sc_users SET slm_codes = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE uid = ?");
       for (const [uid, v] of Object.entries(body.slm_codes || {})) {
         if (!known.has(uid)) continue;
-        const list = [...new Set(String(v ?? '').split(',').map(x => x.trim()).filter(Boolean))];
+        const list = [...new Set(String(v ?? '').split(',').map(x => x.trim()).filter(x => x && !/^BP-/i.test(x)))]; // BP-xx เก็บที่ bplus_codes แล้ว
         up.run(list.length ? list.join(',') : null, uid);
       }
       db.exec('COMMIT');

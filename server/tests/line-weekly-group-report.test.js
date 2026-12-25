@@ -73,6 +73,27 @@ test('Shop โรงงานจาก Bplus อยู่ฉบับร้า�
   assert.equal(s.total.week, 860);
 });
 
+test('Online ยึดมาสเตอร์ ยอดเท่ารายวัน: ลูกค้าหมวด online ไม่เสียยอด TSS-NV · รหัส 01-ON ใหม่ไม่ปนร้านค้า · ลูกค้าที่เพิ่ม 23 ธ.ค. 2569', () => {
+  const db = freshDb();
+  const sale = seller(db);
+  const ch = db.prepare("INSERT OR REPLACE INTO customer_profiles (code, name, exec_channel, exec_channel_source) VALUES (?, ?, 'online', 'manual')");
+  const shop = codeOf('ร้านค้าทั่วไป', 'ร้านค้าทั่วไป');
+  ch.run('01-OS-0001', 'Shopee'); ch.run('NEW-ONLINE', 'ใหม่'); ch.run(shop, 'มาสเตอร์ว่าเป็นร้านค้า'); ch.run('BP-ONLINE', 'โรงงาน');
+  const D = '2026-12-08';
+  sale('TSS', D, '01-OS-0001', 100); sale('TSS-NV', D, '01-OS-0001', 20); sale('TSS', D, 'NEW-ONLINE', 3); sale('TSS', D, shop, 1000);
+  sale('TSS', D, '01-ON-9999', 7); sale('TSS', D, '01-ON-0292', 200); sale('TSS', D, '01-ON-0294', 300);
+  for (const c of ['30-LF-1068', 'AK-LF-3892', '30-LF-1069', 'AK-LF-3893']) sale('TSS', D, c, 10);
+  sale('TSS', D, '30-NW-3001', 5000); sale('BP-TGM', D, 'BP-ONLINE', 9999);
+  const r = { from: '2026-12-07', to: '2026-12-13' };
+  const s = buildWeeklyGroupReport(db, { ...r, side: 'shop' }).parts[0];
+  const m = buildWeeklyGroupReport(db, { ...r, side: 'mt' }).parts[0];
+  assert.equal(rowOf(s, 'Shop และ Online', 'Online').v.week, 630);
+  assert.equal(rowOf(s, 'ร้านค้าทั่วไป', 'ร้านค้าทั่วไป').v.week, 1040);
+  assert.equal(rowOf(m, 'ขายขาด', 'Makro TGM').v.week, 5000);
+  assert.deepEqual(s.unknown.map((u) => [u.code, u.group]), [['01-ON-9999', 'Online'], ['NEW-ONLINE', 'Online']]);
+  assert.equal(buildDailyReport(db, r).parts.reduce((a, p) => a + p.day_total, 0), s.total.week + m.total.week);
+});
+
 test('4 คอลัมน์: สัปดาห์ก่อน / ช่วงเดียวกันเดือนก่อน / ปีก่อน · สัปดาห์คร่อมปีเป็นรูปเดียว', () => {
   assert.deepEqual(compareRanges({ from: '2026-12-07', to: '2026-12-13' }), {
     week: { from: '2026-12-07', to: '2026-12-13' }, prev_week: { from: '2026-11-30', to: '2026-12-06' },

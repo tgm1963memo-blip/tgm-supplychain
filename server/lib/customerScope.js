@@ -12,8 +12,7 @@ const { loadCodeMap, ruleForCode } = require('./promoNumber');
 
 const PEOPLE_ENTITY = 'mt_assign_people';
 const MT_TEAM_ID = 'mt'; // ทีมห้าง (lib/salesTeams.js DEFAULT_TEAMS)
-// sales_secretary = เลขาฝ่ายขาย (2026-12-14): เห็นเหมือนผู้จัดการ (ทั้งทีมร้านค้า+ค้าส่ง) แต่ไม่อยู่ในรายการ role ที่อนุมัติได้
-const SALES_ROLES = new Set(['sales', 'sales_manager', 'sales_officer', 'sales_worker', 'sales_secretary']);
+const { SALES_ROLES } = st;
 const parse = v => { try { return typeof v === 'string' ? JSON.parse(v) : v; } catch { return null; } };
 
 function loadPeople(db) {
@@ -81,6 +80,25 @@ function mtRulesFor(rules, people, uid, poolUids, allMt = false) {
   return out;
 }
 
+// สิทธิ์ที่มีผลจริงของผู้ใช้ (ทีมขาย + เลขาแผนก) — ใช้ทั้ง resolveScope และหน้าตั้งค่า "ใครเห็นยอดของใคร" (lib/salesAccess.js)
+// all = server ไม่กรอง · follow_members (2026-12-25): คนนอกฝ่ายขายที่ตั้งจำกัดไว้ถูกกรองจริงด้วย (เดิมไม่ถูกกรองเลย)
+function accessFor(db, user, cfg, users) {
+  let sc = st.scopeFor(db, user.uid, cfg, users);
+  // เลขาแผนก (2026-10-12, lib/promoRoles.js): เห็นลูกค้า/ยอดของทุกคนในแผนกที่ดูแล — เพื่อเลือกสาขาให้ใบเคาะที่สร้างแทนได้
+  const roles = require('./promoRoles');
+  const secretary = roles.secretaryDepartments(db, user.uid);
+  if (!sc.all && secretary.length) {
+    const subs = roles.membersFor(db, user).map(m => st.scopeFor(db, m.uid, cfg, users));
+    sc = subs.some(x => x.all) ? { ...sc, all: true } : { ...sc,
+      codes: [...new Set([...(sc.codes || []), ...subs.flatMap(x => x.codes || [])])],
+      uids: [...new Set([...(sc.uids || [user.uid]), ...subs.flatMap(x => x.uids || [])])] };
+  }
+  const me = users.find(u => u.uid === user.uid) || user;
+  const all = sc.all || me.role === 'service_readonly' || (!cfg.follow_members && !st.isSalesSide(me, cfg.teams));
+  const allMt = !all && ['teams', 'members'].includes(sc.scope) && (sc.scope_teams || []).includes(MT_TEAM_ID);
+  return { sc, all, allMt, secretary };
+}
+
 let scopeCache = new Map(); // uid -> {ver, at, scope}
 function resolveScope(db, user) {
   if (!user || !user.uid) return { all: false, restricted: true, slmCodes: [], mtCodes: [], ownCustCodes: [], uids: [], chains: [] };
@@ -88,23 +106,12 @@ function resolveScope(db, user) {
   const hit = scopeCache.get(user.uid);
   if (hit && hit.ver === ver && Date.now() - hit.at < 60 * 1000) return hit.scope;
   const cfg = st.loadConfig(db), users = st.usersOf(db);
-  let sc = st.scopeFor(db, user.uid, cfg, users);
-  // เลขาแผนก (2026-10-12, lib/promoRoles.js): เห็นลูกค้า/ยอดของทุกคนในแผนกที่ดูแล — เพื่อเลือกสาขาให้ใบเคาะที่สร้างแทนได้
-  const roles = require('./promoRoles');
-  if (!sc.all && roles.secretaryDepartments(db, user.uid).length) {
-    const subs = roles.membersFor(db, user).map(m => st.scopeFor(db, m.uid, cfg, users));
-    sc = subs.some(x => x.all) ? { ...sc, all: true } : { ...sc,
-      codes: [...new Set([...(sc.codes || []), ...subs.flatMap(x => x.codes || [])])],
-      uids: [...new Set([...(sc.uids || [user.uid]), ...subs.flatMap(x => x.uids || [])])] };
-  }
-  const me = users.find(u => u.uid === user.uid) || user;
-  const salesSide = SALES_ROLES.has(me.role) || !!st.teamOfDept(cfg.teams, me.department);
+  const { sc, all, allMt } = accessFor(db, user, cfg, users);
   let scope;
-  if (sc.all || !salesSide || me.role === 'service_readonly') {
+  if (all) {
     scope = { all: true, restricted: false, version: ver };
   } else {
     const cm = loadCodeMap(db), people = loadPeople(db);
-    const allMt = sc.scope === 'teams' && (sc.scope_teams || []).includes(MT_TEAM_ID);
     const mine = mtRulesFor(cm.rules, people, user.uid, sc.uids, allMt);
     const byRule = codesByRule(db, cm.rules, `${cm.imported_at}|${cm.rules.length}`);
     // allMt (2026-10-22, ผู้ใช้ขอ "ยอดห้าง/Makro ต้องเท่าภาพรวมบริษัท"): เห็นลูกค้าทุกรายที่ Dashboard จัดเป็นหมวดห้าง/Makro ด้วย
@@ -222,5 +229,5 @@ function visibleDraftNos(db, scope, uid, user) {
 
 function clearScopeCache() { scopeCache = new Map(); ownerCache = { key: '', at: 0, byRule: null }; mallCache = { at: 0, codes: null }; }
 
-module.exports = { PEOPLE_ENTITY, SALES_ROLES, loadPeople, resolveScope, factSql, blankOwnerCond, ownerSlmExpr, slmListSql, custSql, canSeeCust, draftParticipant, visibleDraftNos,
+module.exports = { PEOPLE_ENTITY, SALES_ROLES, loadPeople, accessFor, resolveScope, factSql, blankOwnerCond, ownerSlmExpr, slmListSql, custSql, canSeeCust, draftParticipant, visibleDraftNos,
   mtRulesFor, codesByRule, configVersion, clearScopeCache };

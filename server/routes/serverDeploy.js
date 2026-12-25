@@ -42,6 +42,14 @@ module.exports = function serverDeployRouter({ serverDir, exit = () => process.e
   router.post('/rollback', (req, res) => {
     try { restartSoon(res, dep.rollbackLast(serverDir)); } catch (e) { fail(res, e); }
   });
+  // บังคับเปิดใหม่โดยไม่เปลี่ยนไฟล์ (2026-12-22) — ไฟล์มาทาง OneDrive แล้วแต่ process ยังรันโค้ดเก่า
+  // มี deploy รอยืนยัน = ไม่ให้ทำ (การเปิดใหม่จะถูกนับเป็นรอบเปิดไม่ขึ้นของ bootGuard แล้วคืนไฟล์ผิด ๆ)
+  router.post('/restart', (req, res) => {
+    if (dep.status(serverDir).pending) return res.status(409).json({ error: 'มี deploy รอยืนยันอยู่ — รอสักครู่แล้วลองใหม่' });
+    console.log('[deploy] สั่งเปิดใหม่ (ไม่เปลี่ยนไฟล์) — ปิดเพื่อให้ NSSM เปิดใหม่');
+    res.json({ restart: true, pid: process.pid });
+    setTimeout(exit, 1000);
+  });
 
   return router;
 };
